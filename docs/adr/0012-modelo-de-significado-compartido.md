@@ -58,9 +58,11 @@ de las 20 preguntas de prueba, frente a 11 con la actual (informe del
 - Desde el 29-11-2026 lo usa también el Diario de IA Educativa (ADR 0103 del
   repositorio `periodico`): su contenedor entra en la red de este proyecto
   (`bot-chatgpt-ia-edu_default`) y pide los vectores de lo publicado para que
-  su revisor vea lo ya contado. Cambiar el modelo, su dirección o el nombre de
-  la red afecta también al diario; si el servicio no responde, el diario sigue
-  solo con palabras.
+  su revisor vea lo ya contado. Desde el mismo día (ADR 0104 del diario) lee
+  además los vectores de los mensajes de este índice (`datos/<grupo>/indice/
+  mensajes.npy` y `mensajes-ids.json`) para las búsquedas de sus agentes.
+  Cambiar el modelo, su dirección, el nombre de la red o esos archivos afecta
+  también al diario; si fallan, el diario sigue solo con palabras.
 
 ## Evidencia
 
