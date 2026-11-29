@@ -63,7 +63,7 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
    `scripts/imagenes.py` describe con Claude Haiku 5.5 las imágenes nuevas
    (`datos/<grupo>/imagenes/`, ADR 0028).
 3. `scripts/indexar.py` calcula el significado de lo nuevo y rehace el índice
-   de palabras en `datos/<grupo>/indice/`.
+   de palabras en `datos/<grupo>/indice/`, también por raíces (ADR 0056).
 4. `scripts/bot.py` atiende en Telegram; cada pregunta la resuelve
    `scripts/consultar.py`: Claude Haiku 5.5 busca con las herramientas de
    `scripts/buscador.py` y responde con los enlaces.

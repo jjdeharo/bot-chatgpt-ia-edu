@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.29.0 — 2026-11-29
+
+- La búsqueda por palabras de los dos bots compara raíces («aplicación» encuentra «aplicaciones»), deja fuera las palabras que no distinguen nada («quién», «para») y, si un nombre no sale, prueba con los parecidos («Vilella» encuentra «Vilela»). El índice se rehace solo en su próxima pasada (ADR 0056).
+
 ## 1.28.2 — 2026-11-29
 
 - En el privado a quien sale en el diario, cada titular va en negrita, no entre comillas (ADR 0036).

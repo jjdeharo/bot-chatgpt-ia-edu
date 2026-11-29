@@ -3,6 +3,7 @@
 
 El índice lo construye indexar.py en datos/<grupo>/indice/. Este módulo solo lee.
 """
+import difflib
 import json
 import os
 import re
@@ -49,6 +50,35 @@ def consulta_fts(texto: str) -> str | None:
     return " OR ".join(f'"{p}"' for p in sorted(palabras)) or None
 
 
+# Las palabras, por su raíz (ADR 0056): «aplicación» encuentra «aplicaciones», sin las que no distinguen nada y, si
+# un nombre no sale en ningún mensaje, con los parecidos que sí salen («Vilella» → «Vilela»). El algoritmo es el
+# Snowball del castellano de py_rust_stemmers, que ya trae fastembed; sin él, la palabra tal cual.
+try:
+    from py_rust_stemmers import SnowballStemmer
+    _snowball = SnowballStemmer("spanish")
+
+    def raiz(p: str) -> str:
+        return _snowball.stem_word(p)
+except ImportError:
+    def raiz(p: str) -> str:
+        return p
+
+VACIAS = set("""a al algo algun alguna algunas alguno algunos ante antes aqui asi aun aunque bajo bien cada como con
+contra cual cuales cuando de del desde donde dos e el ella ellas ellos en entre era eran es esa esas ese eso esos esta
+estaba estan estar estas este esto estos fue fueron ha habia han hasta hay la las le les lo los mas me mi mientras mismo
+mucho muy nada ni no nos o otra otras otro otros para pero poco por porque puede pueden que quien quienes se segun ser
+si sin sobre solo son su sus tambien tan tanto te tiene tienen todo todos tras tu un una unas uno unos y ya alguien
+grupo vez""".split())
+
+
+def palabras_de(texto: str) -> list[str]:
+    return re.findall(r"\w+", sin_tildes(texto))
+
+
+def raices_de(texto: str) -> str:
+    return " ".join(raiz(p) for p in palabras_de(texto))
+
+
 class Buscador:
     def __init__(self, g: Grupo, modelo=None):
         self.g = g
@@ -71,6 +101,9 @@ class Buscador:
         self.ms = corpus.cargar(self.g)
         self.temas = corpus.temas(self.g)
         self.db = sqlite3.connect(f"file:{self.indice / 'palabras.db'}?mode=ro", uri=True, check_same_thread=False)
+        # Un índice hecho antes de las raíces (ADR 0056) no las tiene: se busca como antes hasta que se rehaga
+        tablas = {t for (t,) in self.db.execute("SELECT name FROM sqlite_master")}
+        self.con_raices = {c for c in ("mensajes", "biblioteca") if f"{c}_raices" in tablas and f"{c}_vocab" in tablas}
         self.col = {}
         for c in ("mensajes", "biblioteca"):
             ids = json.loads((self.indice / f"{c}-ids.json").read_text())
@@ -98,12 +131,32 @@ class Buscador:
         orden = np.argsort(-s)[:200]
         return [int(self.col[c]["ids"][i]) for i in orden if np.isfinite(s[i])]
 
+    def _raices_consulta(self, c: str, consulta: str) -> list[str]:
+        """Las raíces de lo que distingue la consulta; de una palabra que no sale en nada, las de sus parecidas."""
+        out = []
+        for p in palabras_de(consulta):
+            if p in VACIAS or len(p) <= 2:
+                continue
+            r = raiz(p)
+            if self.db.execute(f"SELECT 1 FROM {c}_vocab WHERE raiz = ? LIMIT 1", (r,)).fetchone():
+                out.append(r)
+                continue
+            cand = [x for (x,) in self.db.execute(f"SELECT palabra FROM {c}_vocab WHERE inicio = ?", (p[:2],))]
+            out += sorted({raiz(x) for x in difflib.get_close_matches(p, cand, n=3, cutoff=0.8)})
+        return list(dict.fromkeys(out))
+
     def _palabras(self, c: str, consulta: str, permitidos) -> list[int]:
-        q = consulta_fts(consulta)
-        if not q:
-            return []
+        if c in self.con_raices:
+            rs = self._raices_consulta(c, consulta)
+            if not rs:
+                return []
+            tabla, q = f"{c}_raices", " OR ".join(f'"{r}"' for r in rs)
+        else:
+            tabla, q = c, consulta_fts(consulta)
+            if not q:
+                return []
         filas = self.db.execute(
-            f"SELECT id FROM {c} WHERE {c} MATCH ? ORDER BY bm25({c}) LIMIT 400", (q,)).fetchall()
+            f"SELECT id FROM {tabla} WHERE {tabla} MATCH ? ORDER BY bm25({tabla}) LIMIT 400", (q,)).fetchall()
         return [i for (i,) in filas if permitidos is None or i in permitidos][:200]
 
     def _mascara(self, c, autor_ids, desde, hasta):

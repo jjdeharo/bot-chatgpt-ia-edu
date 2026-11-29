@@ -57,5 +57,6 @@
 | [0053](0053-semaforo-de-privacidad-del-repositorio.md) | Semáforo de privacidad del repositorio | aceptado |
 | [0054](0054-el-aviso-del-diario-en-dos-mensajes.md) | El aviso del diario en dos mensajes | aceptado |
 | [0055](0055-el-aviso-del-diario-como-mensaje-enriquecido.md) | El texto del aviso del diario, como mensaje enriquecido | aceptado |
+| [0056](0056-palabras-por-raiz-y-nombres-parecidos.md) | La búsqueda por palabras, por raíz y con nombres parecidos |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.
