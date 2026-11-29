@@ -49,7 +49,8 @@ datos delante («hazlo»).
    que se escribieron el 14-11 a partir de esas mismas preguntas (`memoria-telegram`, `fuentes/exelearning-recetas-
    probadas.md` y `scripts/exelearning.py`): entonces no estaban. Hoy, la de los iconos del estilo NEO quedaba en el
    puesto 10, fuera de los 8; con el cambio, en el 4. En la otra, los ejemplos de materiales tipo libro, la ficha del
-   estilo Libro de HackeXe4 ya existía y sale la primera con cualquier forma de buscar: Karla no la usó al responder,
-   y eso no es cosa del buscador.
+   estilo Libro de HackeXe4 ya existía y sale la primera con cualquier forma de buscar; Karla la había dado en la
+   pregunta anterior de la misma conversación («El ciclo del agua») y la volvió a citar, así que respondió bien,
+   aunque marcó la pregunta como no resuelta. (Corregido el 29-11-2026: este ADR decía al principio que no la usó.)
 
 Las pruebas sin red están en `pruebas/test_documentacion_raices.py`.
