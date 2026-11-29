@@ -134,7 +134,7 @@ class Diario(unittest.TestCase):
     def test_texto_enriquecido_con_lista_de_verdad(self):
         datos = {"titulo": "Diario · Núm. 4", "fecha_texto": "Jueves", "url": "https://x/"}
         _, texto = d.mensaje(datos, {"saludo": "Hola $USD.", "puntos": ["Uno <con> & *signos*", "Dos"]})
-        self.assertEqual(texto[d.RICO], "<p><mark><b>Diario · Núm. 4</b></mark><br>Jueves</p><p>Hola $USD.</p>"
+        self.assertEqual(texto[d.RICO], "<p><mark><b>Diario · Núm. 4</b></mark><br>Jueves<br><br></p><p>Hola $USD.</p>"
                          "<ul><li>Uno &lt;con&gt; &amp; *signos*</li><li>Dos</li></ul><p>👉 https://x/</p>")
 
     def test_si_rechaza_el_enriquecido_sale_como_antes(self):

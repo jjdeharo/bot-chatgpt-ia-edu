@@ -19,6 +19,9 @@ Ese ADR dejó fuera los avisos sin dar un motivo.
 - **La primera línea, resaltada (`<mark>`)**: Juanjo pidió color, pero estos mensajes no lo admiten. Se le mandaron
   dos pruebas, encabezado y resaltado, y eligió el resaltado. El color del resaltado lo pone la aplicación de cada
   persona.
+- **Una línea en blanco entre la fecha y el saludo** (Juanjo, 29-11-2026): entre párrafos, Telegram no deja hueco, y
+  un `<p>` vacío lo descarta. Se le mandaron pruebas y dos `<br>` al final de la fecha dejan la línea; un párrafo con
+  un espacio de no separación, igual, pero es más rebuscado. `rico.py` quita esos saltos al sacar el texto.
 - **Si Telegram lo rechaza, sale como antes**, en HTML normal y con los «•» (`diario_grupos.enviar`). La portada,
   el primer mensaje, sigue igual.
 - **Lo que lee los grupos con la cuenta de Juanjo saca su texto** (`rico.py`, 1.27.1): un mensaje enriquecido trae

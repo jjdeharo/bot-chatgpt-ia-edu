@@ -97,7 +97,9 @@ def rico(datos: dict, saludo: str, puntos: list[str], url: str) -> str:
     # La primera línea, resaltada (Juanjo, 29-11-2026): los mensajes enriquecidos no admiten color; <mark> lo pone la app
     cabecera = "<br>".join(x for x in ([f"<mark><b>{e(datos['titulo'])}</b></mark>"] if datos.get("titulo") else [])
                            + ([e(datos["fecha_texto"])] if datos.get("fecha_texto") else []))
-    partes = [f"<p>{cabecera}</p>"] if cabecera else []
+    # Una línea en blanco tras la cabecera (Juanjo, 29-11-2026): un <p> vacío lo descarta Telegram, y entre párrafos no
+    # deja hueco; dos <br> al final, sí
+    partes = [f"<p>{cabecera}<br><br></p>"] if cabecera else []
     if saludo:
         partes.append(f"<p>{e(saludo)}</p>")
     partes.append("<ul>" + "".join(f"<li>{e(p)}</li>" for p in puntos) + "</ul>")

@@ -49,4 +49,4 @@ def texto_rico(mensaje) -> str:
         bloques = rico.to_dict().get("blocks") or []
     except Exception:  # noqa: BLE001 — un tipo nuevo que Telethon aún no conoce: mejor vacío que romper el archivo
         return ""
-    return "\n\n".join(filter(None, (_bloque(b) for b in bloques))).strip()
+    return "\n\n".join(filter(None, (_bloque(b).strip() for b in bloques)))   # sin los saltos de línea que dejan hueco

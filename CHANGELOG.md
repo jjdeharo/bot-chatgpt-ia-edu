@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.28.1 — 2026-11-29
+
+- En el aviso del diario, una línea en blanco entre la fecha y el saludo (ADR 0055).
+
 ## 1.28.0 — 2026-11-29
 
 - El texto del aviso del diario sale como mensaje enriquecido: la primera línea resaltada y los puntos en una lista de verdad, no líneas con «•». Si Telegram lo rechaza, sale como antes (ADR 0055).
