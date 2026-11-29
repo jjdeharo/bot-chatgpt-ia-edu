@@ -21,6 +21,7 @@ from telethon import TelegramClient, functions, types, utils
 
 import grupos
 from grupos import Grupo
+from rico import texto_rico   # los enriquecidos traen el texto aparte
 
 CRED = Path(os.environ.get("TG_CRED", Path.home() / ".config/credenciales/telegram-cuenta.json"))
 SESION = Path(os.environ.get("TG_SESION", Path.home() / ".config/credenciales/telegram-cuenta.session"))
@@ -59,7 +60,7 @@ def registro(m, usuario: str) -> dict:
         "usuario": getattr(remitente, "username", None),
         "tema": tema,
         "responde_a": responde_a(m, tema),
-        "texto": m.message or "",
+        "texto": m.message or texto_rico(m),
         "enlace": enlace(usuario, tema, m.id),
     }
     if m.fwd_from:

@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.27.1 — 2026-11-29
+
+- El archivo de los grupos (`exportar.py`) lee también los mensajes enriquecidos de Telegram (listas, encabezados, tablas), que traen el texto aparte y se guardaban vacíos. Su texto sale llano, con los puntos de una lista como «• …» (`rico.py`).
+
 ## 1.27.0 — 2026-11-27
 
 - El aviso del diario sale en dos mensajes: primero la portada, sin sonido, y después el texto, que ocupa ya todo el ancho. En un solo mensaje, Telegram estrechaba el texto al ancho de la portada. Solo suena el segundo (ADR 0054).
