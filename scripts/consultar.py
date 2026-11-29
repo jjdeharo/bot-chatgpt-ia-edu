@@ -726,6 +726,7 @@ class Consultor:
                                        "content": f"Error: {error}", "is_error": True})
             mensajes.append({"role": "user", "content": resultados})
         texto = "\n".join(x.text for x in r.content if x.type == "text").strip()
+        uso["largo_sin_revisar"] = len(texto)   # para saber, si sale vacía, si la vació la revisión (ADR 0007)
         if ayuda and r.stop_reason != "tool_use":
             try:
                 texto, uso["revision"] = self.revisar(pregunta, texto, uso, lengua)

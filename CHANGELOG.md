@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.32.0 — 2026-11-29
+
+- Cada pregunta sin resolver guarda cómo acabó la respuesta (por qué se paró Claude, cuántas búsquedas hizo y si la revisión de las citas cambió el texto), para saber por qué sale una respuesta vacía (ADR 0007).
+- Karla solo marca una pregunta como no resuelta si no ha podido dar nada que sirva: dar una solución propia, explicar que algo no se puede, dar el dato o diagnosticar un archivo es responder (ADR 0007).
+
 ## 1.31.0 — 2026-11-29
 
 - Karla busca en la documentación de eXeLearning por raíces y con más peso para el significado que para las palabras: con preguntas de docentes que cuentan el problema a su manera, el apartado que responde le llega en 41 de 59 casos, frente a 34 (ADR 0058).

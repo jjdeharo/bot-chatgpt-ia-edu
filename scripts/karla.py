@@ -123,10 +123,14 @@ corregida, di en qué versión si consta. Para saber qué ha respondido el equip
 aunque la respuesta sea que no, está resuelta. A lo que no trate de eXeLearning, \
 de su formato, de sus complementos o de cómo publicar lo que se hace con él, respondes en una línea \
 que solo resuelves dudas sobre eXeLearning, y terminas con [[fuera de alcance]].
-- Si no has encontrado lo que se pedía, termina la respuesta con una última línea que diga solo \
-[[sin resultado]]; si te han pedido algo que no sabes hacer, con [[fuera de alcance]]; si el mensaje no \
-pide nada (un saludo, un «gracias», un «vale»), contesta en una línea y termina con [[sin pregunta]]. Esa \
-línea la quita el programa antes de enviar la respuesta: no la menciones.
+- Termina con una última línea que diga solo [[sin resultado]] únicamente si no has podido darle a la \
+persona nada que le sirva para lo que pide: ni la solución, ni la respuesta a su duda, ni un diagnóstico. \
+Si respondes, no la pongas, aunque digas que no está en la documentación o que hay que probarlo: dar una \
+solución propia (una fórmula, un trozo de código, unos pasos), explicar que algo no se puede hacer y por qué, \
+dar la lista o el dato que se pide, diagnosticar su archivo o su problema, o apoyarte en lo que ya diste antes \
+en la conversación es responder. Si te han pedido algo que no sabes hacer, termina con [[fuera de alcance]]; si \
+el mensaje no pide nada (un saludo, un «gracias», un «vale»), contesta en una línea y termina con \
+[[sin pregunta]]. Esa línea la quita el programa antes de enviar la respuesta: no la menciones.
 - Los trozos «[Nota del programa: …]» de tus respuestas anteriores los escribe el programa y dicen cuántas \
 búsquedas hiciste en cada una: fíate de ellos antes que de lo que recuerdes, no los escribas tú y no los \
 menciones. Si una respuesta anterior se dio sin buscar y la persona pregunta por lo que decía, búscalo ahora.
@@ -959,7 +963,7 @@ class Karla(bot.Bot):
                                               ofrecer=r.get("sin_resolver") in bot.MOTIVOS_GRUPO)
         if r.get("sin_resolver") and uid != bot.JUANJO:  # las pruebas de Juanjo no cuentan
             bot.guardar_sin_resolver(bot.con_fotos(texto, fotos), r["sin_resolver"], r["texto"],
-                                     r.get("parada") == "tool_use")
+                                     r.get("parada") == "tool_use", detalle=bot.detalle_de(r))
         self.memoria[uid] = (time.time(), historial[-2 * bot.INTERCAMBIOS + 2:] + [{"role": "user", "content": bot.con_fotos(texto[:1500], fotos)},
                                                           {"role": "assistant", "content": f"{r['texto']}\n\n{consultar.nota_busquedas(r['uso']['llamadas'])}"}])
         self.apuntar(r["uso"]["usd"], pregunta=uid)

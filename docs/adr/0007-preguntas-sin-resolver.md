@@ -45,6 +45,17 @@ ayuda «No guardo tus preguntas».
    pierde al desplegar, y en la revisión del 14-11-2026 no se pudo saber por
    qué había fallado una pregunta del día anterior que, repetida, se respondía
    bien.
+   Desde el 29-11-2026 guarda además `detalle`: por qué se paró Claude (`parada`), cuántas búsquedas hizo, cuánto
+   había escrito antes de la revisión de las citas (`largo_antes_de_revisar`) y cuántos cambios hizo esta. En la
+   revisión de ese día no se pudo saber si la respuesta vacía del 28-11 la dejó así Claude o la vació la revisión.
+   **Cuándo marca Karla «sin resultado»** (revisión del 29-11-2026): solo si no ha podido darle a la persona nada
+   que le sirva. Seis de las 16 preguntas que marcó entre el 15 y el 27-11 estaban respondidas: explicaba por qué
+   no se podía usar un paquete de LaTeX, daba la fórmula pedida, respondía sobre sí misma, listaba las bibliotecas,
+   diagnosticaba un archivo dañado o se apoyaba en un ejemplo ya dado en la conversación. Su regla dice ahora que
+   responder es también dar una solución propia aunque no esté documentada, explicar que algo no se puede y por
+   qué, dar el dato pedido o diagnosticar. Probada en una copia con diez de esas preguntas, en dos tandas (unos
+   0,8 USD): deja sin marcar cinco de las seis respondidas, y de las cuatro sin solución documentada sigue marcando
+   la mayoría; varía de una tanda a otra.
 3. **La ayuda lo dice**, en los cinco idiomas: «Solo guardo, de forma anónima,
    las preguntas que no consigo responder, para mejorar el bot, y las borro a los
    60 días» (texto de Juanjo; «de forma anónima» y no «totalmente», porque si

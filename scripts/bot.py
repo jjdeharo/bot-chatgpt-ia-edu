@@ -84,7 +84,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.31.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.32.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -306,8 +306,20 @@ def purgar_sin_resolver(nueva: str | None = None) -> None:
         tmp.replace(SIN_RESOLVER)
 
 
+def detalle_de(r: dict) -> dict:
+    """Cómo acabó la respuesta, para la revisión (29-11-2026, ADR 0007): por qué se paró Claude, cuántas búsquedas
+    hizo, cuánto había escrito antes de la revisión de las citas y cuántos cambios hizo esta. Con eso se sabe si una
+    respuesta vacía la dejó así Claude o la vació la revisión; la del 28-11-2026 no se pudo saber."""
+    uso = r.get("uso") or {}
+    rev = uso.get("revision")
+    return {"parada": r.get("parada"), "busquedas": len(uso.get("llamadas") or []),
+            "largo_antes_de_revisar": uso.get("largo_sin_revisar"),
+            "cambios_revision": len(rev) if isinstance(rev, list) else (str(rev)[:120] if rev else 0)}
+
+
 def guardar_sin_resolver(pregunta: str, motivo: str, respuesta: str | None = None,
-                         sin_terminar: bool = False, error: BaseException | None = None) -> None:
+                         sin_terminar: bool = False, error: BaseException | None = None,
+                         detalle: dict | None = None) -> None:
     """Lo que el bot no ha sabido responder, para mejorarlo (Juanjo, 27-10-2026). Sin la cuenta ni el nombre de
     quien pregunta (lo que diga el propio texto no se toca). Se borra a los DIAS_SIN_RESOLVER días.
     Desde el 14-11-2026 guarda también lo que respondió el bot, y si se quedó sin terminar la búsqueda: sin eso,
@@ -320,6 +332,8 @@ def guardar_sin_resolver(pregunta: str, motivo: str, respuesta: str | None = Non
         entrada["sin_terminar"] = True
     if error is not None:  # solo el tipo: el registro del contenedor se pierde al desplegar (ADR 0007)
         entrada["tipo_error"] = type(error).__name__
+    if detalle:
+        entrada["detalle"] = detalle
     purgar_sin_resolver(json.dumps(entrada, ensure_ascii=False))
 
 
@@ -1670,7 +1684,7 @@ class Bot:
                                           ofrecer=r.get("sin_resolver") in MOTIVOS_GRUPO)
         if r.get("sin_resolver") and uid != JUANJO:  # las pruebas de Juanjo no cuentan
             guardar_sin_resolver(con_fotos(texto, fotos), r["sin_resolver"], r["texto"],
-                                 r.get("parada") == "tool_use")
+                                 r.get("parada") == "tool_use", detalle=detalle_de(r))
         # Las imágenes no pasan al historial: se mandarían otra vez en cada pregunta de seguimiento. Lo que mandó
         # el programa con botones y las búsquedas de la respuesta, sí: sin ellos, el bot no sabía qué había hecho
         # (revisión del 21-11-2026, ADR 0052).
