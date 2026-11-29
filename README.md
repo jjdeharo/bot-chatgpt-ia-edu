@@ -123,7 +123,8 @@ lectura desde `../boletin-semanal`. Si se para, los bots piden la pregunta por e
 
 Los dos bots y el índice comparten una sola copia del modelo de significado,
 en el contenedor `bot-significado` (ADR 0012). Si se para, los bots siguen
-contestando, pero buscan solo por palabras.
+contestando, pero buscan solo por palabras. También la usa el Diario de IA
+Educativa, desde la misma red de Docker, para comparar lo que publica.
 
 ## Si el NAS falla
 

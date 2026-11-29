@@ -55,6 +55,12 @@ de las 20 preguntas de prueba, frente a 11 con la actual (informe del
 - Cada consulta añade el viaje de un contenedor a otro: unos milisegundos.
 - Para llevar el bot a otra máquina, `nas/compose.yml` sigue sirviendo tal
   cual; sin Docker, basta con no definir `SIGNIFICADO_URL`.
+- Desde el 29-11-2026 lo usa también el Diario de IA Educativa (ADR 0103 del
+  repositorio `periodico`): su contenedor entra en la red de este proyecto
+  (`bot-chatgpt-ia-edu_default`) y pide los vectores de lo publicado para que
+  su revisor vea lo ya contado. Cambiar el modelo, su dirección o el nombre de
+  la red afecta también al diario; si el servicio no responde, el diario sigue
+  solo con palabras.
 
 ## Evidencia
 
