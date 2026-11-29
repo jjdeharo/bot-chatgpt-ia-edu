@@ -23,7 +23,9 @@ al ancho de la portada, que es alta. Solo suena el segundo, así que cada miembr
 
 Lo publicado se apunta grupo a grupo en datos/diario/<fecha>.publicado.json, para no repetir
 un grupo si otro falló, con el número de cada mensaje enviado: si el texto falla tras la portada, en la vuelta
-siguiente sale solo lo que faltaba, y un aviso ya enviado se corrige con editMessageText sobre esos números. Si el bot estaba parado, publica dentro de la VENTANA; después, ese día
+siguiente sale solo lo que faltaba, y un aviso ya enviado se corrige con editMessageText sobre esos números (el texto,
+con rich_message: desde el 29-11-2026 sale como mensaje enriquecido, ADR 0055, con los puntos en una lista de verdad;
+si Telegram lo rechaza, sale como antes). Si el bot estaba parado, publica dentro de la VENTANA; después, ese día
 se queda sin aviso (mejor nada que un «buenos días» a media tarde)."""
 import html
 import json
@@ -80,8 +82,40 @@ def mensaje(datos: dict, aviso, con_imagen: bool = True) -> list[dict] | None:
     imagen = (datos.get("imagen") or "").strip() if con_imagen else ""
     portada = {"text": url, "disable_notification": True,
                "link_preview_options": {"url": imagen or url, "prefer_large_media": True, "show_above_text": True}}
-    texto = {"text": "\n".join(lineas).strip(), "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}}
+    texto = {"text": "\n".join(lineas).strip(), "parse_mode": "HTML", "link_preview_options": {"is_disabled": True},
+             RICO: rico(datos, saludo, puntos, url)}
     return [portada, texto]
+
+
+RICO = "_rico"   # el mismo texto como mensaje enriquecido (ADR 0055); no es un parámetro de sendMessage
+
+
+def rico(datos: dict, saludo: str, puntos: list[str], url: str) -> str:
+    """El texto del aviso en el HTML de los mensajes enriquecidos (Bot API 10.1): los puntos, en una lista de verdad.
+    Todo va dentro de bloques (<p>, <ul>), porque fuera de ellos Telegram interpreta también Markdown."""
+    e = lambda t: html.escape(t, quote=False)  # noqa: E731
+    # La primera línea, resaltada (Juanjo, 29-11-2026): los mensajes enriquecidos no admiten color; <mark> lo pone la app
+    cabecera = "<br>".join(x for x in ([f"<mark><b>{e(datos['titulo'])}</b></mark>"] if datos.get("titulo") else [])
+                           + ([e(datos["fecha_texto"])] if datos.get("fecha_texto") else []))
+    partes = [f"<p>{cabecera}</p>"] if cabecera else []
+    if saludo:
+        partes.append(f"<p>{e(saludo)}</p>")
+    partes.append("<ul>" + "".join(f"<li>{e(p)}</li>" for p in puntos) + "</ul>")
+    partes.append(f"<p>👉 {e(url)}</p>")
+    return "".join(partes)
+
+
+def enviar(tg, chat_id, partes: dict):
+    """Un mensaje del aviso. Si trae su versión enriquecida, va así; si Telegram la rechaza, sale como antes."""
+    partes = dict(partes)
+    html_rico = partes.pop(RICO, None)
+    if html_rico:
+        extra = {k: partes[k] for k in ("disable_notification",) if k in partes}
+        r = tg("sendRichMessage", chat_id=chat_id, rich_message={"html": html_rico, "skip_entity_detection": False},
+               **extra)
+        if r is not None:
+            return r
+    return tg("sendMessage", chat_id=chat_id, **partes)
 
 
 def leer(dia: date, carpeta: Path = CARPETA) -> dict:
@@ -165,7 +199,7 @@ def publicar(tg, dia: date, lista: dict[str, list[dict]], carpeta: Path = CARPET
         if not g:
             continue
         for partes in mensajes[len(enviados(dia, clave, carpeta)):]:
-            r = tg("sendMessage", chat_id=g.id, **partes)
+            r = enviar(tg, g.id, partes)
             if r is None:
                 break
             apuntar_mensaje(dia, clave, r.get("message_id") if isinstance(r, dict) else None, carpeta)

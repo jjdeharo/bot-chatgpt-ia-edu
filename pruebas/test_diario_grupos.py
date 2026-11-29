@@ -113,8 +113,9 @@ class Diario(unittest.TestCase):
         llamadas = []
 
         def tg(metodo, **p):
-            llamadas.append(p)
-            return None if fallar and "parse_mode" in p else {"message_id": len(llamadas)}
+            llamadas.append((metodo, p))
+            texto = metodo == "sendRichMessage" or "parse_mode" in p
+            return None if fallar and texto else {"message_id": len(llamadas)}
 
         fallar = True
         _, lista = d.pendientes(a_las_7, carpeta=self.tmp)
@@ -123,10 +124,30 @@ class Diario(unittest.TestCase):
         fallar = False
         _, lista = d.pendientes(a_las_7, carpeta=self.tmp)
         self.assertEqual(d.publicar(tg, dia, lista, self.tmp), ["vce"])
-        self.assertEqual([("parse_mode" in p) for p in llamadas], [False, True, True])   # la portada, una sola vez
-        self.assertEqual(d.enviados(dia, "vce", self.tmp), [1, 3])
+        # la portada, una sola vez; el texto, enriquecido y, al fallar, como antes; a la vuelta, enriquecido
+        self.assertEqual([m for m, _ in llamadas], ["sendMessage", "sendRichMessage", "sendMessage", "sendRichMessage"])
+        self.assertTrue(all(d.RICO not in p for _, p in llamadas))
+        self.assertEqual(d.enviados(dia, "vce", self.tmp), [1, 4])
         _, lista = d.pendientes(a_las_7, carpeta=self.tmp)
         self.assertEqual(lista, {})
+
+    def test_texto_enriquecido_con_lista_de_verdad(self):
+        datos = {"titulo": "Diario · Núm. 4", "fecha_texto": "Jueves", "url": "https://x/"}
+        _, texto = d.mensaje(datos, {"saludo": "Hola $USD.", "puntos": ["Uno <con> & *signos*", "Dos"]})
+        self.assertEqual(texto[d.RICO], "<p><mark><b>Diario · Núm. 4</b></mark><br>Jueves</p><p>Hola $USD.</p>"
+                         "<ul><li>Uno &lt;con&gt; &amp; *signos*</li><li>Dos</li></ul><p>👉 https://x/</p>")
+
+    def test_si_rechaza_el_enriquecido_sale_como_antes(self):
+        llamadas = []
+        def tg(metodo, **p):
+            llamadas.append((metodo, p))
+            return None if metodo == "sendRichMessage" else {"message_id": 1}
+        _, texto = d.mensaje({}, {"saludo": "Hola", "puntos": ["Uno"]})
+        self.assertEqual(d.enviar(tg, -100, texto), {"message_id": 1})
+        self.assertEqual(llamadas[1][0], "sendMessage")
+        self.assertEqual(llamadas[1][1]["parse_mode"], "HTML")
+        self.assertNotIn(d.RICO, llamadas[1][1])
+        self.assertIn(d.RICO, texto)   # no se toca el aviso, que puede volver a enviarse
 
 
 if __name__ == "__main__":
