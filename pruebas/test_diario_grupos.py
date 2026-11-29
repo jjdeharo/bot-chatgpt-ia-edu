@@ -149,6 +149,13 @@ class Diario(unittest.TestCase):
         self.assertNotIn(d.RICO, llamadas[1][1])
         self.assertIn(d.RICO, texto)   # no se toca el aviso, que puede volver a enviarse
 
+    def test_privado_con_titulares_en_negrita(self):
+        p = {"id": 1, "piezas": [{"es": {"titular": "Uno <y> dos", "url": "https://x/1"}},
+                                 {"es": {"titular": "Tres", "url": "https://x/3"}}]}
+        m = d.mensaje_persona(p, "ca", "Hola.", "No más")
+        self.assertEqual(m["text"], "Hola.\n\n<b>Uno &lt;y&gt; dos</b>\nhttps://x/1\n\n<b>Tres</b>\nhttps://x/3")
+        self.assertEqual(m["link_preview_options"]["url"], "https://x/1")
+
 
 if __name__ == "__main__":
     unittest.main()

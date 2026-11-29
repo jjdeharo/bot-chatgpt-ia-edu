@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.28.2 — 2026-11-29
+
+- En el privado a quien sale en el diario, cada titular va en negrita, no entre comillas (ADR 0036).
+
 ## 1.28.1 — 2026-11-29
 
 - En el aviso del diario, una línea en blanco entre la fecha y el saludo (ADR 0055).

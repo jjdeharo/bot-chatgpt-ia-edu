@@ -271,7 +271,8 @@ def mensaje_persona(persona: dict, lengua: str, cabecera: str, boton: str) -> di
     for pieza in persona.get("piezas") or []:
         v = pieza.get(lengua) or pieza.get("es") or {}
         if v.get("url"):
-            bloques.append(f"«{e(v.get('titular', '').strip())}»\n{e(v['url'])}")
+            # El titular en negrita, no entre comillas (Juanjo, 29-11-2026)
+            bloques.append(f"<b>{e(v.get('titular', '').strip())}</b>\n{e(v['url'])}")
     if not bloques:
         return None
     primera = (persona["piezas"][0].get(lengua) or persona["piezas"][0].get("es"))["url"]

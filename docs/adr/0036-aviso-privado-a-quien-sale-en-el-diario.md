@@ -15,7 +15,7 @@ cada idioma.
   persona un solo mensaje, con un saludo por su nombre de pila, el que tenga en ese momento en Telegram
   (`getChat`; si no lo da, sin nombre): «Buenos días, Nombre. Hoy el Diario de IA Educativa cuenta lo que
   has compartido:» y, debajo, el
-  titular y el enlace de cada pieza, en su idioma si el bot lo sabe (si no, en castellano), con la vista
+  titular (en negrita desde el 29-11-2026, antes entre comillas) y el enlace de cada pieza, en su idioma si el bot lo sabe (si no, en castellano), con la vista
   previa de la primera.
 - Debajo, el botón «No avisarme más»: quien lo pulsa queda en `datos/diario-sin-avisos.json` y no vuelve a
   recibirlos (lo descartado no vuelve).
