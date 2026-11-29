@@ -84,7 +84,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.32.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.33.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -1393,7 +1393,8 @@ class Bot:
     def plazo_si_toca(self) -> None:
         """El día que vence un plazo de la revisión del repositorio, a las 9:00, vuelve a comprobar lo pendiente y
         le manda a Juanjo la lista de lo que sigue sin cumplir para que confirme la retirada (plazos.py, ADR 0039).
-        Se mira en cada vuelta del bucle; lo que tarda va aparte. Si falla, se reintenta a la hora."""
+        Una lista solo de GPT se retira sin preguntar y se le cuenta después. Se mira en cada vuelta del bucle; lo
+        que tarda va aparte. Si falla, se reintenta a la hora."""
         if getattr(self, "revisando_plazo", False) or time.time() - getattr(self, "plazo_intento", 0) < 3600:
             return
         plazo = plazos.vencido()
@@ -1406,6 +1407,13 @@ class Bot:
                 abre = lambda url: catalogo.leer_url(url)[1]  # noqa: E731
                 r = plazos.revisar(plazo, self.hoja, lambda url: catalogo.comprobar_licencia(self.recursos, url),
                                    abre, CERROJO, self.apuntar)
+                if plazos.automatico(r):
+                    hecho = plazos.retirar(plazo, self.hoja, CERROJO)
+                    if hecho is not None:
+                        extra = self.desfijar_plazo(plazo, hecho)
+                        registrar(f"plazo {plazo}: {len(hecho['retirados'])} recursos retirados sin preguntar (GPT)")
+                        self.enviar(JUANJO, plazos.texto_automatico(plazo, hecho) + (f"\n\n{extra}" if extra else ""))
+                    return
                 m = self.tg("sendMessage", chat_id=JUANJO, text=plazos.texto(plazo, r),
                             link_preview_options={"is_disabled": True}, reply_markup=plazos.botones(plazo, r))
                 with CERROJO:
@@ -1456,20 +1464,21 @@ class Bot:
         if m:
             self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],
                     reply_markup={"inline_keyboard": []})
-        partes = [f"Retirados del repositorio: {len(r['retirados'])}. Su ficha está guardada en datos/retirados.json; "
-                  "para devolver uno: docker exec bot-chatgpt-ia-edu python avisos.py restaurar ENLACE"]
-        if r["saltados"]:
-            partes.append("No retirados porque su autor los ha corregido o quitado mientras tanto: "
-                          + "; ".join(f"«{t}»" for t in r["saltados"]) + ".")
-        if r["fallidos"]:
-            partes.append("No se han podido retirar (siguen pendientes): " + "; ".join(r["fallidos"]) + ".")
-        if plazo in plazos.FIJADO and r["retirados"]:
-            grupo, mensaje = plazos.FIJADO[plazo]
-            hecho = self.tg("unpinChatMessage", chat_id=grupos.TODOS[grupo].id, message_id=mensaje)
-            partes.append("Aviso del grupo desfijado." if hecho else
-                          f"No he podido desfijar el aviso del grupo (https://t.me/{grupos.TODOS[grupo].usuario}/{mensaje}).")
+        partes = [plazos.resumen_retirada(r)]
+        extra = self.desfijar_plazo(plazo, r)
+        if extra:
+            partes.append(extra)
         registrar(f"plazo {plazo}: {len(r['retirados'])} recursos retirados con la confirmación de Juanjo")
         self.enviar(JUANJO, "\n\n".join(partes))
+
+    def desfijar_plazo(self, plazo: str, r: dict) -> str:
+        """Retirado lo de un plazo con aviso fijado en el grupo, lo desfija y dice cómo ha ido ("" si no toca)."""
+        if plazo not in plazos.FIJADO or not r["retirados"]:
+            return ""
+        grupo, mensaje = plazos.FIJADO[plazo]
+        hecho = self.tg("unpinChatMessage", chat_id=grupos.TODOS[grupo].id, message_id=mensaje)
+        return ("Aviso del grupo desfijado." if hecho else
+                f"No he podido desfijar el aviso del grupo (https://t.me/{grupos.TODOS[grupo].usuario}/{mensaje}).")
 
     def solo_privado(self, chat: int, uid: int, msg: dict) -> None:
         """Responde en el grupo que se le escriba por privado, con freno (Juanjo, 27-10-2026): si no, quien

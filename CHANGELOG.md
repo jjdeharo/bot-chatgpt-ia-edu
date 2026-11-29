@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.33.0 — 2026-11-29
+
+- Revisión del repositorio de VCE: el 11-12 los GPT se retiran solos, sin esperar la confirmación de Juanjo, que recibe después lo retirado; OpenAI los retira ese mismo día. Los enlaces rotos y las licencias siguen esperando su confirmación (ADR 0039).
+
 ## 1.32.0 — 2026-11-29
 
 - Cada pregunta sin resolver guarda cómo acabó la respuesta (por qué se paró Claude, cuántas búsquedas hizo y si la revisión de las citas cambió el texto), para saber por qué sale una respuesta vacía (ADR 0007).

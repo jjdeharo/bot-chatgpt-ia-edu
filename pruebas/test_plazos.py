@@ -194,6 +194,48 @@ class Plazos(unittest.TestCase):
         self.assertEqual(len(self.hoja.borrados), 2)
         self.assertEqual(b.enviados[-1], "Esa lista ya está decidida.")
 
+    def ejecutar_plazo(self, plazo, ahora):
+        """plazo_si_toca de verdad, con el hilo en el momento y la fecha simulada."""
+        b = self.bot()
+        b.recursos, b.apuntar = [], lambda usd: None
+        b.en_hilo = lambda f, *a: f(*a)
+        vencido = plazos.vencido
+        plazos.vencido = lambda: vencido(ahora=ahora)
+        try:
+            b.plazo_si_toca()
+        finally:
+            plazos.vencido = vencido
+        return b
+
+    def test_los_gpt_se_retiran_sin_preguntar(self):
+        """Juanjo, 29-11-2026: los GPT desaparecen igualmente; salen solos y se le cuenta después."""
+        d = catalogo.leer_avisos()
+        for a in d.values():
+            if a["plazo"] == "2026-11-29":
+                a["estado"] = "retirado"   # el primer plazo ya está hecho
+        catalogo.guardar_avisos(d)
+        b = self.ejecutar_plazo("2026-12-11", datetime(2026, 12, 11, 8, 0, tzinfo=timezone.utc))
+        self.assertEqual(sorted(self.hoja.borrados), ["https://chatgpt.com/g/g-ABC", "https://chatgpt.com/g/g-def"])
+        avisos = catalogo.leer_avisos()
+        self.assertEqual(avisos["https://chatgpt.com/g/g-abc"]["estado"], "retirado")
+        self.assertEqual(plazos.leer_retirados()["https://chatgpt.com/g/g-def"]["fila"][T], "GPT 2")
+        self.assertEqual(plazos.leer_estado()["2026-12-11"]["estado"], "retirado")
+        # Ni botones ni desfijado: un solo mensaje con lo hecho
+        self.assertFalse([x for x in b.llamadas if x[0] in ("sendMessage", "unpinChatMessage")])
+        self.assertEqual(len(b.enviados), 1)
+        self.assertIn("Retirados del repositorio: 2 («GPT 1»; «GPT 2»)", b.enviados[0])
+        self.assertIn("los GPT de ChatGPT", b.enviados[0])
+        # Y no vuelve a hacerlo
+        self.assertIsNone(plazos.vencido(ahora=datetime(2026, 12, 11, 12, tzinfo=timezone.utc)))
+
+    def test_lo_demas_sigue_esperando_a_juanjo(self):
+        b = self.ejecutar_plazo("2026-11-29", datetime(2026, 11, 29, 8, 0, tzinfo=timezone.utc))
+        self.assertEqual(self.hoja.borrados, [])
+        self.assertEqual(plazos.leer_estado()["2026-11-29"]["estado"], "esperando")
+        self.assertEqual([x[0] for x in b.llamadas], ["sendMessage"])
+        self.assertFalse(plazos.automatico({"lista": [{"tipo": "C"}, {"tipo": "B"}]}))
+        self.assertFalse(plazos.automatico({"lista": []}))
+
     def test_lo_corregido_despues_de_la_lista_no_se_retira(self):
         self.revisar()
         d = catalogo.leer_avisos()

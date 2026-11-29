@@ -1,6 +1,6 @@
 # 39. Retirada al acabar el plazo de los avisos del repositorio
 
-Fecha: 2026-11-14 · Estado: aceptado
+Fecha: 2026-11-14 · Estado: aceptado · Cambiado el 2026-11-29 (los GPT se retiran sin preguntar)
 
 ## Contexto
 
@@ -9,7 +9,8 @@ los enlaces que no se abren (B) y las licencias incompatibles (D), y el 11-12-20
 día que OpenAI los retira. Los recursos sin licencia (A) no se retiran nunca: quedan como recomendación (Juanjo,
 29-10-2026). El plan que aprobó Juanjo el 27-10-2026 dejaba para el final del plazo volver a comprobar lo
 pendiente, retirar lo que siga sin cumplir y desfijar el aviso del grupo (https://t.me/vceduca/14274), que fijó
-el propio bot. Juanjo pidió que nada se retire sin su confirmación.
+el propio bot. Juanjo pidió que nada se retire sin su confirmación. El 29-11-2026 lo cambió para los GPT: «dado que
+los gpts desaparecen no pasa nada cuando desaparezcan del repositorio»; «se puede hacer automáticamente».
 
 ## Decisión
 
@@ -39,18 +40,25 @@ el propio bot. Juanjo pidió que nada se retire sin su confirmación.
   `avisos.py restaurar URL` lo devuelve a la hoja y a su dueño. La copia va en el respaldo diario a IONOS.
 - Retirado lo del 29-11-2026, el bot desfija el aviso del grupo (`unpinChatMessage`; es administrador con permiso
   para fijar). Con «No retirar ninguno», el aviso sigue fijado.
-- A los autores no se les escribe nada: el aviso del 29-10-2026 ya decía qué pasaría.
+- Los GPT (C), desde el 29-11-2026, sin confirmación: si todo lo que queda en la lista de un plazo es de
+  `SIN_CONFIRMAR` (solo los C), se retira en el momento, con la misma copia en `datos/retirados.json`, y a Juanjo le
+  llega después un mensaje sin botones con lo retirado. OpenAI los retira ese mismo día, así que no hay nada que
+  decidir. Una lista con algo más sigue esperando su toque entera.
+- A los autores no se les escribe nada: el aviso del 29-10-2026 ya decía qué pasaría. El recordatorio previsto a
+  quien tenía GPT (una persona con cinco; la otra ya lo recibió el 22-11) se descartó el mismo 29-11 por lo mismo.
 
 ## Alternativas descartadas
 
-- Retirar sin confirmación al acabar el plazo: Juanjo quiere confirmar cada retirada.
+- Retirar sin confirmación al acabar el plazo: Juanjo quiere confirmar cada retirada de enlaces rotos y licencias;
+  solo los GPT, que desaparecen igualmente, salen sin preguntar.
 - Una tarea aparte (cron del NAS o el bucle del índice): los botones los atiende el bot, y su bucle ya hace lo
   programado del día (diario, resumen semanal).
 - Retirar también los B que se abren sin licencia: contradice el texto del aviso y la decisión sobre los A.
 
 ## Consecuencias
 
-- El 29-11-2026 hacia las 9:00 y el 11-12-2026 a la misma hora, Juanjo recibe un mensaje con botones.
+- El 29-11-2026 hacia las 9:00, Juanjo recibió el mensaje con botones. El 11-12-2026 a la misma hora, los 6 GPT
+  que queden se retiran solos y le llega lo hecho.
 - Una ficha retirada se puede devolver. Si su autor solo tenía el correo del antiguo formulario sin cuenta ligada,
   al devolverla hay que volver a ligar a mano el enlace con su correo en el Apps Script (lo dice el comando).
 - Lo que queda sin retirar (desmarcado o «No retirar ninguno») sigue con su aviso pendiente, y el bot no vuelve a
@@ -75,7 +83,9 @@ el propio bot. Juanjo pidió que nada se retire sin su confirmación.
 
 - `pruebas/test_plazos.py` (sin red, Telegram ni API): cuándo toca y que sea una vez, qué se marca y qué no, la
   retirada con copia y desfijado, el segundo toque, lo corregido entre la lista y la retirada, «No retirar
-  ninguno», que solo Juanjo pueda tocar los botones, la restauración y «Ya lo he corregido» tras el cambio.
+  ninguno», que solo Juanjo pueda tocar los botones, la restauración y «Ya lo he corregido» tras el cambio. Desde
+  el 29-11-2026, también `plazo_si_toca` entero con fecha simulada: el 11-12 retira los GPT sin botones, con copia
+  y un solo mensaje, y no repite; el 29-11 sigue esperando a Juanjo.
 - Simulación del 29-11 y del 11-12 con copias de `avisos.json` y `catalogo.json` del NAS, la hoja real solo para
   leer, los enlaces reales y Telegram de mentira: 8 en la lista del 29 (7 marcados y Gemini sin marcar), 6 GPT el
   11, desfijado solo el 29, y ninguna escritura en la hoja ni mensajes reales.

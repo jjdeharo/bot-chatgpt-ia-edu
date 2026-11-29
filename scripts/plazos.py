@@ -11,7 +11,9 @@ El día que vence un plazo, a las 9:00 de Madrid, el bot vuelve a mirar los avis
 - Lo que ya no está en el repositorio con ese enlace (su autor lo quitó o lo mudó) queda «sin_ficha».
 
 Después le manda a Juanjo, por privado, la lista de los que siguen sin cumplir, cada uno con su casilla, y dos
-botones: «Retirar los marcados» y «No retirar ninguno». Nada se retira sin ese toque. Al retirar, cada ficha se
+botones: «Retirar los marcados» y «No retirar ninguno». Nada se retira sin ese toque, salvo los GPT: OpenAI los
+retira ese mismo día, así que salen solos y a Juanjo le llega después lo hecho (Juanjo, 29-11-2026: «se puede
+hacer automáticamente»). Al retirar, cada ficha se
 guarda antes entera en datos/retirados.json (con su dueño y su aviso) y se puede devolver con
 `avisos.py restaurar URL`. Retirado lo del primer plazo, se desfija el aviso del grupo (FIJADO).
 
@@ -30,6 +32,7 @@ from grupos import DATOS
 MADRID = ZoneInfo("Europe/Madrid")
 HORA = time(9, 0)                # por la mañana, después del aviso del diario de las 7:00
 RETIRABLES = ("B", "C", "D")     # los A no se retiran nunca (Juanjo, 29-10-2026)
+SIN_CONFIRMAR = ("C",)           # los GPT desaparecen igualmente: se retiran sin preguntar (Juanjo, 29-11-2026)
 ESTADO = DATOS / "plazos.json"
 RETIRADOS = DATOS / "retirados.json"
 # El aviso fijado en Vibe Coding Educativo (https://t.me/vceduca/14274): se desfija al confirmar la retirada
@@ -203,6 +206,35 @@ def texto(plazo: str, r: dict) -> str:
         lineas.append("Al retirarlos, desfijo el aviso de la revisión en el grupo.")
     t = "\n".join(lineas)
     return t if len(t) <= 4000 else t[:3990] + "…"
+
+
+def automatico(r: dict) -> bool:
+    """Si la lista se retira sin preguntar: solo cuando todo lo que hay en ella es de SIN_CONFIRMAR (los GPT).
+    Una lista con algo más sigue esperando a Juanjo entera."""
+    return bool(r["lista"]) and all(i["tipo"] in SIN_CONFIRMAR for i in r["lista"])
+
+
+def texto_automatico(plazo: str, r: dict) -> str:
+    """Lo que se le cuenta a Juanjo después de retirar solo (texto plano), con lo que devuelve retirar()."""
+    dia = date.fromisoformat(plazo).strftime("%d/%m/%Y")
+    lineas = [f"Revisión del repositorio de VCE: hoy, {dia}, acababa el plazo de {TITULO_GPT}."]
+    if r["sin_ficha"]:
+        lineas.append(f"{len(r['sin_ficha'])} ya no estaban en el repositorio (los quitó su autor).")
+    return "\n\n".join(lineas + [resumen_retirada(r)])
+
+
+def resumen_retirada(r: dict) -> str:
+    """Qué se ha retirado y qué no, después de retirar (con el toque de Juanjo o solo)."""
+    partes = [f"Retirados del repositorio: {len(r['retirados'])}"
+              + (" (" + "; ".join(f"«{t}»" for t in r["retirados"]) + ")" if r["retirados"] else "")
+              + ". Su ficha está guardada en datos/retirados.json; para devolver uno: "
+              "docker exec bot-chatgpt-ia-edu python avisos.py restaurar ENLACE"]
+    if r["saltados"]:
+        partes.append("No retirados porque su autor los ha corregido o quitado mientras tanto: "
+                      + "; ".join(f"«{t}»" for t in r["saltados"]) + ".")
+    if r["fallidos"]:
+        partes.append("No se han podido retirar (siguen pendientes): " + "; ".join(r["fallidos"]) + ".")
+    return "\n\n".join(partes)
 
 
 def botones(plazo: str, r: dict) -> dict:
