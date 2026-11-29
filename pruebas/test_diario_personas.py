@@ -48,7 +48,7 @@ class Personas(unittest.TestCase):
         self.assertTrue(self.enviados[0]["text"].startswith("Bon dia, Aina. Avui el Diari d'IA Educativa"))
         m = self.enviados[1]
         self.assertTrue(m["text"].startswith("Bon dia. Avui el Diari d'IA Educativa"))
-        self.assertEqual(m["text"].count("«Titular ca»"), 2)
+        self.assertEqual(m["text"].count("<b>Titular ca</b>"), 2)
         self.assertIn("/ca/2026-11-12/x.html", m["text"])
         self.assertEqual(m["reply_markup"]["inline_keyboard"][0][0]["callback_data"], d.BOTON_NO)
 
