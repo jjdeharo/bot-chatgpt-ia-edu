@@ -31,7 +31,9 @@ bloques plegables. Juanjo pidió que los bots lo usen cuando haga falta porque
   texto. En el Bot de IA Educativa, cada enlace en su propia línea, como antes.
 - **Sin el signo `$`**: en el Markdown de Telegram, `$…$` es una fórmula.
 - La ayuda, los avisos, los menús, las fichas y el borrador de incidencia de
-  Karla siguen como mensajes normales.
+  Karla siguen como mensajes normales. Desde el 29-11-2026, el texto del aviso
+  del diario es la excepción: sale enriquecido, con los puntos en una lista de
+  verdad (ADR 0055).
 
 ## Alternativas descartadas
 
