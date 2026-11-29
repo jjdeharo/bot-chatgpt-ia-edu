@@ -605,12 +605,16 @@ class Consultor:
         return salida
 
     def autores(self, nombre: str) -> list[dict]:
-        """La misma persona en varios grupos tiene el mismo autor_id: se suman sus mensajes."""
-        vistos = {}
-        for b in self.buscadores.values():
-            for a in b.autores(nombre):
-                d = vistos.setdefault(a["autor_id"], {**a, "mensajes": 0})
-                d["mensajes"] += a["mensajes"]
+        """La misma persona en varios grupos tiene el mismo autor_id: se suman sus mensajes. Si no sale nadie con
+        ese nombre en ningún grupo, las personas de nombre parecido, marcadas como aproximadas (ADR 0057)."""
+        for parecidos in (False, True):
+            vistos = {}
+            for b in self.buscadores.values():
+                for a in b.autores(nombre, parecidos):
+                    d = vistos.setdefault(a["autor_id"], {**a, "mensajes": 0})
+                    d["mensajes"] += a["mensajes"]
+            if vistos:
+                break
         return sorted(vistos.values(), key=lambda d: -d["mensajes"])[:8]
 
     def herramienta(self, nombre: str, e: dict):

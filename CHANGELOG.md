@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.30.0 — 2026-11-29
+
+- Buscar a una persona con el nombre mal escrito: si nadie se llama así, los dos bots dan las de nombre parecido («Raul Tores» → Raül Torres), marcadas como aproximadas para que confirmen que es ella (ADR 0057).
+- Las tablas de raíces se crean y consultan con funciones comunes (`buscador.crear_raices()` y `buscar_raices()`). La documentación, el repositorio y la hemeroteca siguen buscando como antes: medido, no compensa (ADR 0056).
+
 ## 1.29.0 — 2026-11-29
 
 - La búsqueda por palabras de los dos bots compara raíces («aplicación» encuentra «aplicaciones»), deja fuera las palabras que no distinguen nada («quién», «para») y, si un nombre no sale, prueba con los parecidos («Vilella» encuentra «Vilela»). El índice se rehace solo en su próxima pasada (ADR 0056).

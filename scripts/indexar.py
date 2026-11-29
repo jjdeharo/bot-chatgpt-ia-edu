@@ -62,12 +62,7 @@ def palabras(nuevo, cols: dict) -> None:
                    "tokenize='unicode61 remove_diacritics 2')")
         db.executemany(f"INSERT INTO {c} VALUES (?, ?)", [(t["id"], t["texto"]) for t in textos])
         # Las raíces de cada texto y el vocabulario, para buscar por raíz y por nombres parecidos (ADR 0056)
-        db.execute(f"CREATE VIRTUAL TABLE {c}_raices USING fts5(id UNINDEXED, r, tokenize='unicode61')")
-        db.executemany(f"INSERT INTO {c}_raices VALUES (?, ?)", [(t["id"], buscador.raices_de(t["texto"])) for t in textos])
-        db.execute(f"CREATE TABLE {c}_vocab (raiz TEXT, palabra TEXT, inicio TEXT, PRIMARY KEY (raiz, palabra)) WITHOUT ROWID")
-        vocab = {(buscador.raiz(p), p) for t in textos for p in buscador.palabras_de(t["texto"])}
-        db.executemany(f"INSERT INTO {c}_vocab VALUES (?, ?, ?)", [(r, p, p[:2]) for r, p in vocab])
-        db.execute(f"CREATE INDEX {c}_vocab_inicio ON {c}_vocab (inicio)")
+        buscador.crear_raices(db, c, [(t["id"], t["texto"]) for t in textos])
     db.commit()
     db.close()
 

@@ -71,12 +71,67 @@ si sin sobre solo son su sus tambien tan tanto te tiene tienen todo todos tras t
 grupo vez""".split())
 
 
+PARECIDO = 0.8   # lo que tiene que parecerse un nombre al buscado (difflib) para darlo como posible
+
+
+def parecido(buscado: str, nombre: str, usuario: str = "") -> float:
+    """Cuánto se parece lo buscado (sin tildes) al nombre de una persona, a uno de sus tramos de tantas palabras como
+    lo buscado («tores» frente a «torres» en «raul torres») o a su @usuario."""
+    k = len(buscado.split())
+    ws = nombre.split()
+    tramos = [nombre, usuario] + [" ".join(ws[i:i + k]) for i in range(len(ws))]
+    return max((difflib.SequenceMatcher(None, buscado, t).ratio() for t in tramos if t), default=0)
+
+
 def palabras_de(texto: str) -> list[str]:
     return re.findall(r"\w+", sin_tildes(texto))
 
 
 def raices_de(texto: str) -> str:
     return " ".join(raiz(p) for p in palabras_de(texto))
+
+
+def crear_raices(db, nombre: str, filas) -> None:
+    """Las tablas de raíces de una colección (ADR 0056): `{nombre}_raices`, para buscar, y `{nombre}_vocab`, para
+    los nombres parecidos. filas: (id, texto). Las usan el índice de los grupos y los de la documentación, el
+    repositorio y la hemeroteca."""
+    filas = list(filas)
+    db.execute(f"CREATE VIRTUAL TABLE {nombre}_raices USING fts5(id UNINDEXED, r, tokenize='unicode61')")
+    db.executemany(f"INSERT INTO {nombre}_raices VALUES (?, ?)", [(i, raices_de(t)) for i, t in filas])
+    db.execute(f"CREATE TABLE {nombre}_vocab (raiz TEXT, palabra TEXT, inicio TEXT, PRIMARY KEY (raiz, palabra)) WITHOUT ROWID")
+    vocab = {(raiz(w), w) for _, t in filas for w in palabras_de(t)}
+    db.executemany(f"INSERT INTO {nombre}_vocab VALUES (?, ?, ?)", [(r, w, w[:2]) for r, w in vocab])
+    db.execute(f"CREATE INDEX {nombre}_vocab_inicio ON {nombre}_vocab (inicio)")
+
+
+def tiene_raices(db, nombre: str) -> bool:
+    tablas = {t for (t,) in db.execute("SELECT name FROM sqlite_master")}
+    return f"{nombre}_raices" in tablas and f"{nombre}_vocab" in tablas
+
+
+def raices_consulta(db, nombre: str, consulta: str) -> list[str]:
+    """Las raíces de lo que distingue la consulta; de una palabra que no sale en nada, las de sus parecidas."""
+    out = []
+    for p in palabras_de(consulta):
+        if p in VACIAS or len(p) <= 2:
+            continue
+        r = raiz(p)
+        if db.execute(f"SELECT 1 FROM {nombre}_vocab WHERE raiz = ? LIMIT 1", (r,)).fetchone():
+            out.append(r)
+            continue
+        cand = [x for (x,) in db.execute(f"SELECT palabra FROM {nombre}_vocab WHERE inicio = ?", (p[:2],))]
+        out += sorted({raiz(x) for x in difflib.get_close_matches(p, cand, n=3, cutoff=0.8)})
+    return list(dict.fromkeys(out))
+
+
+def buscar_raices(db, nombre: str, consulta: str, limite: int = 400) -> list:
+    """Los ids de la colección por raíces, del más pertinente (BM25) al menos."""
+    rs = raices_consulta(db, nombre, consulta)
+    if not rs:
+        return []
+    t = f"{nombre}_raices"
+    return [i for (i,) in db.execute(f"SELECT id FROM {t} WHERE {t} MATCH ? ORDER BY bm25({t}) LIMIT ?",
+                                     (" OR ".join(f'"{r}"' for r in rs), limite))]
 
 
 class Buscador:
@@ -102,8 +157,7 @@ class Buscador:
         self.temas = corpus.temas(self.g)
         self.db = sqlite3.connect(f"file:{self.indice / 'palabras.db'}?mode=ro", uri=True, check_same_thread=False)
         # Un índice hecho antes de las raíces (ADR 0056) no las tiene: se busca como antes hasta que se rehaga
-        tablas = {t for (t,) in self.db.execute("SELECT name FROM sqlite_master")}
-        self.con_raices = {c for c in ("mensajes", "biblioteca") if f"{c}_raices" in tablas and f"{c}_vocab" in tablas}
+        self.con_raices = {c for c in ("mensajes", "biblioteca") if tiene_raices(self.db, c)}
         self.col = {}
         for c in ("mensajes", "biblioteca"):
             ids = json.loads((self.indice / f"{c}-ids.json").read_text())
@@ -131,33 +185,14 @@ class Buscador:
         orden = np.argsort(-s)[:200]
         return [int(self.col[c]["ids"][i]) for i in orden if np.isfinite(s[i])]
 
-    def _raices_consulta(self, c: str, consulta: str) -> list[str]:
-        """Las raíces de lo que distingue la consulta; de una palabra que no sale en nada, las de sus parecidas."""
-        out = []
-        for p in palabras_de(consulta):
-            if p in VACIAS or len(p) <= 2:
-                continue
-            r = raiz(p)
-            if self.db.execute(f"SELECT 1 FROM {c}_vocab WHERE raiz = ? LIMIT 1", (r,)).fetchone():
-                out.append(r)
-                continue
-            cand = [x for (x,) in self.db.execute(f"SELECT palabra FROM {c}_vocab WHERE inicio = ?", (p[:2],))]
-            out += sorted({raiz(x) for x in difflib.get_close_matches(p, cand, n=3, cutoff=0.8)})
-        return list(dict.fromkeys(out))
-
     def _palabras(self, c: str, consulta: str, permitidos) -> list[int]:
         if c in self.con_raices:
-            rs = self._raices_consulta(c, consulta)
-            if not rs:
-                return []
-            tabla, q = f"{c}_raices", " OR ".join(f'"{r}"' for r in rs)
+            ids = buscar_raices(self.db, c, consulta)
         else:
-            tabla, q = c, consulta_fts(consulta)
-            if not q:
-                return []
-        filas = self.db.execute(
-            f"SELECT id FROM {tabla} WHERE {tabla} MATCH ? ORDER BY bm25({tabla}) LIMIT 400", (q,)).fetchall()
-        return [i for (i,) in filas if permitidos is None or i in permitidos][:200]
+            q = consulta_fts(consulta)
+            ids = [i for (i,) in self.db.execute(
+                f"SELECT id FROM {c} WHERE {c} MATCH ? ORDER BY bm25({c}) LIMIT 400", (q,))] if q else []
+        return [i for i in ids if permitidos is None or i in permitidos][:200]
 
     def _mascara(self, c, autor_ids, desde, hasta):
         if not (autor_ids or desde or hasta):
@@ -188,16 +223,24 @@ class Buscador:
         return sorted(puntos, key=puntos.get, reverse=True)[:n]
 
     # --- lo que ve Claude ------------------------------------------------
-    def autores(self, nombre: str) -> list[dict]:
-        n = sin_tildes(nombre.lstrip("@"))
-        vistos = {}
+    def autores(self, nombre: str, parecidos: bool = False) -> list[dict]:
+        """Las personas cuyo nombre contiene lo buscado, o cuyo @usuario es ese. Con `parecidos`, las de nombre o
+        usuario parecido, para un nombre mal escrito («Raul Tores» → Raül Torres, ADR 0057), marcadas con
+        «aproximado»: quien pregunta tiene que confirmar que es la persona."""
+        n = sin_tildes(nombre.lstrip("@")).strip()
+        vistos, notas = {}, {}   # notas: lo que se parece cada nombre distinto, calculado una sola vez
         for m in self.ms.values():
             a = sin_tildes(m["autor"] or "")
             u = sin_tildes(m["usuario"] or "")
-            if n in a or n == u:
+            if parecidos and (a, u) not in notas:
+                notas[(a, u)] = bool(n) and parecido(n, a, u) >= PARECIDO
+            if (n in a or n == u) if not parecidos else notas[(a, u)]:
                 d = vistos.setdefault(m["autor_id"], {"autor_id": m["autor_id"], "nombre": m["autor"],
                                                       "usuario": m["usuario"], "mensajes": 0})
                 d["mensajes"] += 1
+        if parecidos:
+            for d in vistos.values():
+                d["aproximado"] = "nombre parecido al buscado, no igual: confirma que es esta persona"
         return sorted(vistos.values(), key=lambda d: -d["mensajes"])[:8]
 
     def ficha(self, i: int, largo=600) -> dict:

@@ -24,9 +24,10 @@ quiero que los bots funcionen bien».
 - **Un índice anterior sigue sirviendo**: el buscador mira si están las tablas nuevas y, si no, busca como antes.
   `indexar.py` rehace un índice sin raíces aunque no haya nada nuevo, reutilizando todos los vectores (unos 11
   segundos para los tres grupos en el NAS).
-- **Lo demás no cambia**: la fusión con el buscador de significados, los filtros de autor y fechas, y los otros
-  buscadores que usan `consulta_fts` (documentación de eXeLearning, Repositorio de VCE y hemeroteca), con sus
-  propios índices.
+- **Lo demás no cambia**: la fusión con el buscador de significados y los filtros de autor y fechas.
+- **Los otros tres buscadores siguen como estaban** (documentación de eXeLearning, Repositorio de VCE y hemeroteca,
+  con `consulta_fts`): medido con ellos, no compensa (ver «Cómo se validó»). Las tablas de raíces se crean y se
+  consultan con `buscador.crear_raices()` y `buscador.buscar_raices()`, que servirían también para ellos.
 
 ## Alternativas descartadas
 
@@ -56,3 +57,17 @@ el puesto del mensaje correcto en la búsqueda entera (significado y palabras ju
 Con lo bien escrito queda casi igual; con un nombre mal escrito, mejor. Las pruebas sin red
 (`pruebas/test_palabras_raices.py`) comprueban las raíces, los nombres parecidos, las palabras vacías, el filtro de
 permitidos y que un índice anterior busca como antes.
+
+**Los otros tres buscadores**, medidos el 29-11-2026 en el NAS con sus datos y su buscador de significados (lo
+correcto, el primero: antes → con raíces; sube / baja):
+
+| Buscador y prueba | El primero | Sube / baja |
+|---|---|---|
+| Hemeroteca: el mensaje del grupo busca su pieza (187) | 167 → 164 | 10 / 14 |
+| Hemeroteca, con una letra de menos (187) | 165 → 164 | 12 / 15 |
+| Repositorio: el titular del artículo del diario busca la ficha (18) | 18 → 18 | 0 / 0 |
+| Documentación de eXeLearning: el título de un apartado busca el apartado (150) | 122 → 118 | 3 / 10 |
+| Documentación, con una letra de menos (138) | 101 → 109 | 21 / 14 |
+
+Solo mejora la documentación con erratas, y empeora algo con lo bien escrito, que es lo más frecuente; en el
+Repositorio ya acertaba siempre. No se aplica: se vuelve a medir si cambian sus textos o el modo de buscar.
