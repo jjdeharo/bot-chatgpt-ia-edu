@@ -59,5 +59,6 @@
 | [0055](0055-el-aviso-del-diario-como-mensaje-enriquecido.md) | El texto del aviso del diario, como mensaje enriquecido | aceptado |
 | [0056](0056-palabras-por-raiz-y-nombres-parecidos.md) | La búsqueda por palabras, por raíz y con nombres parecidos |
 | [0057](0057-buscar-a-una-persona-con-el-nombre-mal-escrito.md) | Buscar a una persona con el nombre mal escrito |
+| [0058](0058-la-documentacion-de-karla-por-raices-y-con-mas-peso-al-significado.md) | La documentación de Karla, por raíces y con más peso para el significado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

@@ -84,6 +84,20 @@ def trozos(nombre: str, texto: str) -> list[dict]:
     return salida
 
 
+def con_raices(carpeta: Path) -> bool:
+    """Si el índice ya tiene las tablas de raíces (ADR 0058): uno anterior se rehace aunque no haya nada nuevo."""
+    try:
+        db = sqlite3.connect(f"file:{carpeta / 'palabras.db'}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return False
+    try:
+        return buscador.tiene_raices(db, "docs")
+    except sqlite3.Error:
+        return False
+    finally:
+        db.close()
+
+
 def indexar(carpetas: list[Path], destino: Path) -> None:
     todos, textos = [], {}
     for carpeta in carpetas:
@@ -98,7 +112,7 @@ def indexar(carpetas: list[Path], destino: Path) -> None:
     previos = {}
     if (destino / "trozos.json").exists():
         viejos = json.loads((destino / "trozos.json").read_text())
-        if [t["texto"] for t in viejos] == [t["texto"] for t in todos]:
+        if [t["texto"] for t in viejos] == [t["texto"] for t in todos] and con_raices(destino):
             print("documentación: nada nuevo")  # no se reescribe: el bot no recarga en balde
             return
     nuevo = destino.with_name(destino.name + ".nuevo")
@@ -120,6 +134,7 @@ def indexar(carpetas: list[Path], destino: Path) -> None:
     db = sqlite3.connect(nuevo / "palabras.db")
     db.execute("CREATE VIRTUAL TABLE docs USING fts5(id UNINDEXED, texto, tokenize='unicode61 remove_diacritics 2')")
     db.executemany("INSERT INTO docs VALUES (?, ?)", [(t["id"], t["texto"]) for t in todos])
+    buscador.crear_raices(db, "docs", [(t["id"], t["texto"]) for t in todos])   # ADR 0058
     db.commit()
     db.close()
     shutil.rmtree(destino, ignore_errors=True)
@@ -159,6 +174,9 @@ def vigilar(carpetas: list[Path], dias: int) -> bool:
     return False
 
 
+PESO_PALABRAS = 0.3   # lo que cuenta el orden por palabras frente al de significado (ADR 0058)
+
+
 class Documentacion:
     def __init__(self, carpeta: Path, modelo=None):
         self.modelo = modelo or buscador.modelo_significado()
@@ -166,6 +184,7 @@ class Documentacion:
         self.textos = json.loads((carpeta / "documentos.json").read_text())
         self.V = np.load(carpeta / "docs.npy")
         self.db = sqlite3.connect(f"file:{carpeta / 'palabras.db'}?mode=ro", uri=True, check_same_thread=False)
+        self.con_raices = buscador.tiene_raices(self.db, "docs")
 
     def buscar(self, consulta: str, n: int = 8, documento: str | None = None) -> list[dict]:
         """«documento»: limitar a los documentos cuyo nombre contenga ese texto (p. ej. CHANGELOG)."""
@@ -179,14 +198,21 @@ class Documentacion:
             if dentro is not None:
                 s = np.where([i in dentro for i in range(len(s))], s, -np.inf)
             semantica = [i for i in np.argsort(-s)[:200].tolist() if np.isfinite(s[i])]
-        fts = buscador.consulta_fts(consulta)
-        palabras = [i for (i,) in self.db.execute(
-            "SELECT id FROM docs WHERE docs MATCH ? ORDER BY bm25(docs) LIMIT 400", (fts,))
-                    if dentro is None or i in dentro][:200] if fts else []
+        if self.con_raices:
+            # Por raíces y con menos peso que el significado (ADR 0058): con preguntas como las de los docentes,
+            # el de palabras de antes empeoraba lo que encontraba el de significado
+            palabras = [i for i in buscador.buscar_raices(self.db, "docs", consulta) if dentro is None or i in dentro][:200]
+            peso = PESO_PALABRAS
+        else:
+            fts = buscador.consulta_fts(consulta)
+            palabras = [i for (i,) in self.db.execute(
+                "SELECT id FROM docs WHERE docs MATCH ? ORDER BY bm25(docs) LIMIT 400", (fts,))
+                        if dentro is None or i in dentro][:200] if fts else []
+            peso = 1
         puntos = {}
-        for lista in (semantica, palabras):
+        for lista, w in ((semantica, 1), (palabras, peso)):
             for r, i in enumerate(lista):
-                puntos[i] = puntos.get(i, 0) + 1 / (buscador.RRF + r + 1)
+                puntos[i] = puntos.get(i, 0) + w / (buscador.RRF + r + 1)
         mejores = sorted(puntos, key=puntos.get, reverse=True)[:n]
         return [{"documento": self.trozos[i]["doc"], "apartado": self.trozos[i]["seccion"],
                  "texto": self.trozos[i]["texto"]} for i in mejores]

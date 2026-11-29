@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.31.0 — 2026-11-29
+
+- Karla busca en la documentación de eXeLearning por raíces y con más peso para el significado que para las palabras: con preguntas de docentes que cuentan el problema a su manera, el apartado que responde le llega en 41 de 59 casos, frente a 34 (ADR 0058).
+
 ## 1.30.0 — 2026-11-29
 
 - Buscar a una persona con el nombre mal escrito: si nadie se llama así, los dos bots dan las de nombre parecido («Raul Tores» → Raül Torres), marcadas como aproximadas para que confirmen que es ella (ADR 0057).

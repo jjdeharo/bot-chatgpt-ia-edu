@@ -25,8 +25,9 @@ quiero que los bots funcionen bien».
   `indexar.py` rehace un índice sin raíces aunque no haya nada nuevo, reutilizando todos los vectores (unos 11
   segundos para los tres grupos en el NAS).
 - **Lo demás no cambia**: la fusión con el buscador de significados y los filtros de autor y fechas.
-- **Los otros tres buscadores siguen como estaban** (documentación de eXeLearning, Repositorio de VCE y hemeroteca,
-  con `consulta_fts`): medido con ellos, no compensa (ver «Cómo se validó»). Las tablas de raíces se crean y se
+- **El Repositorio de VCE y la hemeroteca siguen como estaban** (con `consulta_fts`): medido con ellos, no compensa
+  (ver «Cómo se validó»). La documentación de eXeLearning sí lo lleva desde el ADR 0058: la medida de aquí, con el
+  título de cada apartado como pregunta, no servía para ella. Las tablas de raíces se crean y se
   consultan con `buscador.crear_raices()` y `buscador.buscar_raices()`, que servirían también para ellos.
 
 ## Alternativas descartadas
@@ -69,5 +70,7 @@ correcto, el primero: antes → con raíces; sube / baja):
 | Documentación de eXeLearning: el título de un apartado busca el apartado (150) | 122 → 118 | 3 / 10 |
 | Documentación, con una letra de menos (138) | 101 → 109 | 21 / 14 |
 
-Solo mejora la documentación con erratas, y empeora algo con lo bien escrito, que es lo más frecuente; en el
-Repositorio ya acertaba siempre. No se aplica: se vuelve a medir si cambian sus textos o el modo de buscar.
+En la hemeroteca no mejora y en el Repositorio ya acertaba siempre: no se aplica, y se vuelve a medir si cambian sus
+textos o el modo de buscar. La prueba de la documentación (el título de un apartado busca su apartado) resultó no
+valer: el título repite las palabras del apartado. Con preguntas de docentes contadas con otras palabras, sí
+compensa, con menos peso para las palabras (ADR 0058).
