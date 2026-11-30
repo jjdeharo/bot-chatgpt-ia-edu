@@ -28,3 +28,13 @@ La Biblioteca digital solo adjuntaba el PDF de las conclusiones del Consejo de l
 
 - La reserva se detecta por las palabras con que la ficha recoge lo que dice el documento. Si una obra de terceros se publica en estas webs sin que el PDF lo diga, recibe la licencia general. En ese caso la norma de la institución tampoco la cubriría. La persona que publica ve la licencia en la vista previa antes de pulsar «Publicar».
 - Otras administraciones con regímenes parecidos, como la Administración General del Estado, no se incluyen. Cada ministerio tiene su propio aviso legal y habría que comprobarlos uno a uno.
+
+## Ampliación del 30-11-2026: las guías de la AEPD
+
+La «Guía de protección de datos en el ámbito educativo» de la AEPD (https://t.me/ChatGPTedu/21753/54810) entró sin
+archivo porque el PDF no dice su licencia. La da el aviso legal de la AEPD
+(https://www.aepd.es/politica-de-privacidad-y-aviso-legal, comprobado ese día): «Las infografías y guías de la Agencia
+se publican con una licencia de uso CC BY-NC-SA 4.0», y para el resto del portal «se prohíbe la reproducción total o
+parcial». Por eso la lista admite ahora un dominio con el principio de la ruta, y la AEPD entra solo con
+`aepd.es/guias/` y `aepd.es/infografias/`: sus resoluciones, informes y demás PDF siguen sin licencia general.
+Prueba: `test_aepd_solo_sus_guias_e_infografias` en `pruebas/test_documento_web.py`.

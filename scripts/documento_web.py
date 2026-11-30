@@ -51,6 +51,10 @@ LICENCIAS_INSTITUCIONALES = (
     (("europarl.europa.eu",),
      "Reutilización autorizada por el aviso legal del Parlamento Europeo, citando la fuente y sin alterar el "
      "documento. https://www.europarl.europa.eu/legal-notice/es/"),
+    # Solo sus guías e infografías: el resto de lo que publica (resoluciones, informes) tiene la reproducción prohibida
+    (("aepd.es/guias/", "aepd.es/infografias/"),
+     "CC BY-NC-SA 4.0, la licencia de las guías e infografías de la AEPD según su aviso legal. "
+     "https://www.aepd.es/politica-de-privacidad-y-aviso-legal · https://creativecommons.org/licenses/by-nc-sa/4.0/"),
 )
 
 ELECCION = {
@@ -210,8 +214,10 @@ def licencia_institucional(url: str) -> str:
     if partes.scheme != "https" or not host:
         return ""
     for dominios, licencia in LICENCIAS_INSTITUCIONALES:
-        if any(host == d or host.endswith("." + d) for d in dominios):
-            return licencia
+        for d in dominios:   # un dominio, o un dominio con el principio de la ruta («aepd.es/guias/»)
+            dom, _, ruta = d.partition("/")
+            if (host == dom or host.endswith("." + dom)) and (partes.path or "/").startswith("/" + ruta):
+                return licencia
     return ""
 
 

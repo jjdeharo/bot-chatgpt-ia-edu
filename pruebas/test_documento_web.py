@@ -178,6 +178,14 @@ class LicenciaInstitucional(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertIn(trozo, dw.licencia_institucional(url))
 
+    def test_aepd_solo_sus_guias_e_infografias(self):
+        self.assertIn("CC BY-NC-SA 4.0", dw.licencia_institucional("https://www.aepd.es/guias/guia-proteccion-datos-ambito-educativo.pdf"))
+        self.assertIn("CC BY-NC-SA 4.0", dw.licencia_institucional("https://www.aepd.es/infografias/a.pdf"))
+        for url in ("https://www.aepd.es/documento/2023-0033.pdf", "https://www.aepd.es/guiasfalsas/a.pdf",
+                    "https://www.ejemplo.org/aepd.es/guias/a.pdf", "http://www.aepd.es/guias/a.pdf"):
+            with self.subTest(url=url):
+                self.assertEqual(dw.licencia_institucional(url), "")
+
     def test_no_vale_otro_dominio_ni_sin_https(self):
         for url in ("https://consilium.europa.eu.ejemplo.net/a.pdf", "https://falsoconsilium.europa.eu/a.pdf",
                     "http://data.consilium.europa.eu/a.pdf", "https://eur-lex.europa.eu/a.pdf",
