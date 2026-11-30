@@ -94,3 +94,6 @@ había 1, porque el contador del bot sumaba la de prueba de `eXeKarlaBot/pruebas
   de que la revisó quien preguntó. Primera: https://github.com/ateeducacion/h5p2elpx/issues/55
   (los textos de los juegos convertidos salen en inglés). `mis_incidencias` y
   /estado solo cuentan las de `exelearning`, así que estas no aparecen allí.
+  Siguen la forma de las que ya ha abierto Karla, no una plantilla de GitHub, y
+  no nombran ni enlazan a la persona que preguntó: cuentan la pregunta y lo que
+  se comprobó (29-11-2026, #2828).
