@@ -85,6 +85,21 @@ class Avisame(unittest.TestCase):
         self.assertEqual(len(quedan), 4)                                          # las contestadas se borran, con su chat
         self.assertIn("nueva", quedan)                                            # la de hoy aún no tocaba
 
+    def test_los_dos_repartidores_de_botones_lo_conocen(self):
+        """Karla reparte sus botones con su propia función: el 01-12-2026 el botón salía y al pulsarlo no pasaba nada."""
+        import inspect
+
+        import karla
+        for funcion in (bot.Bot.boton, karla.Karla.boton_karla):
+            self.assertIn('"av:", "avx:"', inspect.getsource(funcion), funcion.__qualname__)
+        b = karla.Karla.__new__(karla.Karla)
+        b.tg = lambda metodo, **k: {"message_id": 1}
+        b.antispam = type("A", (), {"deshacer": staticmethod(lambda cq: False)})()
+        llamadas = []
+        b.avisame = llamadas.append
+        b.boton_karla({"id": "x", "from": {"id": PERSONA}, "data": "av:abc", "message": {"chat": {"id": CHAT}, "message_id": 5}})
+        self.assertEqual(len(llamadas), 1)
+
     def test_lo_caducado_no_sale(self):
         bot.guardar_avisame([{"uid": 1, "chat": 1, "clave": "v", "lengua": "es", "pregunta": "¿Vieja?",
                               "momento": time.time() - (bot.AVISAME_DIAS + 1) * 86400, "intento": 0, "intentos": 0}])

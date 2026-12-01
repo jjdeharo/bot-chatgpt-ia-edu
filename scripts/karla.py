@@ -714,6 +714,8 @@ class Karla(bot.Bot):
         self.tg("answerCallbackQuery", callback_query_id=cq["id"])
         if self.antispam.deshacer(cq):  # «Deshacer» una expulsión por spam (ADR 0033)
             return
+        if accion.startswith(("av:", "avx:")):  # avísame si lo aprendes (ADR 0059)
+            return self.avisame(cq)
         if accion.startswith(("pg:", "pgp:", "pgx:", "pgq:")):  # preguntar en el grupo (ADR 0023)
             return self.pregunta_grupo(uid, accion, m, cq["from"])
         if accion.startswith("eq:") and uid == bot.JUANJO:

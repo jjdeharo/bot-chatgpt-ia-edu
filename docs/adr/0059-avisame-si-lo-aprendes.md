@@ -41,8 +41,11 @@ no está encendido: los textos están, por si se quiere.
 
 `pruebas/test_avisame.py`: sin encender no hay botón ni reintentos; solo se guarda al pulsar; no se duplica; «No me
 avises» borra la pregunta y el chat; el tope diario y el de tres días se cumplen; cada intento se apunta en el gasto;
-al contestar se borra; lo caducado no sale. Las 297 pruebas del repositorio pasan. No se ha probado con Telegram de
-verdad: se hará al encenderlo, con la cuenta de Juanjo.
+al contestar se borra; lo caducado no sale. Las 298 pruebas del repositorio pasan.
+
+Probado con Telegram de verdad el 01-12-2026, con la cuenta de Juanjo. La primera vez el botón salía y al pulsarlo
+no pasaba nada: Karla reparte sus botones con una función propia (`boton_karla`) y el botón nuevo solo estaba en la
+del bot general. Corregido, con una prueba que mira las dos.
 
 ## Riesgos
 
