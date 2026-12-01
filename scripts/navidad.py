@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """El gorro de Papá Noel en las vacaciones de Navidad (ADR 0051).
 
-Del 22 de diciembre al 6 de enero, ambos incluidos (las vacaciones escolares de Cataluña), el Bot de IA
+Desde el 21 de diciembre a las 10:00 (el último día de clase en Cataluña) hasta el 6 de enero incluido, el Bot de IA
 Educativa y Karla bot llevan su foto con gorro, y los grupos de `GRUPOS` la suya; el 7 de enero vuelven las de
 siempre. Lo lanza cada pasada de `nas/bucle.sh`: compara lo que toca con lo que dejó la última vez
 (`datos/navidad-estado.json`, foto por foto) y solo hace algo al cambiar, así que no repite ni vuelve a subir fotos. Si una foto falla,
@@ -14,7 +14,7 @@ cambiaba él a mano otros años (el bot no tiene en esos grupos el permiso de ca
 Sin el archivo de estado (la primera vez), apunta lo que toca sin cambiar nada fuera de Navidad.
 
     python navidad.py            # lo que toque hoy
-    python navidad.py --fecha 2026-12-22 --simular   # qué haría ese día, sin tocar nada
+    python navidad.py --fecha 2026-12-21T10:00 --simular   # qué haría ese día y a esa hora, sin tocar nada
 """
 from __future__ import annotations
 
@@ -25,14 +25,15 @@ import os
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 IMAGEN = RAIZ / "imagen"
 NAVIDAD_IMG = IMAGEN / "navidad"
 ESTADO = RAIZ / "datos" / "navidad-estado.json"
-DESDE, HASTA = "12-22", "01-06"   # mes-día, ambos incluidos
+DESDE, HORA = "12-21", 10   # el 21 de diciembre desde las 10:00 (Juanjo, 01-12-2026: antes, el 22 a primera hora)
+HASTA = "01-06"              # mes-día, incluido
 
 JUANJO = int(os.environ.get("JUANJO") or 0)
 BOT_CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-chatgpt-ia-edu.json"))
@@ -51,9 +52,9 @@ GRUPOS = [
 ]
 
 
-def es_navidad(d: date) -> bool:
+def es_navidad(d: datetime) -> bool:
     md = d.strftime("%m-%d")
-    return md >= DESDE or md <= HASTA
+    return (md > DESDE or (md == DESDE and d.hour >= HORA)) or md <= HASTA
 
 
 def api(token: str, metodo: str, campos: dict, archivos: dict[str, Path] | None = None) -> dict:
@@ -120,11 +121,12 @@ def leer_estado() -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fecha", help="AAAA-MM-DD (por defecto, hoy)")
+    ap.add_argument("--fecha", help="AAAA-MM-DD o AAAA-MM-DDTHH:MM (por defecto, ahora)")
     ap.add_argument("--simular", action="store_true", help="dice qué haría, sin tocar nada")
     a = ap.parse_args()
-    hoy = date.fromisoformat(a.fecha) if a.fecha else date.today()
-    toca = "puesto" if es_navidad(hoy) else "quitado"
+    ahora = datetime.fromisoformat(a.fecha) if a.fecha else datetime.now()
+    hoy = ahora.date()
+    toca = "puesto" if es_navidad(ahora) else "quitado"
     poner = toca == "puesto"
     estado = leer_estado()   # {nombre: "puesto"|"quitado", "aviso": fecha del último aviso de fallo}
     nombres = [b[0] for b in BOTS] + [g[0] for g in GRUPOS]
