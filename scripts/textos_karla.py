@@ -85,6 +85,14 @@ ES = {
     "incidencia_cerrada": "El equipo ha cerrado tu aviso «{titulo}» ({motivo}). Dejo de seguirlo. {url}",
     "archivo_grande": "Ese archivo pesa más de 20 MB y Telegram no deja a los bots descargarlo. Cuéntame la duda con palabras o una captura.",
     "respuesta_vacia": "No he encontrado nada que responda a eso. Prueba a decirlo con otras palabras o a concretar más.",
+    # Avísame si lo aprendes (ADR 0059)
+    "b_avisame": "Avísame si lo aprendes",
+    "avisame_ok": "Hecho. Guardo tu pregunta y, si llego a saber la respuesta, te escribo por aquí. Para poder hacerlo guardo también este chat, {dias} días como mucho; después se borra todo.",
+    "b_no_avisar": "No me avises",
+    "avisame_anulado": "De acuerdo: he borrado tu pregunta y este chat de mis avisos.",
+    "avisame_ya": "Esa pregunta ya la tengo apuntada.",
+    "avisame_caducada": "Esa pregunta ya no la tengo a mano. Vuelve a hacérmela y pulsa el botón.",
+    "avisame_respuesta": "Hace unos días me preguntaste esto y no supe responderte:\n\n«{pregunta}»\n\nAhora sí. Con lo que sé hoy:",
     # Preguntar en el grupo (ADR 0023)
     "b_preguntar_grupo": "Preguntar en el grupo",
     "vista_pregunta": "Así la publicaré en el grupo, con tu nombre. Si alguien le responde allí, te lo haré llegar aquí durante {dias} días; para eso guardo tu cuenta junto a ese mensaje durante ese tiempo.",

@@ -70,6 +70,13 @@ DIAS_SIN_RESOLVER = 60
 # llevadas por el bot y de quién, para avisarle de las respuestas. Se borran a los PREGUNTA_GRUPO_DIAS días.
 PREGUNTAS_GRUPO = BASE / "datos" / "preguntas-grupo.json"
 PREGUNTA_GRUPO_DIAS = 7
+# «Avísame si lo aprendes» (ADR 0059): quien pulsa el botón bajo una pregunta que el bot no supo responder deja que
+# se guarde esa pregunta con su chat, para escribirle si más adelante el bot llega a saberla. Solo con AVISAME=1.
+AVISAME = os.environ.get("AVISAME") == "1"
+AVISOS_APRENDER = BASE / "datos" / "avisame.json"
+AVISAME_DIAS = 60                                              # lo que se guarda como mucho, como las sin resolver
+AVISAME_AL_DIA = int(os.environ.get("AVISAME_AL_DIA", "3"))   # reintentos al día: cada uno es una consulta de API
+AVISAME_CADA_DIAS = 3                                          # cada pregunta se vuelve a intentar, como mucho, cada tres días
 PREGUNTAS_GRUPO_DIA = 3  # por persona y día: un error o un abuso no llena el grupo
 RESPUESTA_SIN_RESOLVER = 1500  # caracteres de la respuesta que se guardan con cada pregunta sin resolver
 MOTIVOS_GRUPO = ("sin resultado", "respuesta vacía")  # se ofrece de entrada; con 👎, en cualquier respuesta
@@ -451,6 +458,22 @@ def guardar_preguntas_grupo(d: dict) -> None:
     tmp = PREGUNTAS_GRUPO.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1))
     tmp.replace(PREGUNTAS_GRUPO)
+
+
+def leer_avisame() -> list:
+    """Las preguntas que alguien pidió que se le contesten si el bot llega a saberlas; las caducadas no salen."""
+    try:
+        lista = json.loads(AVISOS_APRENDER.read_text())
+    except (OSError, ValueError):
+        return []
+    limite = time.time() - AVISAME_DIAS * 86400
+    return [e for e in lista if e.get("momento", 0) >= limite]
+
+
+def guardar_avisame(lista: list) -> None:
+    tmp = AVISOS_APRENDER.with_suffix(".tmp")
+    tmp.write_text(json.dumps(lista, ensure_ascii=False, indent=1))
+    tmp.replace(AVISOS_APRENDER)
 
 
 def contabilidad(e: dict) -> dict:
@@ -885,6 +908,10 @@ class Bot:
         with CERROJO:
             if PREGUNTAS_GRUPO.exists():
                 guardar_preguntas_grupo(leer_preguntas_grupo())  # lo de más de una semana se borra de verdad
+            if AVISOS_APRENDER.exists():
+                guardar_avisame(leer_avisame())  # lo caducado se borra de verdad, con su chat
+        if self.puede_avisar():
+            self.en_hilo(self.reintentar_avisame)
         self.limpiado = ahora
 
     def ayuda(self, uid: int, suyos: set[str]) -> str:
@@ -963,7 +990,8 @@ class Bot:
         clave = self.clave_borrador() if valorable and al_grupo else ""
         if clave:
             self.al_grupo[uid] = {**al_grupo, "clave": clave, "momento": time.time()}
-        botones = ({"inline_keyboard": VALORAR["inline_keyboard"] + ([self.fila_grupo(uid, clave)] if ofrecer else [])}
+        botones = ({"inline_keyboard": VALORAR["inline_keyboard"] + ([self.fila_grupo(uid, clave)] if ofrecer else [])
+                    + ([self.fila_avisame(uid, clave)] if ofrecer and clave and self.puede_avisar() else [])}
                    if valorable else None)
         anterior = self.valorables.pop(uid, None) if valorable else None
         if anterior:
@@ -1012,7 +1040,8 @@ class Bot:
         if m:  # con 👎, en lugar de los botones queda «Preguntar en el grupo», si se puede (ADR 0023)
             grupo = (not util and v and v.get("clave") and (self.al_grupo.get(uid) or {}).get("clave") == v["clave"])
             self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],
-                    reply_markup={"inline_keyboard": [self.fila_grupo(uid, v["clave"])] if grupo else []})
+                    reply_markup={"inline_keyboard": ([self.fila_grupo(uid, v["clave"])] if grupo else [])
+                                  + ([self.fila_avisame(uid, v["clave"])] if grupo and self.puede_avisar() else [])})
         if uid == JUANJO or not v:  # sin v: botones de antes de reiniciar, o un segundo toque; no cuentan
             return
         if not util and not v["guardada"]:
@@ -1024,6 +1053,80 @@ class Bot:
             e[clave + "_mes"] += 1
             guardar_estado(e)
         registrar(f"respuesta valorada: {'útil' if util else 'no útil'}")
+
+    # --- avísame si lo aprendes (ADR 0059) --------------------------------------
+    def puede_avisar(self) -> bool:
+        """Solo donde está encendido y el bot sabe volver a intentar una pregunta (hoy, Karla)."""
+        return AVISAME and hasattr(self, "volver_a_preguntar")
+
+    def fila_avisame(self, uid: int, clave: str) -> list:
+        return [{"text": self.tx(uid, "b_avisame"), "callback_data": f"av:{clave}"}]
+
+    def avisame(self, cq: dict) -> None:
+        """«Avísame si lo aprendes» y «No me avises». La pregunta es la que el bot guarda un día para llevarla al
+        grupo (al_grupo); con el botón pasa al archivo de avisos, con el chat, hasta AVISAME_DIAS días."""
+        uid, m = cq["from"]["id"], cq.get("message") or {}
+        accion, _, clave = (cq.get("data") or "").partition(":")
+        chat = (m.get("chat") or {}).get("id", uid)
+        with CERROJO:
+            lista = leer_avisame()
+            suya = next((e for e in lista if e["uid"] == uid and e["clave"] == clave), None)
+            if accion == "avx":
+                if suya:
+                    lista.remove(suya)
+                    guardar_avisame(lista)
+                self.quitar_botones((chat, m.get("message_id")) if m else None)
+                return self.enviar(chat, self.tx(uid, "avisame_anulado"))
+            if suya:
+                return self.enviar(chat, self.tx(uid, "avisame_ya"))
+            pendiente = self.al_grupo.get(uid) or {}
+            if pendiente.get("clave") != clave or not pendiente.get("texto", "").strip():
+                return self.enviar(chat, self.tx(uid, "avisame_caducada"))
+            lista.append({"uid": uid, "chat": chat, "clave": clave, "lengua": self.lenguas.get(uid, "es"),
+                          "pregunta": pendiente["texto"][:500], "momento": time.time(), "intento": 0, "intentos": 0})
+            guardar_avisame(lista)
+        registrar("avísame: una pregunta apuntada")
+        self.tg("sendMessage", chat_id=chat, text=self.tx(uid, "avisame_ok", dias=AVISAME_DIAS),
+                reply_markup={"inline_keyboard": [[{"text": self.tx(uid, "b_no_avisar"), "callback_data": f"avx:{clave}"}]]})
+
+    def reintentar_avisame(self, ahora: float | None = None) -> int:
+        """Vuelve a intentar, con el modelo barato, algunas de las preguntas apuntadas; si ahora el bot sabe
+        responder, le escribe a la persona y la borra. Pocas al día y cada una como mucho cada AVISAME_CADA_DIAS
+        días, porque cada intento es una consulta de API. Devuelve cuántas ha contestado."""
+        if not self.puede_avisar():
+            return 0
+        ahora = ahora or time.time()
+        with CERROJO:
+            lista = leer_avisame()
+        hoy = time.strftime("%Y-%m-%d", time.localtime(ahora))
+        hechos = sum(1 for e in lista if e.get("intento") and time.strftime("%Y-%m-%d", time.localtime(e["intento"])) == hoy)
+        tocan = sorted((e for e in lista if ahora - max(e.get("intento") or 0, e["momento"]) >= AVISAME_CADA_DIAS * 86400),
+                       key=lambda e: e.get("intento") or e["momento"])[:max(0, AVISAME_AL_DIA - hechos)]
+        contestadas = 0
+        for e in tocan:
+            try:
+                r = self.volver_a_preguntar(e["pregunta"])
+            except Exception as error:  # noqa: BLE001 — un intento fallido no tumba el bot ni borra la pregunta
+                registrar(f"avísame: error al reintentar: {type(error).__name__}: {error}")
+                r = None
+            sabe = bool(r) and not r.get("sin_resolver") and bool(r.get("texto", "").strip())
+            if sabe:
+                self.lenguas.setdefault(e["uid"], e.get("lengua", "es"))
+                texto = self.tx_en(e.get("lengua", "es"), "avisame_respuesta", pregunta=e["pregunta"][:300]) + "\n\n" + r["texto"]
+                sabe = self.enviar_valorable(e["chat"], e["uid"], texto, e["pregunta"], False)
+            with CERROJO:       # se relee: mientras tanto alguien puede haber pulsado un botón
+                actual = leer_avisame()
+                suya = next((x for x in actual if x["uid"] == e["uid"] and x["clave"] == e["clave"]), None)
+                if suya and sabe:
+                    actual.remove(suya)
+                elif suya:
+                    suya.update(intento=ahora, intentos=suya.get("intentos", 0) + 1)
+                guardar_avisame(actual)
+            if r and (r.get("uso") or {}).get("usd"):
+                self.apuntar(r["uso"]["usd"])
+            contestadas += sabe
+            registrar(f"avísame: reintento {'con respuesta' if sabe else 'sin respuesta todavía'}")
+        return contestadas
 
     # --- preguntar en el grupo (ADR 0023) ---------------------------------------
     def fila_grupo(self, uid: int, clave: str) -> list:
@@ -2169,6 +2272,8 @@ class Bot:
         if self.antispam.deshacer(cq):  # «Deshacer» una expulsión por spam (ADR 0033)
             return
         m = cq.get("message") or {}
+        if accion.startswith(("av:", "avx:")):  # avísame si lo aprendes (ADR 0059)
+            return self.avisame(cq)
         if accion.startswith(("pg:", "pgp:", "pgx:", "pgq:")):  # preguntar en el grupo (ADR 0023)
             return self.pregunta_grupo(uid, accion, m, cq["from"])
         if accion.startswith("g:"):  # casillas de /buscar: marcar o desmarcar un grupo (Juanjo, 27-10-2026)

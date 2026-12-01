@@ -50,6 +50,7 @@ CAMBIO_USD = float(os.environ.get("CAMBIO_USD", "18"))  # desde aquí, Haiku has
 # Lo de bot.py, con los archivos y el tope de Karla, por debajo del de su espacio de trabajo.
 bot.ESTADO = bot.BASE / "datos" / "estado-karla.json"
 bot.SIN_RESOLVER = bot.BASE / "datos" / "sin-resolver-karla.jsonl"
+bot.AVISOS_APRENDER = bot.BASE / "datos" / "avisame-karla.json"
 bot.PREGUNTAS_GRUPO = bot.BASE / "datos" / "preguntas-grupo-karla.json"
 bot.TOPE_MES_USD = float(os.environ.get("TOPE_MES_USD", "22.5"))
 bot.CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/karla-bot.json"))
@@ -969,6 +970,11 @@ class Karla(bot.Bot):
         self.apuntar(r["uso"]["usd"], pregunta=uid)
         bot.registrar(f"pregunta {'respondida' if entregada else 'sin entregar'} con {modelo}: {len(r['uso']['llamadas'])} búsquedas, "
                       f"{r['uso']['usd']:.4f} USD")
+
+    def volver_a_preguntar(self, pregunta: str) -> dict:
+        """Una pregunta apuntada con «Avísame si lo aprendes» (ADR 0059), otra vez, sin historial y con el modelo
+        barato: lo que se comprueba es si con la documentación de hoy ya hay respuesta."""
+        return self.consultora.responder(pregunta, [], MODELO_RESERVA, False)
 
     def apuntar(self, usd: float, pregunta: int | None = None) -> None:
         with bot.CERROJO:
