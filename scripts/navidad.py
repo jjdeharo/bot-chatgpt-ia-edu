@@ -43,10 +43,11 @@ BOTS = [
     ("Bot de IA Educativa", BOT_CRED, NAVIDAD_IMG / "avatar-navidad.jpg", IMAGEN / "avatar.jpg"),
     ("Karla bot", KARLA_CRED, NAVIDAD_IMG / "karla-navidad.jpg", RAIZ / "docs" / "imagenes" / "karla-avatar.jpg"),
 ]
-# (nombre, alias, foto con gorro, foto de siempre). EduMedia-IAG, solo si Raül Torres lo aprueba.
+# (nombre, alias, foto con gorro, foto de siempre). EduMedia-IAG, aprobado por Raül Torres el 01-12-2026.
 GRUPOS = [
     ("ChatGPT-IA-edu", "ChatGPTedu", NAVIDAD_IMG / "grupo-chatgptedu-navidad.jpg", NAVIDAD_IMG / "grupo-chatgptedu.jpg"),
     ("Vibe Coding Educativo", "vceduca", NAVIDAD_IMG / "grupo-vceduca-navidad.jpg", NAVIDAD_IMG / "grupo-vceduca.jpg"),
+    ("EduMedia-IAG", "EduMediaIAG", NAVIDAD_IMG / "grupo-edumediaiag-navidad.jpg", NAVIDAD_IMG / "grupo-edumediaiag.jpg"),
 ]
 
 
@@ -132,8 +133,14 @@ def main() -> int:
             estado.update({n: toca for n in nombres})
             ESTADO.write_text(json.dumps(estado, ensure_ascii=False) + "\n")
         return 0
+    # Una foto que se añade a la lista fuera de Navidad (EduMedia-IAG, el 01-12-2026) ya está como debe: se apunta sin
+    # volver a subirla, que en el grupo saldría el aviso de «foto cambiada»
+    nuevas = [n for n in nombres if n not in estado and not poner]
+    if nuevas and not a.simular:
+        estado.update({n: toca for n in nuevas})
+        ESTADO.write_text(json.dumps(estado, ensure_ascii=False) + "\n")
     # Cada foto por separado: si una falla, solo se reintenta esa (no se vuelven a subir las que ya cambiaron)
-    pendientes = [n for n in nombres if estado.get(n) != toca]
+    pendientes = [n for n in nombres if estado.get(n) != toca and n not in nuevas]
     if not pendientes:
         return 0
     if a.simular:

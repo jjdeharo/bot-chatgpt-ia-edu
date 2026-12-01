@@ -14,8 +14,12 @@ vacaciones de Navidad hasta Reyes. Aprobó las imágenes ese día y pidió mejor
 - **Fechas**: del 22 de diciembre al 6 de enero, ambos incluidos (las vacaciones escolares de Cataluña del curso
   2026-27 son del 22-12 al 7-1, Orden EDF/66/2026); el 7 de enero vuelven las de siempre. Se repite cada año.
 - **Qué cambia**: las fotos del Bot de IA Educativa y de Karla bot, y las de ChatGPT-IA-edu y Vibe Coding
-  Educativo (las del año pasado). EduMedia-IAG, solo si lo aprueba Raül Torres, su creador; el grupo de
-  eXeLearning lleva el logo oficial del proyecto y no se toca.
+  Educativo (las del año pasado), y la de EduMedia-IAG: su logotipo con el gorro de `gorro.py`, que aprobó Raül
+  Torres, su creador, el 01-12-2026 (la cuenta de Juanjo puede cambiar la información del grupo, comprobado el
+  30-11). El grupo de eXeLearning lleva el logo oficial del proyecto y no se toca.
+- **Una foto que se añade fuera de Navidad** (EduMedia-IAG, el 01-12-2026) solo se apunta en el estado como
+  «quitado», sin subirla: volver a poner la foto de siempre haría salir en el grupo el aviso de «foto cambiada».
+  Probado con el estado del NAS de ese día: el 01-12 la apunta sin tocar nada y el 22-12 pondría el gorro en las cinco.
 - **Quién lo hace**: `scripts/navidad.py`, en cada pasada de `nas/bucle.sh`. Guarda en
   `datos/navidad-estado.json` cómo quedó cada foto y solo actúa al cambiar; si una falla, la reintenta en la
   pasada siguiente sin volver a subir las demás, para no repetir el aviso de «foto cambiada» en los grupos.
