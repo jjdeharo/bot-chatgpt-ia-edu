@@ -25,7 +25,7 @@ import os
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -59,6 +59,22 @@ def es_navidad(d: datetime) -> bool:
     return md >= DESDE or md < HASTA
 
 
+# Quien lo lleva antes que los demás: desde esa hora hasta que se quita a todos (el 8 de enero siguiente a las 6:50).
+# Karla, desde que Juanjo lo pidió (01-12-2026: «ponle el gorrito ya a karla en telegram»).
+ADELANTOS = {"Karla bot": datetime(2026, 12, 1, 21, 40)}
+
+
+def lleva_gorro(nombre: str, d: datetime) -> bool:
+    a = ADELANTOS.get(nombre)
+    if a and a <= d:
+        mes, dia = (int(x) for x in HASTA.split()[0].split("-"))
+        hh, mm = (int(x) for x in HASTA.split()[1].split(":"))
+        fin = datetime(a.year + (1 if (a.month, a.day) >= (mes, dia) else 0), mes, dia, hh, mm)
+        if d < fin:
+            return True
+    return es_navidad(d)
+
+
 def api(token: str, metodo: str, campos: dict, archivos: dict[str, Path] | None = None) -> dict:
     """Una llamada a la API de bots; con archivos, en multipart/form-data."""
     url = f"https://api.telegram.org/bot{token}/{metodo}"
@@ -89,8 +105,8 @@ def foto_bot(cred: Path, foto: Path) -> None:
 
 async def fotos_grupos(cambios: list[tuple[str, Path]]) -> list[str]:
     """Con la cuenta de Juanjo (la misma sesión que `exportar.py`). Devuelve los fallos."""
-    from telethon import functions, types
     from exportar import cliente_telegram
+    from telethon import functions, types
     fallos = []
     cliente = cliente_telegram()
     await cliente.start()
@@ -128,51 +144,49 @@ def main() -> int:
     a = ap.parse_args()
     ahora = datetime.fromisoformat(a.fecha) if a.fecha else datetime.now()
     hoy = ahora.date()
-    toca = "puesto" if es_navidad(ahora) else "quitado"
-    poner = toca == "puesto"
     estado = leer_estado()   # {nombre: "puesto"|"quitado", "aviso": fecha del último aviso de fallo}
     nombres = [b[0] for b in BOTS] + [g[0] for g in GRUPOS]
-    if not any(n in estado for n in nombres) and not poner:   # la primera vez, fuera de Navidad: nada que deshacer
+    tocan = {n: "puesto" if lleva_gorro(n, ahora) else "quitado" for n in nombres}      # cada foto, lo suyo
+    if not any(n in estado for n in nombres) and "puesto" not in tocan.values():   # la primera vez, fuera de Navidad: nada que deshacer
         if not a.simular:
-            estado.update({n: toca for n in nombres})
+            estado.update(tocan)
             ESTADO.write_text(json.dumps(estado, ensure_ascii=False) + "\n")
         return 0
     # Una foto que se añade a la lista fuera de Navidad (EduMedia-IAG, el 01-12-2026) ya está como debe: se apunta sin
     # volver a subirla, que en el grupo saldría el aviso de «foto cambiada»
-    nuevas = [n for n in nombres if n not in estado and not poner]
+    nuevas = [n for n in nombres if n not in estado and tocan[n] == "quitado"]
     if nuevas and not a.simular:
-        estado.update({n: toca for n in nuevas})
+        estado.update({n: tocan[n] for n in nuevas})
         ESTADO.write_text(json.dumps(estado, ensure_ascii=False) + "\n")
     # Cada foto por separado: si una falla, solo se reintenta esa (no se vuelven a subir las que ya cambiaron)
-    pendientes = [n for n in nombres if estado.get(n) != toca and n not in nuevas]
+    pendientes = [n for n in nombres if estado.get(n) != tocan[n] and n not in nuevas]
     if not pendientes:
         return 0
     if a.simular:
-        print(f"navidad: {hoy} → {'pondría' if poner else 'quitaría'} el gorro en " + ", ".join(pendientes))
+        print(f"navidad: {hoy} → " + ", ".join(f"{'pondría' if tocan[n] == 'puesto' else 'quitaría'} el gorro en {n}" for n in pendientes))
         return 0
     fallos = []
     for nombre, cred, con, sin in BOTS:
         if nombre in pendientes:
             try:
-                foto_bot(cred, con if poner else sin)
-                estado[nombre] = toca
+                foto_bot(cred, con if tocan[nombre] == "puesto" else sin)
+                estado[nombre] = tocan[nombre]
             except Exception as e:  # noqa: BLE001
                 fallos.append(f"{nombre}: {type(e).__name__}: {e}")
-    grupos = [(n, alias, con if poner else sin) for n, alias, con, sin in GRUPOS if n in pendientes]
+    grupos = [(n, alias, con if tocan[n] == "puesto" else sin) for n, alias, con, sin in GRUPOS if n in pendientes]
     if grupos:
         mal = asyncio.run(fotos_grupos([(alias, f) for _, alias, f in grupos]))
         for n, alias, _ in grupos:
             if not any(m.startswith(alias + ":") for m in mal):
-                estado[n] = toca
+                estado[n] = tocan[n]
         fallos += mal
-    hechos = [n for n in pendientes if estado.get(n) == toca]
-    aviso = ""
-    if hechos:
-        aviso = "Gorro de Navidad " + ("puesto" if poner else "quitado") + ": " + ", ".join(hechos) + "."
+    hechos = [n for n in pendientes if estado.get(n) == tocan[n]]
+    aviso = " ".join(f"Gorro de Navidad {como}: " + ", ".join(ns) + "." for como in ("puesto", "quitado")
+                     if (ns := [n for n in hechos if tocan[n] == como]))
     if fallos and estado.get("aviso") != hoy.isoformat():   # un aviso de fallo al día, como mucho
         estado["aviso"] = hoy.isoformat()
-        aviso += ("\n\n" if aviso else "") + ("No he podido " + ("ponerlo" if poner else "quitarlo") +
-                  " en todo; lo reintento cada cuarto de hora:\n" + "\n".join(fallos))
+        aviso += ("\n\n" if aviso else "") + ("No he podido cambiar todas las fotos del gorro; lo reintento cada cuarto de hora:\n" +
+                  "\n".join(fallos))
     ESTADO.write_text(json.dumps(estado, ensure_ascii=False) + "\n")
     if fallos:
         print("navidad: con fallos: " + "; ".join(fallos))

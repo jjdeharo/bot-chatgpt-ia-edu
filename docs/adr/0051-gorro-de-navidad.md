@@ -45,3 +45,7 @@ vacaciones de Navidad hasta Reyes. Aprobó las imágenes ese día y pidió mejor
 - La cuenta de Juanjo es creadora de los dos grupos (`change_info`), comprobado con la sesión del contenedor.
   El cambio de foto de los grupos no se probó de verdad, para no dejar un aviso en grupos de cientos de
   personas: se verá el 22-12, y si falla avisa el bot.
+
+## Karla, antes que los demás (01-12-2026)
+
+Juanjo pidió a las 21:40 del 1 de diciembre «ponle el gorrito ya a karla en telegram». `ADELANTOS` en `scripts/navidad.py` le da a una foto su propia hora de inicio: Karla bot lleva el gorro desde entonces, y se le quita con todos el 8 de enero a las 6:50. La decisión pasa a ser foto por foto (`lleva_gorro`), así que el resto sigue igual: el Bot de IA Educativa y los grupos, del 21 de diciembre a las 6:50 al 8 de enero a las 6:50. Comprobado con las fechas límite: a las 21:00 del 1 de diciembre, nadie; a las 21:41, solo Karla; el 21 de diciembre a las 6:50, todos; el 8 de enero a las 6:50, nadie.
