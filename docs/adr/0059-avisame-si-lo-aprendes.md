@@ -1,6 +1,6 @@
 # 59. «Avísame si lo aprendes»: contestar después lo que no se supo, con permiso
 
-Fecha: 2026-12-01 · Estado: aceptado; escrito y probado, **apagado** hasta que Juanjo apruebe los textos
+Fecha: 2026-12-01 · Estado: aceptado; encendido en Karla el mismo día
 
 ## Contexto
 
@@ -31,11 +31,11 @@ hacerle llegar las respuestas del grupo.
 5. Se enciende con `AVISAME=1` en el contenedor. Solo lo ofrece un bot que sepa volver a preguntar
    (`volver_a_preguntar`); hoy, Karla. El código es común, por si se quiere en el Bot de IA Educativa.
 
-## Lo que falta para encenderlo
+## Encendido
 
-- Que Juanjo apruebe los siete textos, que están solo en castellano; después se traducen a las otras cuatro lenguas
-  (mientras tanto, quien use otra lengua los vería en castellano, por eso no se enciende antes).
-- Poner `AVISAME: "1"` en `karla-bot`, en `nas/compose.yml`, y desplegar.
+Juanjo aprobó los siete textos en castellano el 01-12-2026 («ok con lo de karla»). Después se tradujeron al catalán,
+gallego, euskera e inglés y se encendió en Karla con `AVISAME: "1"` en `nas/compose.yml`. En el Bot de IA Educativa
+no está encendido: los textos están, por si se quiere.
 
 ## Validación
 

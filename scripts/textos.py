@@ -545,6 +545,14 @@ CA = {
     "audio_vacio": "No he entès res a l'àudio. Torna-ho a provar o escriu-me la pregunta.",
     "respuesta_vacia": "No he trobat res que respongui a això. Prova a dir-ho amb altres paraules o a concretar més.",
     # Preguntar en el grupo (ADR 0023)
+    # Avisa'm si ho aprens (ADR 0059)
+    "b_avisame": "Avisa'm si ho aprens",
+    "avisame_ok": "Fet. Guardo la teva pregunta i, si arribo a saber la resposta, t'escric per aquí. Per poder-ho fer guardo també aquest xat, {dias} dies com a màxim; després s'esborra tot.",
+    "b_no_avisar": "No m'avisis",
+    "avisame_anulado": "D'acord: he esborrat la teva pregunta i aquest xat dels meus avisos.",
+    "avisame_ya": "Aquesta pregunta ja la tinc apuntada.",
+    "avisame_caducada": "Aquesta pregunta ja no la tinc a mà. Torna-me-la a fer i prem el botó.",
+    "avisame_respuesta": "Fa uns dies em vas preguntar això i no et vaig saber respondre:\n\n«{pregunta}»\n\nAra sí. Amb el que sé avui:",
     "b_preguntar_grupo": "Preguntar al grup",
     "vista_pregunta": "Així la publicaré al grup, amb el teu nom. Si algú hi respon, t'ho faré arribar aquí durant {dias} dies; per això guardo el teu compte amb aquest missatge durant aquest temps.",
     "vista_pregunta_fotos": "Les imatges que em vas enviar hi aniran.",
@@ -791,6 +799,14 @@ GL = {
     "audio_vacio": "Non entendín nada no audio. Proba outra vez ou escríbeme a pregunta.",
     "respuesta_vacia": "Non atopei nada que responda a iso. Proba a dicilo con outras palabras ou a concretar máis.",
     # Preguntar en el grupo (ADR 0023)
+    # Avísame se o aprendes (ADR 0059)
+    "b_avisame": "Avísame se o aprendes",
+    "avisame_ok": "Feito. Gardo a túa pregunta e, se chego a saber a resposta, escríboche por aquí. Para poder facelo gardo tamén este chat, {dias} días como moito; despois bórrase todo.",
+    "b_no_avisar": "Non me avises",
+    "avisame_anulado": "De acordo: borrei a túa pregunta e este chat dos meus avisos.",
+    "avisame_ya": "Esa pregunta xa a teño apuntada.",
+    "avisame_caducada": "Esa pregunta xa non a teño á man. Vólvema facer e preme o botón.",
+    "avisame_respuesta": "Hai uns días preguntáchesme isto e non souben responderche:\n\n«{pregunta}»\n\nAgora si. Co que sei hoxe:",
     "b_preguntar_grupo": "Preguntar no grupo",
     "vista_pregunta": "Así a publicarei no grupo, co teu nome. Se alguén lle responde alí, fareicho chegar aquí durante {dias} días; para iso gardo a túa conta xunto a esa mensaxe durante ese tempo.",
     "vista_pregunta_fotos": "As imaxes que me enviaches irán con ela.",
@@ -1038,6 +1054,14 @@ EU = {
     "audio_vacio": "Ez dut ezer ulertu audioan. Saiatu berriro edo idatzi galdera.",
     "respuesta_vacia": "Ez dut horri erantzuten dion ezer aurkitu. Saiatu beste hitz batzuekin esaten edo gehiago zehazten.",
     # Preguntar en el grupo (ADR 0023)
+    # Abisatu ikasten baduzu (ADR 0059)
+    "b_avisame": "Abisatu ikasten baduzu",
+    "avisame_ok": "Eginda. Zure galdera gordetzen dut eta, erantzuna jakitera iristen banaiz, hemendik idatziko dizut. Horretarako txat hau ere gordetzen dut, gehienez {dias} egunez; gero dena ezabatzen da.",
+    "b_no_avisar": "Ez abisatu",
+    "avisame_anulado": "Ados: zure galdera eta txat hau nire abisuetatik ezabatu ditut.",
+    "avisame_ya": "Galdera hori apuntatuta daukat dagoeneko.",
+    "avisame_caducada": "Galdera hori ez daukat eskura jada. Egin iezadazu berriro eta sakatu botoia.",
+    "avisame_respuesta": "Duela egun batzuk hau galdetu zenidan eta ez nuen erantzuten jakin:\n\n«{pregunta}»\n\nOrain bai. Gaur dakidanarekin:",
     "b_preguntar_grupo": "Taldean galdetu",
     "vista_pregunta": "Honela argitaratuko dut taldean, zure izenarekin. Norbaitek han erantzuten badio, hemen jakinaraziko dizut {dias} egunez; horretarako, zure kontua mezu horrekin batera gordetzen dut denbora horretan.",
     "vista_pregunta_fotos": "Bidali dizkidazun irudiak ere joango dira.",
@@ -1283,6 +1307,14 @@ EN = {
     "audio_vacio": "I couldn't make out anything in the audio. Try again or write your question.",
     "respuesta_vacia": "I haven't found anything that answers that. Try saying it in other words or being more specific.",
     # Preguntar en el grupo (ADR 0023)
+    # Tell me if you learn it (ADR 0059)
+    "b_avisame": "Tell me if you learn it",
+    "avisame_ok": "Done. I'm keeping your question and, if I come to know the answer, I'll write to you here. To do that I'm also keeping this chat, for {dias} days at most; after that it's all deleted.",
+    "b_no_avisar": "Don't notify me",
+    "avisame_anulado": "OK: I've deleted your question and this chat from my notifications.",
+    "avisame_ya": "I already have that question noted.",
+    "avisame_caducada": "I no longer have that question to hand. Ask me again and press the button.",
+    "avisame_respuesta": "A few days ago you asked me this and I couldn't answer:\n\n«{pregunta}»\n\nNow I can. With what I know today:",
     "b_preguntar_grupo": "Ask the group",
     "vista_pregunta": "This is how I'll post it in the group, with your name. If someone replies there, I'll pass it on to you here for {dias} days; for that I keep your account with that message during that time.",
     "vista_pregunta_fotos": "The images you sent me will go with it.",

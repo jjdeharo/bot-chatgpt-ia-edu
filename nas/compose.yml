@@ -121,6 +121,7 @@ services:
     environment:
       HOME: /home/jjdeharo
       ABIERTO: "1"  # abierta al grupo eXeLearning desde el 27-10-2026
+      AVISAME: "1"  # «Avísame si lo aprendes» (ADR 0059), desde el 01-12-2026
       JUANJO: "218499880"
       GRUPOS: exelearning
       BOT_CRED: /credenciales/karla-bot.json
