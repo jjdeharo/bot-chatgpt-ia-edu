@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """El gorro de Papá Noel en las vacaciones de Navidad (ADR 0051).
 
-Desde el 21 de diciembre a las 10:00 (el último día de clase en Cataluña) hasta el 6 de enero incluido, el Bot de IA
-Educativa y Karla bot llevan su foto con gorro, y los grupos de `GRUPOS` la suya; el 7 de enero vuelven las de
+Desde el 21 de diciembre a las 6:50 (el último día de clase en Cataluña, a la hora en que sale el diario) hasta el
+8 de enero a las 6:50 (vuelven las clases), el Bot de IA Educativa y Karla bot llevan su foto con gorro, y los grupos de `GRUPOS` la suya; el 8 de enero vuelven las de
 siempre. Lo lanza cada pasada de `nas/bucle.sh`: compara lo que toca con lo que dejó la última vez
 (`datos/navidad-estado.json`, foto por foto) y solo hace algo al cambiar, así que no repite ni vuelve a subir fotos. Si una foto falla,
 no apunta su cambio y la reintenta en la pasada siguiente; a Juanjo le escribe el bot por privado lo que ha
@@ -14,7 +14,7 @@ cambiaba él a mano otros años (el bot no tiene en esos grupos el permiso de ca
 Sin el archivo de estado (la primera vez), apunta lo que toca sin cambiar nada fuera de Navidad.
 
     python navidad.py            # lo que toque hoy
-    python navidad.py --fecha 2026-12-21T10:00 --simular   # qué haría ese día y a esa hora, sin tocar nada
+    python navidad.py --fecha 2026-12-21T06:50 --simular   # qué haría ese día y a esa hora, sin tocar nada
 """
 from __future__ import annotations
 
@@ -32,8 +32,10 @@ RAIZ = Path(__file__).resolve().parent.parent
 IMAGEN = RAIZ / "imagen"
 NAVIDAD_IMG = IMAGEN / "navidad"
 ESTADO = RAIZ / "datos" / "navidad-estado.json"
-DESDE, HORA = "12-21", 10   # el 21 de diciembre desde las 10:00 (Juanjo, 01-12-2026: antes, el 22 a primera hora)
-HASTA = "01-06"              # mes-día, incluido
+# A la hora en que sale el diario, que pone el gorro a Tiza y Algoritmo en el mismo número (Juanjo, 01-12-2026: «haz
+# que todos los gorros se pongan a la misma hora del diario»; antes, del 22-12 al 6-1 por días)
+DESDE = "12-21 06:50"   # el último día de clase en Cataluña
+HASTA = "01-08 06:50"   # vuelven las clases: desde aquí, la foto de siempre
 
 JUANJO = int(os.environ.get("JUANJO") or 0)
 BOT_CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-chatgpt-ia-edu.json"))
@@ -53,8 +55,8 @@ GRUPOS = [
 
 
 def es_navidad(d: datetime) -> bool:
-    md = d.strftime("%m-%d")
-    return (md > DESDE or (md == DESDE and d.hour >= HORA)) or md <= HASTA
+    md = d.strftime("%m-%d %H:%M")
+    return md >= DESDE or md < HASTA
 
 
 def api(token: str, metodo: str, campos: dict, archivos: dict[str, Path] | None = None) -> dict:

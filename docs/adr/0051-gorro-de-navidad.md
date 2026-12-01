@@ -11,17 +11,20 @@ vacaciones de Navidad hasta Reyes. Aprobó las imágenes ese día y pidió mejor
 
 ## Decisión
 
-- **Fechas**: desde el 21 de diciembre a las 10:00, el último día de clase (Juanjo, 01-12-2026: «adelantamos los
-  gorritos al 21 de diciembre a las 10 de la mañana»; antes, el 22 a primera hora), hasta el 6 de enero incluido
-  (las vacaciones escolares de Cataluña del curso 2026-27 son del 22-12 al 7-1, Orden EDF/66/2026); el 7 de enero
-  vuelven las de siempre. Se repite cada año. `--fecha` admite la hora (`2026-12-21T10:00`) para simularlo.
+- **Fechas**: desde el 21 de diciembre a las 6:50, el último día de clase, hasta el 8 de enero a las 6:50, cuando
+  vuelven las clases: las vacaciones escolares de Cataluña del curso 2026-27 son del 22-12 al 7-1 (Orden EDF/66/2026).
+  Las 6:50 son la hora en que sale el diario, que ese mismo número pone y quita el gorro a Tiza y Algoritmo (ADR 0097
+  del diario): así todo cambia a la vez, con la pasada del bucle siguiente (hasta un cuarto de hora después). Juanjo,
+  01-12-2026: primero lo adelantó al 21 a las 10:00 y después pidió «que todos los gorros se pongan a la misma hora
+  del diario», y quitarlo el 8 y no el 7, que aún es de vacaciones (antes, del 22-12 al 6-1 por días). Se repite
+  cada año. `--fecha` admite la hora (`2026-12-21T06:50`) para simularlo.
 - **Qué cambia**: las fotos del Bot de IA Educativa y de Karla bot, y las de ChatGPT-IA-edu y Vibe Coding
   Educativo (las del año pasado), y la de EduMedia-IAG: su logotipo con el gorro de `gorro.py`, que aprobó Raül
   Torres, su creador, el 01-12-2026 (la cuenta de Juanjo puede cambiar la información del grupo, comprobado el
   30-11). El grupo de eXeLearning lleva el logo oficial del proyecto y no se toca.
 - **Una foto que se añade fuera de Navidad** (EduMedia-IAG, el 01-12-2026) solo se apunta en el estado como
   «quitado», sin subirla: volver a poner la foto de siempre haría salir en el grupo el aviso de «foto cambiada».
-  Probado con el estado del NAS de ese día: el 01-12 la apunta sin tocar nada y el 22-12 pondría el gorro en las cinco.
+  Probado con el estado del NAS de ese día: el 01-12 la apunta sin tocar nada y el 21-12 a las 6:50 pondría el gorro en las cinco.
 - **Quién lo hace**: `scripts/navidad.py`, en cada pasada de `nas/bucle.sh`. Guarda en
   `datos/navidad-estado.json` cómo quedó cada foto y solo actúa al cambiar; si una falla, la reintenta en la
   pasada siguiente sin volver a subir las demás, para no repetir el aviso de «foto cambiada» en los grupos.
