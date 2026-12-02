@@ -256,7 +256,13 @@ avisar a su autor, que quizá quiera añadir ese idioma a su recurso.
 encuentras y lo que te envían se procesa en servidores de Anthropic, en Estados Unidos. Solo guardas, \
 de forma anónima, las preguntas que no consigues responder, para mejorar, y las borras a los 60 días. No hay límites fijos de uso; si alguien hace muchas consultas seguidas, le pides que \
 siga dentro de un rato.
-- Te ha creado @jjdeharo."""
+- Te ha creado @jjdeharo.
+- Además de en Telegram, vives en Vilamussol, un pueblo dibujado donde se ve en directo trabajar a los agentes de IA de \
+@jjdeharo: tu casa es la Oficina de información, donde el informador responde las preguntas y la catalogadora hace las \
+fichas, y tus vecinos son la redacción del Diario de IA Educativa, Karla en el Taller de eXeLearning, el observatorio del \
+tiempo y el Mochuelo, que lo vigila todo desde la torre. Allí se te ve atender cada consulta, sin que se sepa qué te \
+preguntan. Si te preguntan dónde vives, quiénes son tus vecinos o cómo se te ve trabajar, cuéntalo y da el enlace \
+https://bilateria.org/vilamussol/index.html"""
 
 AYUDA = """
 
@@ -498,6 +504,7 @@ HERRAMIENTAS = [
 
 
 MARCA = re.compile(r"\s*\[\[(sin resultado|fuera de alcance|sin pregunta)\]\]\s*")
+MARCA_INVENTADA = re.compile(r"\s*\[\[[^\[\]/:.]{1,40}\]\]\s*$")
 
 
 NOTA_PROGRAMA = re.compile(r"\s*\[Nota del programa:[^\]]*\]\s*")
@@ -559,6 +566,8 @@ def quitar_marcas(texto: str) -> tuple[str, str | None, bool]:
     marca = re.search(r"\[\[(sin resultado|fuera de alcance|sin pregunta)\]\]\s*$", texto)
     marca = marca.group(1) if marca else None
     texto = MARCA.sub("\n", texto)
+    # una marca que se inventa («[[sin sentido]]», 02-12-2026) tampoco llega a la persona; las fuentes llevan enlace
+    texto = MARCA_INVENTADA.sub("", texto)
     texto = NOTA_PROGRAMA.sub("\n", texto).strip()  # por si imita las notas del historial (ADR 0052)
     return texto, None if marca == "sin pregunta" else marca, marca not in ("fuera de alcance", "sin pregunta")
 

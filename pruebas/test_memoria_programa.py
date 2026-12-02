@@ -47,6 +47,20 @@ class NotaDeBusquedas(unittest.TestCase):
         self.assertEqual(texto, "Esto es lo que hay.")
         self.assertEqual(marca, "sin resultado")
 
+    def test_una_marca_inventada_no_llega(self):
+        # Karla terminó una respuesta con «[[sin sentido]]» (02-12-2026): no es de las tres, y salía tal cual
+        texto, marca, _ = consultar.quitar_marcas("Si tienes alguna duda sobre eXeLearning, dime.\n[[sin sentido]]")
+        self.assertEqual(texto, "Si tienes alguna duda sobre eXeLearning, dime.")
+        self.assertIsNone(marca)
+        # una fuente con enlace no se toca
+        texto, _, _ = consultar.quitar_marcas("Está en el manual. [[https://t.me/eXeLearning/1]]")
+        self.assertIn("[[https://t.me/eXeLearning/1]]", texto)
+
+    def test_los_dos_bots_saben_que_viven_en_vilamussol(self):
+        self.assertIn("bilateria.org/vilamussol/index.html", karla.COMO)
+        self.assertIn("Taller de eXeLearning", karla.COMO)
+        self.assertIn("bilateria.org/vilamussol/index.html", consultar.SISTEMA)
+
 
 class NombresInternos(unittest.TestCase):
     NOMBRES = [h["name"] for h in consultar.HERRAMIENTAS]
