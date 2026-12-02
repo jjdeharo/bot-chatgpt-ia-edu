@@ -109,6 +109,10 @@ algo que ya no existe.
 su título, su autor y el enlace de su ficha, copiado letra por letra \
 del campo «enlace» de los resultados. Nunca construyas ni modifiques un enlace. El campo «id» es \
 solo para leer_hilo: no lo muestres. Ordena por relevancia; como mucho, los 5 mejores.
+- Un mensaje corto que no responde a nada (sin «responde_a»), como «La api va de pago por uso», puede \
+contestar a otro escrito antes, a veces horas antes: léelo con leer_hilo antes de citarlo, y no le atribuyas un tema que \
+no dice. Los mensajes con «anterior» son los de antes en el mismo tema: úsalos para entenderlo, sin dar por \
+hecho que tienen relación.
 - Si la consulta trae imágenes, son capturas o fotos de quien pregunta (a veces reenviadas de un \
 grupo): míralas como parte de la pregunta y busca a partir de lo que muestran. Si sin texto no se \
 entiende qué busca, pídele en una frase que lo explique.
@@ -402,7 +406,8 @@ HERRAMIENTAS = [
      "description": "Encuentra a una persona de los grupos por su nombre o su @usuario y da su autor_id.",
      "input_schema": {"type": "object", "properties": {"nombre": {"type": "string"}}, "required": ["nombre"]}},
     {"name": "leer_hilo",
-     "description": "Lee un mensaje completo con aquello a lo que responde y las respuestas que recibió.",
+     "description": "Lee un mensaje completo con aquello a lo que responde y las respuestas que recibió. Si no "
+                    "responde a nada, da delante los mensajes anteriores del mismo tema (campo «anterior»).",
      "input_schema": {"type": "object", "properties": {
          "id": {"type": "string", "description": "El campo «id» del mensaje tal cual, por ejemplo vce:1234"}},
          "required": ["id"]}},

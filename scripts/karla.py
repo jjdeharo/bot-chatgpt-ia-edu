@@ -80,6 +80,9 @@ entorno y los documentos escritos para ti. Cada resultado es un trozo con su doc
 apartado; si necesitas el apartado entero (unos pasos, una tabla), léelo con leer_documento.
 - buscar_mensajes: las conversaciones del grupo de Telegram eXeLearning desde 2019, con fecha, \
 autor y enlace. Para ver la respuesta que recibió un mensaje, leer_hilo con su «id».
+- Un mensaje corto que no responde a nada (sin «responde_a») puede contestar a otro escrito antes, \
+a veces horas antes: léelo con leer_hilo antes de citarlo, y no le atribuyas un tema que no dice. Los mensajes con \
+«anterior» son los de antes en el mismo tema: úsalos para entenderlo, sin dar por hecho que tienen relación.
 - La documentación técnica y el registro de cambios están en inglés: búscalos también con palabras \
 en inglés. Para saber si un fallo está corregido o qué trae una versión, busca en el registro de cambios \
 (buscar_documentacion con documento «CHANGELOG», en inglés) antes de responder; para instalar o \
@@ -189,7 +192,8 @@ HERRAMIENTAS = [
          "hasta": {"type": "string", "description": "Fecha final AAAA-MM-DD"}},
          "required": ["consulta"]}},
     {"name": "leer_hilo",
-     "description": "Lee un mensaje completo con aquello a lo que responde y las respuestas que recibió.",
+     "description": "Lee un mensaje completo con aquello a lo que responde y las respuestas que recibió. Si no "
+                    "responde a nada, da delante los mensajes anteriores del mismo tema (campo «anterior»).",
      "input_schema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}},
     {"name": "buscar_incidencias",
      "description": "Busca incidencias (issues) en los repositorios de eXeLearning en GitHub: el programa, los "

@@ -9,7 +9,7 @@ import os
 import re
 import sqlite3
 import unicodedata
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +17,11 @@ import numpy as np
 import corpus
 import significado
 from grupos import Grupo
+
+# Lo que da leer_hilo de un mensaje que no responde a nada (ADR 0060).
+ANTERIORES = 3
+HORAS_ANTERIORES = 6   # la respuesta suelta llega a veces una hora después o más
+AVISO_ANTERIOR = "escrito antes en el mismo tema, hasta seis horas antes; quizá sin relación"
 
 MODELO = significado.MODELO
 RRF = 60  # constante de la fusión por rangos recíprocos (Cormack et al., 2009)
@@ -259,7 +264,12 @@ class Buscador:
         return [self.ficha(i) for i in self.buscar("mensajes", consulta, autor_ids, desde, hasta, n)]
 
     def hilo(self, i: int) -> list[dict]:
-        """El mensaje, aquello a lo que responde y lo que le respondieron."""
+        """El mensaje, aquello a lo que responde y lo que le respondieron.
+
+        Si no responde a nada, van delante los mensajes anteriores del mismo tema de las horas previas, marcados
+        como tales: en Telegram se contesta a menudo con un mensaje seguido, sin «responder», y uno corto no se
+        entiende solo. El 29-11-2026 el bot citó «La api va de pago por uso» como si hablara de Claude, y contestaba
+        a una pregunta sobre Google AI Studio escrita una hora antes (ADR 0060)."""
         if i not in self.ms:
             return []
         cadena, r = [], self.ms[i]
@@ -267,7 +277,21 @@ class Buscador:
             r = self.ms[r["responde_a"]]
             cadena.insert(0, r["id"])
         respuestas = [m["id"] for m in self.ms.values() if m["responde_a"] == i][:15]
-        return [self.ficha(x, 900) for x in cadena + [i] + respuestas]
+        previos = [] if cadena else self.anteriores(i)
+        fichas = [dict(self.ficha(x, 400), anterior=AVISO_ANTERIOR) for x in previos]
+        return fichas + [self.ficha(x, 900) for x in cadena + [i] + respuestas]
+
+    def anteriores(self, i: int) -> list[int]:
+        """Hasta ANTERIORES mensajes del mismo tema escritos en las HORAS_ANTERIORES previas a «i», en orden."""
+        m = self.ms[i]
+        try:
+            fin = datetime.fromisoformat(m["fecha"])
+        except (TypeError, ValueError):
+            return []
+        inicio = (fin - timedelta(hours=HORAS_ANTERIORES)).isoformat(timespec="minutes")  # como «fecha»
+        previos = [x["id"] for x in self.ms.values()
+                   if x["id"] < i and x.get("tema") == m.get("tema") and inicio <= x["fecha"] <= m["fecha"]]
+        return sorted(previos)[-ANTERIORES:]
 
     def biblioteca(self, consulta, desde=None, hasta=None, n=8) -> list[dict]:
         salida = []

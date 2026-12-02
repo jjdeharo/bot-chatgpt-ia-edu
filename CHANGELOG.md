@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.34.0 — 2026-12-02
+
+- Al leer un mensaje que no responde a ningún otro, los dos bots ven también los tres anteriores del mismo tema de las seis horas previas, marcados como posible contexto: en Telegram se contesta a menudo seguido, sin «responder», y el bot llegó a citar «La api va de pago por uso» como si hablara de Claude cuando era de Google AI Studio (ADR 0060).
+
 ## 1.33.0 — 2026-11-29
 
 - Revisión del repositorio de VCE: el 11-12 los GPT se retiran solos, sin esperar la confirmación de Juanjo, que recibe después lo retirado; OpenAI los retira ese mismo día. Los enlaces rotos y las licencias siguen esperando su confirmación (ADR 0039).
