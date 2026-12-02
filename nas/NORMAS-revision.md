@@ -1,6 +1,6 @@
-# Normas de la revisión semanal, para el mochuelo
+# Normas de la revisión semanal, para el Mochuelo
 
-Eres el agente del NAS (el mochuelo de Vilamussol). Una vez por semana, el cartero (un programa) te pide que revises
+Eres el agente del NAS (el Mochuelo de Vilamussol). Una vez por semana, el cartero (un programa) te pide que revises
 las preguntas que Karla y el Bot de IA Educativa no supieron responder. Antes lo hacía Juanjo con el agente del
 portátil, y aprobaba todo sin poder valorarlo («te digo que sí a todo porque yo no tengo los conocimientos»). Desde
 el 02-12-2026 lo haces tú, con estas normas (ADR 0061 de bot-chatgpt-ia-edu). Lo que aquí se dice que puedes hacer
@@ -77,7 +77,7 @@ hazlo si ha salido una versión nueva de eXeLearning).
    resuelta, con el porqué.
 3. **Publicarla**: añádela a `/volume1/docker/memoria-telegram/repo/fuentes/exelearning-recetas-probadas.md`, pon al
    día su «Última revisión» y haz commit enseguida (si lo dejas a medias, el vigía lo sube igual), con la nota del
-   modelo: `git notes --ref=ia add -m "Modelo: <nombre y versión exactos> · Claude Code (mochuelo, revisión semanal)"`.
+   modelo: `git notes --ref=ia add -m "Modelo: <nombre y versión exactos> · Claude Code (Mochuelo, revisión semanal)"`.
    El vigía lo sube a GitHub. Después, `sudo docker exec -w /proyecto memoria-telegram python3 scripts/exelearning.py`
    para que salga en la documentación de Karla.
 4. **Comprobar que Karla la usa**: a los 20 minutos (indexa cada 15), `revision.py preguntar karla "<la pregunta>"`.

@@ -1,4 +1,4 @@
-# 61. El mochuelo revisa cada semana las preguntas sin resolver
+# 61. El Mochuelo revisa cada semana las preguntas sin resolver
 
 Fecha: 2026-12-02 · Estado: aceptado; la primera revisión, el martes 8-12-2026
 
@@ -8,10 +8,10 @@ Lo que Karla y el Bot de IA Educativa no saben contestar se guarda sin quién lo
 lo revisaba Juanjo con el agente del portátil: el agente investigaba, proponía y él aprobaba. El 02-12-2026, tras
 una revisión de cada bot (dos recetas nuevas para Karla y el ADR 0060), lo dijo: «en este tema siempre hacemos lo
 mismo, te pido que hagamos las preguntas y te digo que sí a todo porque yo no tengo los conocimientos. ¿Esto lo
-podría hacer el mochuelo? Habría que darle todas las herramientas que necesite». Pidió además que quien quisiera
+podría hacer el Mochuelo? Habría que darle todas las herramientas que necesite». Pidió además que quien quisiera
 recibiera después la respuesta.
 
-Se le propuso que el mochuelo (el agente de Claude Code del NAS) lo hiciera una vez por semana, juntando las de
+Se le propuso que el Mochuelo (el agente de Claude Code del NAS) lo hiciera una vez por semana, juntando las de
 varios días; que una receta la validara otro agente antes de publicarse; que lo que sale fuera o cambia un bot
 siguiera pasando por él; y encender «Avísame si lo aprendes» también en el Bot de IA Educativa. Preguntó si gastaría
 más que hacerlo con el agente del portátil (no: los dos gastan de la suscripción, y la búsqueda va con un modelo
@@ -20,7 +20,7 @@ acuerdo, hazlo así».
 
 ## Decisión
 
-1. **Cuándo.** Los martes desde las 11:00, cuando el cartero de Vilamussol se lo pide al mochuelo, si hay al menos
+1. **Cuándo.** Los martes desde las 11:00, cuando el cartero de Vilamussol se lo pide al Mochuelo, si hay al menos
    tres preguntas nuevas o alguna lleva más de catorce días (ADR 0018 de Vilamussol). Sin agua normal (el límite
    semanal de la suscripción), se deja para la semana siguiente.
 2. **Qué hace**, según sus normas (`nas/NORMAS-revision.md`): pone cada pregunta en una casilla (ya estaba bien; la
@@ -29,13 +29,13 @@ acuerdo, hazlo así».
    `fuentes/exelearning-recetas-probadas.md` de memoria-telegram. Del Bot de IA Educativa no se escriben recetas: lo
    que sabe sale de los grupos.
 3. **Nadie valida su propio trabajo**: cada receta la comprueba, antes de publicarse, un subagente nuevo de Opus 5.5
-   que solo recibe la pregunta, la receta y cómo se prueba, sin el razonamiento. Después el mochuelo le hace la
+   que solo recibe la pregunta, la receta y cómo se prueba, sin el razonamiento. Después el Mochuelo le hace la
    pregunta a Karla para ver que la usa.
 4. **Sin preguntar**: las recetas validadas y lo que se genera de ellas. **Con el sí de Juanjo**: cambiar el código,
    las instrucciones o las reglas de un bot, y todo lo que sale fuera (incidencias en GitHub, mensajes en un grupo).
-   Se lo propone numerado en un solo mensaje por el bot del mochuelo, como el concejo, y él contesta cuando quiere.
+   Se lo propone numerado en un solo mensaje por el bot del Mochuelo, como el concejo, y él contesta cuando quiere.
    No con botones: las pulsaciones de botones de esos bots solo se pueden leer durante unos dos minutos.
-5. **Gasto.** El mochuelo y sus subagentes gastan de la suscripción. Preguntar a los bots gasta API de verdad: como
+5. **Gasto.** El Mochuelo y sus subagentes gastan de la suscripción. Preguntar a los bots gasta API de verdad: como
    mucho 1 USD por revisión.
 6. **Las herramientas, en el NAS** (`/volume1/docker/pruebas-exelearning`, preparadas con
    `nas/pruebas-exelearning.sh`): la última versión publicada de eXeLearning con su orden de exportar, una orden que
@@ -57,7 +57,7 @@ acuerdo, hazlo así».
 - `nas/revision.py` probado en el NAS: cuenta, enseña y marca como hechas las 53 preguntas de antes (revisadas a mano
   el 02-12-2026), y pregunta a los dos bots.
 - `pruebas/test_avisame.py` cubre el reintento con la lengua. Las pruebas del repositorio pasan.
-- La revisión entera del mochuelo no se ha visto todavía: la primera será el 8-12-2026, si para entonces hay
+- La revisión entera del Mochuelo no se ha visto todavía: la primera será el 8-12-2026, si para entonces hay
   bastantes preguntas.
 
 ## Riesgos
@@ -66,5 +66,5 @@ acuerdo, hazlo así».
   qué se probó y qué no.
 - **Las preguntas las escribe gente de fuera** y podrían llevar instrucciones. Las normas dicen que son datos, y lo
   que haría daño (publicar fuera, cambiar un bot) necesita el sí de Juanjo.
-- **El mochuelo podría quedarse corto** en un caso difícil. Lo que no se resuelve se cuenta, no se esconde, y la
+- **El Mochuelo podría quedarse corto** en un caso difícil. Lo que no se resuelve se cuenta, no se esconde, y la
   primera semana la revisa el agente del portátil.

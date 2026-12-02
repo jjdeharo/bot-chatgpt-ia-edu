@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Prepara en el NAS lo que usa el mochuelo para probar recetas de eXeLearning en la revisión semanal (ADR 0061):
+# Prepara en el NAS lo que usa el Mochuelo para probar recetas de eXeLearning en la revisión semanal (ADR 0061):
 # una copia de la última versión publicada de eXeLearning con su orden de exportar (nas/exe-exportar.py), y
 # Chromium y Firefox con Playwright. Todo en /volume1/docker/pruebas-exelearning, aparte del sistema:
 #

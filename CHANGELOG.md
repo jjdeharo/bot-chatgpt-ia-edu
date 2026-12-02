@@ -4,7 +4,7 @@ Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y 
 
 ## 1.35.0 — 2026-12-02
 
-- La revisión de las preguntas sin resolver la hace el mochuelo, el agente del NAS, una vez por semana: investiga, prueba las recetas de eXeLearning en el NAS, las hace validar por otro agente y las publica para Karla; lo que cambia un bot o sale fuera se lo propone a Juanjo (ADR 0061). Nuevas: `nas/revision.py`, `nas/exe-exportar.py`, `nas/pruebas-exelearning.sh` y sus normas, `nas/NORMAS-revision.md`.
+- La revisión de las preguntas sin resolver la hace el Mochuelo, el agente del NAS, una vez por semana: investiga, prueba las recetas de eXeLearning en el NAS, las hace validar por otro agente y las publica para Karla; lo que cambia un bot o sale fuera se lo propone a Juanjo (ADR 0061). Nuevas: `nas/revision.py`, `nas/exe-exportar.py`, `nas/pruebas-exelearning.sh` y sus normas, `nas/NORMAS-revision.md`.
 - «Avísame si lo aprendes» también en el Bot de IA Educativa, que vuelve a preguntar en todos los grupos y en la lengua de la persona (ADR 0059).
 
 ## 1.34.0 — 2026-12-02

@@ -1,6 +1,6 @@
 # Lo aprendido en las revisiones semanales
 
-Lo que el mochuelo (o quien revise) ha aprendido sobre cómo investigar y probar las preguntas sin resolver, para no
+Lo que el Mochuelo (o quien revise) ha aprendido sobre cómo investigar y probar las preguntas sin resolver, para no
 redescubrirlo (ADR 0061). Lo lee cada revisión antes de empezar. Una línea por cosa, con la fecha.
 
 - 02-12-2026 · En eXeLearning 4.0.6, la opción `--theme` de `elp:export` se ignora: el estilo se cambia en el

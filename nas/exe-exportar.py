@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Exporta un proyecto de eXeLearning con el estilo que se pida, para probar una receta (ADR 0061).
 
-Lo usa el mochuelo en la revisión semanal de las preguntas sin resolver, con la copia de la versión publicada de
+Lo usa el Mochuelo en la revisión semanal de las preguntas sin resolver, con la copia de la versión publicada de
 eXeLearning que hay en el NAS (/volume1/docker/pruebas-exelearning/<versión>, preparada con
 nas/pruebas-exelearning.sh).
 

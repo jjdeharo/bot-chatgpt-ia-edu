@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """La revisión semanal de las preguntas sin resolver, en el NAS (ADR 0061). La usan el cartero de Vilamussol, para
-saber si hay que convocarla, y el mochuelo, que la hace siguiendo nas/NORMAS-revision.md.
+saber si hay que convocarla, y el Mochuelo, que la hace siguiendo nas/NORMAS-revision.md.
 
     revision.py cuantas                  cuántas preguntas nuevas hay (sin revisar) y hace cuántos días de la última
     revision.py nuevas                   las preguntas nuevas, numeradas, y la foto de hasta dónde llega esta revisión
