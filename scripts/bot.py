@@ -91,7 +91,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.34.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.35.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -1056,8 +1056,13 @@ class Bot:
 
     # --- avísame si lo aprendes (ADR 0059) --------------------------------------
     def puede_avisar(self) -> bool:
-        """Solo donde está encendido y el bot sabe volver a intentar una pregunta (hoy, Karla)."""
+        """Solo donde está encendido (AVISAME=1 en su contenedor) y el bot sabe volver a intentar una pregunta."""
         return AVISAME and hasattr(self, "volver_a_preguntar")
+
+    def volver_a_preguntar(self, pregunta: str, lengua: str = "es") -> dict:
+        """Una pregunta apuntada con «Avísame si lo aprendes», otra vez, sin historial y en todos los grupos: entre
+        tanto pueden haber hablado de ello (ADR 0059; encendido en el Bot de IA Educativa el 02-12-2026, ADR 0061)."""
+        return self.consultor.responder(pregunta, [], None, lengua)
 
     def fila_avisame(self, uid: int, clave: str) -> list:
         return [{"text": self.tx(uid, "b_avisame"), "callback_data": f"av:{clave}"}]
@@ -1105,7 +1110,7 @@ class Bot:
         contestadas = 0
         for e in tocan:
             try:
-                r = self.volver_a_preguntar(e["pregunta"])
+                r = self.volver_a_preguntar(e["pregunta"], e.get("lengua", "es"))
             except Exception as error:  # noqa: BLE001 — un intento fallido no tumba el bot ni borra la pregunta
                 registrar(f"avísame: error al reintentar: {type(error).__name__}: {error}")
                 r = None

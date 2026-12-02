@@ -1,6 +1,6 @@
 # 59. «Avísame si lo aprendes»: contestar después lo que no se supo, con permiso
 
-Fecha: 2026-12-01 · Estado: aceptado; encendido en Karla el mismo día
+Fecha: 2026-12-01 · Estado: aceptado; encendido en Karla el mismo día y en el Bot de IA Educativa el 02-12-2026
 
 ## Contexto
 
@@ -29,13 +29,14 @@ hacerle llegar las respuestas del grupo.
 4. Si esta vez hay respuesta, se le manda a la persona, encabezada por su pregunta, con 👍/👎, y la pregunta y el chat
    se borran. Si no, se queda apuntada hasta que caduque; al caducar se borra sin escribirle.
 5. Se enciende con `AVISAME=1` en el contenedor. Solo lo ofrece un bot que sepa volver a preguntar
-   (`volver_a_preguntar`); hoy, Karla. El código es común, por si se quiere en el Bot de IA Educativa.
+   (`volver_a_preguntar`): Karla y, desde el 02-12-2026, el Bot de IA Educativa.
 
 ## Encendido
 
 Juanjo aprobó los siete textos en castellano el 01-12-2026 («ok con lo de karla»). Después se tradujeron al catalán,
 gallego, euskera e inglés y se encendió en Karla con `AVISAME: "1"` en `nas/compose.yml`. En el Bot de IA Educativa
-no está encendido: los textos están, por si se quiere.
+se encendió el 02-12-2026, con la revisión semanal del mochuelo (ADR 0061): vuelve a preguntar en todos los grupos
+y en la lengua de la persona.
 
 ## Validación
 

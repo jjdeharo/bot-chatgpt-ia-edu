@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.35.0 — 2026-12-02
+
+- La revisión de las preguntas sin resolver la hace el mochuelo, el agente del NAS, una vez por semana: investiga, prueba las recetas de eXeLearning en el NAS, las hace validar por otro agente y las publica para Karla; lo que cambia un bot o sale fuera se lo propone a Juanjo (ADR 0061). Nuevas: `nas/revision.py`, `nas/exe-exportar.py`, `nas/pruebas-exelearning.sh` y sus normas, `nas/NORMAS-revision.md`.
+- «Avísame si lo aprendes» también en el Bot de IA Educativa, que vuelve a preguntar en todos los grupos y en la lengua de la persona (ADR 0059).
+
 ## 1.34.0 — 2026-12-02
 
 - Al leer un mensaje que no responde a ningún otro, los dos bots ven también los tres anteriores del mismo tema de las seis horas previas, marcados como posible contexto: en Telegram se contesta a menudo seguido, sin «responder», y el bot llegó a citar «La api va de pago por uso» como si hablara de Claude cuando era de Google AI Studio (ADR 0060).

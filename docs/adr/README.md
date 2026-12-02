@@ -62,5 +62,6 @@
 | [0058](0058-la-documentacion-de-karla-por-raices-y-con-mas-peso-al-significado.md) | La documentación de Karla, por raíces y con más peso para el significado |
 | [0059](0059-avisame-si-lo-aprendes.md) | «Avísame si lo aprendes»: contestar después lo que no se supo, con permiso |
 | [0060](0060-leer-un-mensaje-suelto-con-los-anteriores-del-tema.md) | Leer un mensaje suelto con los anteriores del tema |
+| [0061](0061-el-mochuelo-revisa-cada-semana-las-preguntas-sin-resolver.md) | El mochuelo revisa cada semana las preguntas sin resolver |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

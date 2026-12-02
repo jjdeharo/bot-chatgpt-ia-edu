@@ -18,7 +18,7 @@ def un_bot(sabe=False):
     b.tg = lambda metodo, **k: (b.llamadas.append((metodo, k)), {"message_id": 99})[1]
     b.enviar = lambda chat, texto, formato=None: b.enviados.append((chat, texto))
     b.apuntar = lambda usd, **k: b.gastos.append(usd)
-    b.volver_a_preguntar = lambda p: ({"texto": "Se hace así.", "uso": {"usd": 0.01}} if sabe else
+    b.volver_a_preguntar = lambda p, lengua="es": ({"texto": "Se hace así.", "uso": {"usd": 0.01}} if sabe else
                                       {"texto": "No lo sé.", "sin_resolver": "sin resultado", "uso": {"usd": 0.01}})
     return b
 

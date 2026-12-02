@@ -977,7 +977,7 @@ class Karla(bot.Bot):
         bot.registrar(f"pregunta {'respondida' if entregada else 'sin entregar'} con {modelo}: {len(r['uso']['llamadas'])} búsquedas, "
                       f"{r['uso']['usd']:.4f} USD")
 
-    def volver_a_preguntar(self, pregunta: str) -> dict:
+    def volver_a_preguntar(self, pregunta: str, lengua: str = "es") -> dict:   # Karla contesta en la lengua de la pregunta
         """Una pregunta apuntada con «Avísame si lo aprendes» (ADR 0059), otra vez, sin historial y con el modelo
         barato: lo que se comprueba es si con la documentación de hoy ya hay respuesta."""
         return self.consultora.responder(pregunta, [], MODELO_RESERVA, False)
