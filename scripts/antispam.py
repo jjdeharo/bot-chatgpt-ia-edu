@@ -64,6 +64,8 @@ REGLAS = {
     "bots": "menciona varios bots",
     "repetido": "manda tres veces el mismo mensaje",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
+    "perfil-escritura": "ha entrado con la descripción del perfil en chino, japonés, coreano o cirílico",
+    "perfil-credito": "ha entrado con la descripción del perfil vendiendo créditos de API de IA",
 }
 # La verificación de quien entra (ADR 0065), en cada grupo donde ya no está AntiUserbotsBot: si actuasen los dos, a quien
 # entra le pedirían dos pruebas. En EduMedia-IAG lo puso Raül y solo él puede quitarlo; cuando lo quite, el bot lo ve
@@ -89,6 +91,17 @@ USO = "antispam-reglas.jsonl"   # en datos/: cuándo ha actuado cada regla
 def regla(porque: str) -> str:
     """La clave de REGLAS que corresponde a un motivo."""
     return next((k for k, v in REGLAS.items() if v == porque), "otra")
+
+
+def motivo_perfil(bio: str) -> str | None:
+    """Por qué la descripción del perfil de quien entra es de spam, o None: las mismas reglas que el nombre y los
+    mensajes, sin criterios nuevos (ADR 0065). Medido el 04-12-2026 en 420 miembros de ChatGPT-IA-edu, VCE y
+    eXeLearning: 62 con descripción y 4 que cumplen alguna, las 4 de reventa de API («卡网», «中转站», «源头»)."""
+    if len(ESCRITURA.findall(bio)) >= 2:
+        return REGLAS["perfil-escritura"]
+    if len(MULTIPLICADOR.findall(bio)) >= 2 or PERFIL.search(bio):
+        return REGLAS["perfil-credito"]
+    return None
 
 
 def motivo(msg: dict) -> str | None:
@@ -230,14 +243,14 @@ class Antispam:
         else:
             self.sin_aviso[(chat, uid)] = time.time()
 
-    def expulsar(self, chat: int, de: dict, porque: str, msg: dict | None = None) -> None:
+    def expulsar(self, chat: int, de: dict, porque: str, msg: dict | None = None, detalle: str = "") -> None:
         echado = self.tg("banChatMember", chat_id=chat, user_id=de["id"], revoke_messages="true")
         self.expulsados.add((chat, de["id"]))
         self.quitar_aviso(chat, de["id"])
         g = self.grupos.get(chat)
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} ({porque})")
         self.apuntar(g, porque)
-        self.avisar(g, de, msg, porque, bool(echado))
+        self.avisar(g, de, msg, porque, bool(echado), detalle)
 
     def apuntar(self, g, porque: str) -> None:
         """Qué regla ha actuado, cuándo y en qué grupo, sin nada de la persona: para saber qué reglas siguen sirviendo."""
@@ -272,8 +285,15 @@ class Antispam:
         nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
         if len(ESCRITURA.findall(nombre)) >= 2 and self.autores.get(chat):
             self.expulsar(chat, de, REGLAS["entrada"])
+        elif self.autores.get(chat) and (perfil := self.perfil(de["id"])) and (porque := motivo_perfil(perfil)):
+            self.expulsar(chat, de, porque, detalle=perfil)  # sale sin prueba y sin haber escrito
         elif ahora == "member" and not self.con_antiuserbots(chat):
             self.verificar(chat, de)  # «restricted» al entrar es que un administrador ya le limitó: no se toca
+
+    def perfil(self, uid: int) -> str:
+        """La descripción del perfil («bio») de quien acaba de entrar; vacía si no tiene o Telegram no la da."""
+        r = self.tg("getChat", chat_id=uid)
+        return (r.get("bio") or "") if isinstance(r, dict) else ""
 
     def con_antiuserbots(self, chat: int) -> bool:
         """Si AntiUserbotsBot sigue en el grupo. Si Telegram no contesta, se da por que sigue: mejor una entrada sin
@@ -371,7 +391,7 @@ class Antispam:
         except OSError:
             pass
 
-    def avisar(self, g, de: dict, msg: dict | None, porque: str, echado: bool) -> None:
+    def avisar(self, g, de: dict, msg: dict | None, porque: str, echado: bool, detalle: str = "") -> None:
         if not self.juanjo:
             return
         nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x) or str(de["id"])
@@ -382,7 +402,8 @@ class Antispam:
             cita = f"\n\n<blockquote>{html.escape(texto[:600])}</blockquote>"
         else:
             hecho = "Expulsada al entrar, sin haber escrito." if echado else "No se ha podido expulsar."
-            cita = ""
+            # lo que la ha delatado (la descripción del perfil), para poder juzgarlo antes de pulsar «Deshacer»
+            cita = f"\n\n<blockquote>{html.escape(detalle[:600])}</blockquote>" if detalle else ""
         cuerpo = (f"<b>Spam quitado en {html.escape(g.nombre)}</b>\n"
                   f"{html.escape(nombre + usuario)}, id {de['id']}: {html.escape(porque)}.\n{hecho}{cita}")
         boton = {"inline_keyboard": [[{"text": "Deshacer", "callback_data":

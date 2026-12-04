@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.42.0 — 2026-12-04
+
+- Al entrar alguien que no había escrito nunca en el grupo, el bot lee la descripción de su perfil: si está en chino, japonés, coreano o cirílico, o vende créditos de API, sale sin prueba y sin haber escrito, y el aviso a Juanjo cita esa descripción (ADR 0065).
+
 ## 1.41.4 — 2026-12-04
 
 - El aviso «se unió al grupo» de quien pasa la prueba y después sale por el antispam también se borra (ADR 0065).

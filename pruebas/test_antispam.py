@@ -31,6 +31,8 @@ class TelegramFalso:
             if params.get("user_id") == antispam.ANTIUSERBOTS:
                 return {"status": getattr(self, "antiuserbots", "left")}
             return {"status": self.estado}
+        if metodo == "getChat":  # la descripción del perfil de quien entra
+            return {"id": params["chat_id"], "bio": getattr(self, "bio", "")}
         if metodo == "sendMessage" and getattr(self, "mensaje", None):
             return self.mensaje
         return True
@@ -160,7 +162,38 @@ class Antispam(unittest.TestCase):
         """Quien entra por primera vez con un nombre corriente no sale: pasa la verificación (ADR 0065)."""
         self.a.entrada(entra(333, "Ana"))
         self.assertNotIn("banChatMember", self.tg.metodos())
-        self.assertEqual(self.tg.metodos(), ["getChatMember", "restrictChatMember", "sendMessage"])
+        self.assertEqual(self.tg.metodos(), ["getChat", "getChatMember", "restrictChatMember", "sendMessage"])
+
+    def test_entrada_con_perfil_de_reventa_de_api(self):
+        """«David Green», miembro de ChatGPT-IA-edu el 04-12-2026: nombre corriente y el perfil anunciando su tienda."""
+        self.tg.bio = "中转站：https://api.example.com/?s=w82 交流群：https://t.me/+abc"
+        self.a.entrada(entra(333, "David Green"))
+        self.assertIn("banChatMember", self.tg.metodos())
+        self.assertNotIn("restrictChatMember", self.tg.metodos())  # sin prueba
+        aviso = [p for m, p in self.tg.llamadas if m == "sendMessage" and p["chat_id"] == JUANJO][0]
+        self.assertIn("descripción del perfil", aviso["text"])
+        self.assertIn("中转站", aviso["text"])  # lo que la delata, para juzgar antes de «Deshacer»
+
+    def test_entrada_con_perfil_que_vende_creditos(self):
+        self.tg.bio = "GPT x0.03 / Claude x0.4 — fast and stable endpoint"
+        self.a.entrada(entra(333, "Paul Roberts"))
+        self.assertIn("banChatMember", self.tg.metodos())
+
+    def test_entrada_con_perfil_corriente(self):
+        """Las descripciones de verdad de los grupos («Professor de Física i Química», en euskera, con precios…)."""
+        for bio in ("Professor de Física i Química", "Piztu dezagun bizitza! Elkarrikin jateko prest? 😂",
+                    "Docente de matemáticas. Clases x2 por semana", "Ver mi perfil en LinkedIn"):
+            self.tg.llamadas.clear()
+            self.tg.bio = bio
+            self.a.pendientes.clear()
+            self.a.entrada(entra(333, "Ana"))
+            self.assertNotIn("banChatMember", self.tg.metodos(), bio)
+            self.assertIn("restrictChatMember", self.tg.metodos(), bio)
+
+    def test_quien_ya_habia_escrito_no_se_le_mira_el_perfil(self):
+        self.tg.bio = "卡网：aizh666.com 频道@aizhanghao666"
+        self.a.entrada(entra(VETERANO, "Rosa"))
+        self.assertNotIn("banChatMember", self.tg.metodos())
 
     def test_deshacer(self):
         self.a.revisar(mensaje(333, "大家好"))
@@ -318,7 +351,7 @@ class Verificacion(unittest.TestCase):
     def test_quien_entra_ya_limitado_no_se_toca(self):
         """Un administrador le había limitado: devolverle los permisos al acertar se los quitaría."""
         self.a.entrada(entra(333, "Ana", ahora="restricted"))
-        self.assertEqual(self.tg.llamadas, [])
+        self.assertEqual(self.tg.metodos(), ["getChat"])  # solo se le mira el perfil, que es corriente
 
     def test_donde_sigue_antiuserbotsbot_no_hay_prueba(self):
         """EduMedia-IAG, mientras Raül no lo quite: dos pruebas serían demasiado."""

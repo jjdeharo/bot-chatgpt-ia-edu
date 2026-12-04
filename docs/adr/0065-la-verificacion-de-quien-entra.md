@@ -33,7 +33,15 @@ Educativo (las 48 horas que guarda Telegram, unas cuarenta entradas):
 En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
 
 1. Quien entra y ya había escrito en el grupo no pasa nada.
-2. Si su nombre va en chino, japonés, coreano o cirílico, sale para siempre, como hasta ahora (ADR 0033).
+2. Si su nombre va en chino, japonés, coreano o cirílico, sale para siempre, como hasta ahora (ADR 0033). Desde la
+   1.42.0, lo mismo si la descripción de su perfil (la «bio», que el bot lee con `getChat` sin coste) va en esas
+   escrituras o vende créditos de API: las mismas reglas que el nombre y los mensajes, sin criterios nuevos. Lo pidió
+   Juanjo el 04-12-2026 («se ve que son spam mirando su perfil, se podría usar para expulsarlos antes de que
+   escriban?»). Medido ese día en 420 miembros de ChatGPT-IA-edu, VCE y eXeLearning: 62 con descripción y 4 que
+   cumplían alguna regla, las cuatro cuentas de reventa de API («卡网», «中转站», «源头» con enlaces a sus canales);
+   ninguna persona de verdad. La foto, que no tenga descripción o el nombre de usuario (nombre, apellido y cuatro
+   cifras) se descartaron: los tienen también muchos miembros de verdad (15 con ese tipo de usuario). El aviso a Juanjo
+   cita la descripción, para juzgarla antes de pulsar «Deshacer».
 3. Si no, el bot le quita el permiso de escribir y le pide en el grupo, mencionándole, que pulse uno de doce
    emoticonos con nombre («pulsa el gato»), entre cuatro botones, antes de dos minutos.
 4. Si acierta, se le devuelven los permisos del grupo y se borra la pregunta. Si falla o no contesta, sale del grupo
