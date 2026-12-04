@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.37.0 — 2026-12-04
+
+- El antispam quita también la reventa de créditos de API de IA en inglés: alguien que nunca había escrito en el grupo y pone dos precios o más en forma de multiplicador («GPT x0.03») o remite a su perfil («check my profile»). Se colaba porque las cuentas tienen nombre latino y no escriben en chino ni mencionan bots (ADR 0033).
+
 ## 1.36.0 — 2026-12-04
 
 - El Repositorio de recursos de Vibe Coding Educativo ya no es una hoja de cálculo de Google: está en `datos/recursos.json` de app_edu, en GitHub, y el bot y el semáforo de privacidad lo escriben allí con un commit por cambio (`scripts/catalogo_datos.py`). Los correos de quienes usaron el antiguo formulario pasan al bot (`datos/correos_formulario.json`, en la copia diaria) y el Apps Script solo los manda. `semaforo.py pasada --sin-hoja` pasa a ser `--sin-escribir` (ADR 0063).

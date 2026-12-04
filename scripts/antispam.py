@@ -9,7 +9,9 @@ EduMedia-IAG; Karla bot en eXeLearning) borra el mensaje y expulsa a quien lo es
 - es alguien nuevo: nunca había escrito en el grupo (no está en datos/<grupo>/mensajes.jsonl) y el
   bot le ha visto como mucho NUEVO_MAX mensajes desde que arrancó, y
 - el mensaje (o su nombre) va en chino, japonés, coreano o cirílico, o menciona varios bots,
-  o es solo la letra d («DD», «dd»): el mensaje de tanteo de una red de cuentas de spam (ADR 0033);
+  o es solo la letra d («DD», «dd»): el mensaje de tanteo de una red de cuentas de spam (ADR 0033),
+  o pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en inglés a su perfil
+  («check my profile»): la reventa de créditos de API de IA, en inglés y con nombres latinos (04-12-2026);
   o manda más de RAFAGA_N mensajes en RAFAGA_S segundos.
 
 Además, quien entra en el grupo con el nombre en esas escrituras sale en el momento, aunque no haya
@@ -38,6 +40,10 @@ RECARGA_S = 3600       # cada cuánto se vuelve a leer quién ha escrito alguna 
 ESCRITURA = re.compile(r"[Ѐ-ӿ　-ヿ㐀-䶿一-鿿가-힯＀-￯]")
 # «DD» o «dd»: con lo que tantea una red de cuentas de spam si ya puede escribir (23 y 24-11-2026)
 TANTEO = re.compile(r"[dD]+")
+# «GPT x0.03 · Claude x0.05»: precios de reventa de créditos de API, en inglés (03 y 04-12-2026)
+MULTIPLICADOR = re.compile(r"(?<![\w.])x\s?\d+(?:[.,]\d+)?(?!\w)", re.I)
+# «check my profile for the link»: el enlace del anuncio va en el perfil, no en el mensaje
+PERFIL = re.compile(r"\b(?:check|see|visit)\s+(?:my\s+)?(?:profile|bio)\b", re.I)
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
 
 
@@ -52,6 +58,9 @@ def motivo(msg: dict) -> str | None:
         return "escribe en chino, japonés, coreano o cirílico"
     if len(ESCRITURA.findall(nombre)) >= 2:
         return "su nombre está en chino, japonés, coreano o cirílico"
+    # El perfil, solo en inglés: «mi perfil» lo escribió en 2024 alguien que preguntaba por la GPT Store
+    if len(MULTIPLICADOR.findall(texto)) >= 2 or PERFIL.search(texto):
+        return "vende créditos de API de IA o remite a su perfil"
     # Varios bots a la vez: uno solo es casi siempre una orden («/donate@AntiUserbotsBot») o una
     # recomendación («@askplexbot»), como en cinco primeros mensajes legítimos de la historia de los grupos
     if len({b.lower() for b in OTRO_BOT.findall(texto)}) >= 2:

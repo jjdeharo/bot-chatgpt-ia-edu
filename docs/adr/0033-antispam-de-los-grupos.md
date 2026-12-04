@@ -1,6 +1,6 @@
 # 33. Antispam de los grupos, sin IA
 
-Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD»)
+Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API)
 
 ## Contexto
 
@@ -25,7 +25,8 @@ tenía), sin cambiar el resto de sus permisos.
 - **Mensajes.** Se quitan los de alguien nuevo (nunca había escrito en el grupo, según
   `datos/<grupo>/mensajes.jsonl`, y el bot le ha visto como mucho 3 mensajes) si el texto o su
   nombre van en chino, japonés, coreano o cirílico, si menciona dos bots o más, o si es solo la letra
-  d («DD», «dd»). También una ráfaga de más de 5 mensajes en un minuto de alguien que nunca había
+  d («DD», «dd»), o si pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en
+  inglés a su perfil («check my profile», «see my bio»). También una ráfaga de más de 5 mensajes en un minuto de alguien que nunca había
   escrito.
 - **Entradas.** Quien entra con el nombre en esas escrituras sale en el momento, aunque no haya
   escrito, salvo que ya hubiera escrito antes en el grupo. Es lo que hacía Juanjo a mano: «los que
@@ -76,6 +77,17 @@ tenía), sin cambiar el resto de sus permisos.
   En los cuatro primeros mensajes de cada autor de toda la historia de los grupos no hay ningún
   mensaje hecho solo de la letra d. Los mensajes cortos legítimos sí abundan («Ok», «Sí», «hi»,
   «Yo», «/», emojis), por eso la regla no se amplía a cualquier texto corto.
+- **La reventa de créditos de API** (añadido el 04-12-2026, aprobado por Juanjo ese día). El 3 y el
+  4-12-2026 se colaron cinco veces el mismo anuncio en inglés («💰 GPT x0.03 · stable ~1s first
+  token… 🎁 Free test credit on signup — check my profile for the link»), tres en ChatGPT-IA-edu y
+  dos en Vibe Coding Educativo, de cuentas con nombre latino («Amanda Thompson», «Susan Thompson»)
+  que entraban, pasaban la verificación de AntiUserbotsBot y publicaban a los 30 segundos. Los quitó
+  Juanjo a mano (registro de administradores de Telegram de esos dos días). La regla, pasada por los
+  77.125 mensajes de los cuatro grupos: ningún primer mensaje (los cuatro primeros de cada autor) la
+  cumple; en todos los mensajes, tres coincidencias de gente que ya había escrito antes («a x2 x3 y
+  x5 de su precio», «5MB x 2 que 300MB x 2», una lista de Juanjo), que la regla no toca. «Mi perfil»
+  en castellano se dejó fuera: lo escribió en 2024, en su primer mensaje, alguien que preguntaba por
+  la GPT Store.
 - `pruebas/test_antispam.py`, con esos casos.
 
 ## Riesgos y limitaciones
@@ -84,8 +96,8 @@ tenía), sin cambiar el resto de sus permisos.
   pasado en la historia de los grupos.
 - Si falta `mensajes.jsonl`, el bot no actúa: sin saber quién ha escrito, no puede saber quién es
   nuevo.
-- Lo que no sea chino, japonés, coreano, cirílico, varios bots, el tanteo «DD» o una ráfaga sigue
-  llegando. Si la red cambia de tanteo, hará falta otra regla.
+- Lo que no sea chino, japonés, coreano, cirílico, varios bots, el tanteo «DD», la reventa de
+  créditos con multiplicadores o la remisión al perfil, o una ráfaga, sigue llegando. Si la red cambia de tanteo, hará falta otra regla.
 
 ## Validación
 

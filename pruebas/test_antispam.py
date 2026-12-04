@@ -140,6 +140,30 @@ class Antispam(unittest.TestCase):
         self.assertIn("unbanChatMember", self.tg.metodos())
         self.assertFalse(self.a.revisar(mensaje(333, "大家好", n=9)))  # readmitido: ya no cuenta como nuevo
 
+    def test_reventa_de_creditos_de_api(self):
+        """Susan Thompson en ChatGPT-IA-edu (04-12-2026): inglés, nombre latino, sin bots ni chino."""
+        anuncio = ("💰 GPT x0.03 · stable ~1s first token\n💰 GPT x0.05 · full-strength, no downgrade\n"
+                   "💰 Claude Kiro x0.05\n💰 CCM x0.7 · full-strength, genuine signatures\n"
+                   "🎁 Free test credit on signup — check my profile for the link")
+        self.assertTrue(self.a.revisar(mensaje(333, anuncio, "Susan Thompson ⭐")))
+        self.assertIn("banChatMember", self.tg.metodos())
+
+    def test_remite_a_su_perfil(self):
+        self.assertTrue(self.a.revisar(mensaje(333, "Cheap API access, see my bio", "Amanda Thompson")))
+
+    def test_precios_y_perfil_corrientes(self):
+        """Lo que escribe la gente en los grupos: un multiplicador suelto o «mi perfil» no cuentan."""
+        for n, texto in enumerate(["y las tarjetas gráficas?... a x2 de su precio? buahhh",
+                                   "Claro, no es lo mismo 5MB x 2",
+                                   "Alguien sabe porque cuando le doy a explorar en mi perfil de chatgpt no se abre",
+                                   "Uso Claude con un plan x5"]):
+            self.assertFalse(self.a.revisar(mensaje(333 + n, texto, n=n)))
+        self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_veterano_con_precios(self):
+        """Quien ya había escrito puede comparar precios: «GPT x0.03 y Claude x0.05»."""
+        self.assertFalse(self.a.revisar(mensaje(VETERANO, "GPT x0.03 y Claude x0.05, check my profile")))
+
     def test_otros_botones_no_son_suyos(self):
         self.assertFalse(self.a.deshacer({"from": {"id": JUANJO}, "data": "val:+"}))
 
