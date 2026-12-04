@@ -125,8 +125,9 @@ class Antispam:
         self.ajeno: dict[int, tuple[float, bool]] = {}   # grupo -> (cuándo se miró, si AntiUserbotsBot sigue en él)
         # (grupo, persona) -> {"mensaje", "hasta", "bueno"}: quien está pasando la verificación (ADR 0065)
         self.pendientes: dict[tuple[int, int], dict] = {}
-        # (grupo, persona) -> (momento, mensaje) del aviso de Telegram «se unió al grupo», hasta saber si pasa la
-        # prueba; y quien acaba de no pasarla, por si su aviso llega después (ADR 0065)
+        # (grupo, persona) -> (momento, mensaje) del aviso de Telegram «se unió al grupo», durante un día: se borra si
+        # no pasa la prueba o si el antispam le echa después (Paul Roberts, 04-12-2026: la pasó y a los 18 s vendió
+        # créditos de API); y quien acaba de no pasarla, por si su aviso llega después (ADR 0065)
         self.avisos: dict[tuple[int, int], tuple[float, int]] = {}
         self.sin_aviso: dict[tuple[int, int], float] = {}
         for g in self.grupos.values():
@@ -206,7 +207,7 @@ class Antispam:
         si no la pasa o el antispam la echa (ADR 0065): en el grupo se ve quién entra, sin rastro de las cuentas de
         spam."""
         ahora = time.time()
-        for k in [k for k, (t, _) in self.avisos.items() if ahora - t > 3600]:
+        for k in [k for k, (t, _) in self.avisos.items() if ahora - t > 24 * 3600]:
             del self.avisos[k]
         for k in [k for k, t in self.sin_aviso.items() if ahora - t > 600]:
             del self.sin_aviso[k]
@@ -350,9 +351,7 @@ class Antispam:
             return
         if p.get("mensaje"):
             self.tg("deleteMessage", chat_id=chat, message_id=p["mensaje"])
-        if resultado == "superada":
-            self.avisos.pop((chat, uid), None)
-        else:
+        if resultado != "superada":  # si la pasa, el aviso se guarda un día por si después le echa el antispam
             self.quitar_aviso(chat, uid, p)
         self.guardar(chat)
         g = self.grupos[chat]

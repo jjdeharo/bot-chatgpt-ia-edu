@@ -381,6 +381,19 @@ class Verificacion(unittest.TestCase):
         self.assertFalse(self.borrado())
         self.assertNotIn("banChatMember", self.tg.metodos())
 
+    def test_el_aviso_de_quien_pasa_la_prueba_y_manda_spam_se_borra(self):
+        """Paul Roberts, ChatGPT-IA-edu, 04-12-2026: pasó la prueba y a los 18 s vendió créditos de API."""
+        self.a.revisar(self.aviso(333))
+        self.a.entrada(entra(333, "Paul"))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.a.respuesta(pulsa(333, GRUPO.id, 333, bueno))
+        self.assertFalse(self.borrado())
+        spam = {"message_id": 95, "chat": {"id": GRUPO.id, "type": "supergroup"},
+                "from": {"id": 333, "first_name": "Paul", "is_bot": False},
+                "text": "GPT x0.03 / Claude x0.4 — fast and stable endpoint, details in my bio."}
+        self.assertTrue(self.a.revisar(spam))
+        self.assertTrue(self.borrado())
+
     def test_el_aviso_que_llega_despues_de_la_pregunta_tambien_se_queda(self):
         self.a.entrada(entra(333, "Ashley"))
         self.a.revisar(self.aviso(333))

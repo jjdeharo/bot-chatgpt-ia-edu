@@ -47,7 +47,9 @@ En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
 8. Las reglas de los mensajes siguen igual para quien pasa la prueba.
 9. El aviso de Telegram «se unió al grupo» se queda si la persona pasa la prueba o no la necesita (ya había escrito),
    y se borra si falla, no contesta, se va a medias o sale por el antispam, también si el aviso llega después del
-   resultado o el bot se reinicia entre medias (se guarda con lo pendiente). Así el grupo ve quién entra, sin rastro
+   resultado o el bot se reinicia entre medias (se guarda con lo pendiente). El de quien la pasa se guarda un día, y
+   si el antispam le echa en ese tiempo, se borra también (1.41.4: el 04-12-2026 una cuenta pasó la prueba y a los
+   18 segundos anunció reventa de créditos de API; su aviso se quedó y lo tuvo que quitar Juanjo a mano). Así el grupo ve quién entra, sin rastro
    de las cuentas de spam. En la 1.41.2 se borraba siempre, como hacía AntiUserbotsBot; Juanjo lo echó en falta
    («no sale que la persona se ha apuntado») y eligió que se quedara solo para quien pasa la prueba (1.41.3). Donde
    sigue AntiUserbotsBot, el aviso lo gestiona él.

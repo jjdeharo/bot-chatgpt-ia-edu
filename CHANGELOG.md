@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.41.4 — 2026-12-04
+
+- El aviso «se unió al grupo» de quien pasa la prueba y después sale por el antispam también se borra (ADR 0065).
+
 ## 1.41.3 — 2026-12-04
 
 - El aviso de Telegram «se unió al grupo» vuelve a verse cuando la persona pasa la prueba o ya había escrito en el grupo; solo se borra el de quien no la pasa o sale por el antispam (ADR 0065).
