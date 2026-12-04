@@ -73,6 +73,7 @@ def enviar() -> None:
              "retirados": leer("retirados.json"), "plazos": leer("plazos.json"),  # ADR 0039
              "correos_formulario": leer("correos_formulario.json"),  # ADR 0063
              "sin_resolver": leer_texto("sin-resolver.jsonl"), "sin_resolver_karla": leer_texto("sin-resolver-karla.jsonl"),
+             "antispam_reglas": leer_texto("antispam-reglas.jsonl"), "spam": leer("spam.json"),  # ADR 0064
              "revisiones": {k: {c: v for c, v in r.items() if c != "contenido"}
                             for k, r in leer("revisiones.json").items()}}
     pet = urllib.request.Request(c["url"], json.dumps(copia, ensure_ascii=False).encode(),

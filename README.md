@@ -117,6 +117,10 @@ En el NAS, `repo/` es un clon de git. Se despliega desde el portátil con
 `desplegar-nas --comprobar` dice qué commit corre en el NAS y si allí se ha
 tocado algo.
 
+El Mochuelo, el agente del NAS, hace dos revisiones semanales cuando lo convoca el cartero de Vilamussol: la de las
+preguntas sin resolver (`nas/revision.py` y `nas/NORMAS-revision.md`, ADR 0061) y la del spam que se cuela y del uso
+de cada regla del antispam (`nas/spam.py` y `nas/NORMAS-spam.md`, ADR 0064).
+
 Las notas de voz las pasa a texto el contenedor `bot-voz` (`scripts/voz.py`, ADR 0022), que corre con
 la imagen, el entorno de Python y el modelo faster-whisper «small» del boletín semanal, montados en solo
 lectura desde `../boletin-semanal`. Si se para, los bots piden la pregunta por escrito.
@@ -142,7 +146,7 @@ Qué hay que rehacer y de dónde sale:
 | Modelo de significado | se descarga solo la primera vez (1,2 GB) |
 | Cifras de los grupos para el diario (`datos/comunidades/`) | Telegram: `comunidades.py --ya` (un minuto); las publicadas, también en el repositorio del diario |
 | El MIAE y la guía Vibe coding responsable (`datos/marcos/`) | sus repositorios de GitHub: `marcos.py actualizar --forzar` (en el portátil, unos 6 minutos) |
-| Dueños de los recursos, gasto de los dos bots y preguntas sin resolver (`catalogo.json`, `estado-bot.json`, `estado-karla.json`, `sin-resolver*.jsonl`, avisos, recursos retirados al acabar su plazo, equipo, revisiones y correos del antiguo formulario del repositorio) | la copia diaria en IONOS: `respaldo/recuperar.sh` |
+| Dueños de los recursos, gasto de los dos bots y preguntas sin resolver (`catalogo.json`, `estado-bot.json`, `estado-karla.json`, `sin-resolver*.jsonl`, avisos, recursos retirados al acabar su plazo, equipo, revisiones, correos del antiguo formulario del repositorio y uso de las reglas del antispam) | la copia diaria en IONOS: `respaldo/recuperar.sh` |
 | Credenciales | ver abajo |
 
 Credenciales, en `~/.config/credenciales/` del portátil, con los mismos nombres que en el NAS:

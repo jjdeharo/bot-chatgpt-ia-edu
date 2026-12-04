@@ -52,8 +52,10 @@ tenía), sin cambiar el resto de sus permisos.
 ## Consecuencias
 
 - Uno o dos avisos al día a Juanjo, según lo visto en la semana del 31-10.
-- El bot ve todos los mensajes de los grupos porque es administrador; no guarda nada en disco: los
-  mensajes vistos y los expulsados, solo en memoria.
+- El bot ve todos los mensajes de los grupos porque es administrador; los mensajes vistos y los expulsados, solo en
+  memoria. Desde el 04-12-2026 apunta en `datos/antispam-reglas.jsonl` qué regla actúa, cuándo y en qué grupo, sin
+  nada de la persona, para la revisión semanal del spam que hace el Mochuelo (ADR 0064), que propone las reglas
+  nuevas y la retirada de las que llevan más de 90 días sin actuar.
 
 ## Evidencia
 

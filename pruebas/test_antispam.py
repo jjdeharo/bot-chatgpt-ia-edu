@@ -164,6 +164,17 @@ class Antispam(unittest.TestCase):
         """Quien ya había escrito puede comparar precios: «GPT x0.03 y Claude x0.05»."""
         self.assertFalse(self.a.revisar(mensaje(VETERANO, "GPT x0.03 y Claude x0.05, check my profile")))
 
+    def test_apunta_la_regla_sin_datos_de_la_persona(self):
+        """Lo que lee la revisión semanal del spam (ADR 0064): fecha, grupo y regla; ni nombre ni id."""
+        self.a.revisar(mensaje(333, "大家好", "Tubai"))
+        filas = [json.loads(x) for x in (Path(self.dir.name) / antispam.USO).read_text().splitlines()]
+        self.assertEqual([(f["grupo"], f["regla"]) for f in filas], [("vce", "escritura")])
+        self.assertNotIn("333", json.dumps(filas))
+
+    def test_cada_motivo_tiene_su_regla(self):
+        for clave, texto in antispam.REGLAS.items():
+            self.assertEqual(antispam.regla(f"7 {texto}" if clave == "rafaga" else texto), clave)
+
     def test_otros_botones_no_son_suyos(self):
         self.assertFalse(self.a.deshacer({"from": {"id": JUANJO}, "data": "val:+"}))
 

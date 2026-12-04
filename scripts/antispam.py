@@ -32,6 +32,7 @@ import html
 import json
 import re
 import time
+from datetime import datetime
 
 NUEVO_MAX = 3          # mensajes que el bot puede haberle visto antes y seguir contando como nuevo
 RAFAGA_N, RAFAGA_S = 5, 60
@@ -44,7 +45,28 @@ TANTEO = re.compile(r"[dD]+")
 MULTIPLICADOR = re.compile(r"(?<![\w.])x\s?\d+(?:[.,]\d+)?(?!\w)", re.I)
 # «check my profile for the link»: el enlace del anuncio va en el perfil, no en el mensaje
 PERFIL = re.compile(r"\b(?:check|see|visit)\s+(?:my\s+)?(?:profile|bio)\b", re.I)
+# Cada regla, con lo que se le dice a Juanjo. La revisión semanal del spam (nas/spam.py, ADR 0064) cuenta cuántas veces
+# actúa cada una, para proponer retirar las que llevan mucho sin actuar.
+REGLAS = {
+    "tanteo": "escribe solo «DD», el tanteo de las cuentas de spam",
+    "escritura": "escribe en chino, japonés, coreano o cirílico",
+    "nombre": "su nombre está en chino, japonés, coreano o cirílico",
+    "credito": "vende créditos de API de IA o remite a su perfil",
+    "bots": "menciona varios bots",
+    "rafaga": "mensajes en menos de un minuto",
+    "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
+}
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
+
+
+USO = "antispam-reglas.jsonl"   # en datos/: cuándo ha actuado cada regla
+
+
+def regla(porque: str) -> str:
+    """La clave de REGLAS que corresponde a un motivo."""
+    if porque.endswith(REGLAS["rafaga"]):
+        return "rafaga"
+    return next((k for k, v in REGLAS.items() if v == porque), "otra")
 
 
 def motivo(msg: dict) -> str | None:
@@ -53,18 +75,18 @@ def motivo(msg: dict) -> str | None:
     de = msg.get("from") or {}
     nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
     if TANTEO.fullmatch(texto.strip()):
-        return "escribe solo «DD», el tanteo de las cuentas de spam"
+        return REGLAS["tanteo"]
     if len(ESCRITURA.findall(texto)) >= 2:
-        return "escribe en chino, japonés, coreano o cirílico"
+        return REGLAS["escritura"]
     if len(ESCRITURA.findall(nombre)) >= 2:
-        return "su nombre está en chino, japonés, coreano o cirílico"
+        return REGLAS["nombre"]
     # El perfil, solo en inglés: «mi perfil» lo escribió en 2024 alguien que preguntaba por la GPT Store
     if len(MULTIPLICADOR.findall(texto)) >= 2 or PERFIL.search(texto):
-        return "vende créditos de API de IA o remite a su perfil"
+        return REGLAS["credito"]
     # Varios bots a la vez: uno solo es casi siempre una orden («/donate@AntiUserbotsBot») o una
     # recomendación («@askplexbot»), como en cinco primeros mensajes legítimos de la historia de los grupos
     if len({b.lower() for b in OTRO_BOT.findall(texto)}) >= 2:
-        return "menciona varios bots"
+        return REGLAS["bots"]
     return None
 
 
@@ -124,7 +146,7 @@ class Antispam:
         rafaga = [m for t, m in vistos if ahora - t < RAFAGA_S]
         porque = motivo(msg) if self.nuevo(chat, uid) else None
         if not porque and len(rafaga) > RAFAGA_N and self.nuevo(chat, uid, RAFAGA_N + NUEVO_MAX + 1):
-            porque = f"{len(rafaga)} mensajes en menos de un minuto"
+            porque = f"{len(rafaga)} {REGLAS['rafaga']}"
         if not porque:
             return False
         estado = (self.tg("getChatMember", chat_id=chat, user_id=uid) or {}).get("status")
@@ -140,7 +162,18 @@ class Antispam:
         self.expulsados.add((chat, de["id"]))
         g = self.grupos.get(chat)
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} ({porque})")
+        self.apuntar(g, porque)
         self.avisar(g, de, msg, porque, bool(echado))
+
+    def apuntar(self, g, porque: str) -> None:
+        """Qué regla ha actuado, cuándo y en qué grupo, sin nada de la persona: para saber qué reglas siguen sirviendo."""
+        clave = regla(porque)
+        try:
+            with open(g.datos.parent / USO, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"fecha": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                    "grupo": g.clave, "regla": clave}) + "\n")
+        except OSError:
+            pass
 
     def entrada(self, cambio: dict) -> None:
         """Quien entra en el grupo con el nombre en chino, japonés, coreano o cirílico sale en el momento."""
@@ -157,7 +190,7 @@ class Antispam:
             self.cargar()
         if not self.autores.get(chat) or de["id"] in self.autores[chat]:
             return  # ya había escrito en el grupo (o no se sabe): es de la casa
-        self.expulsar(chat, de, "ha entrado con el nombre en chino, japonés, coreano o cirílico")
+        self.expulsar(chat, de, REGLAS["entrada"])
 
     def avisar(self, g, de: dict, msg: dict | None, porque: str, echado: bool) -> None:
         if not self.juanjo:

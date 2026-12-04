@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.38.0 — 2026-12-04
+
+- Revisión semanal del spam, que hace el Mochuelo cuando lo convoca el cartero de Vilamussol: mira lo que los administradores han quitado a mano y el antispam no, propone reglas nuevas probadas con la historia de los grupos y la retirada de las que llevan más de 90 días sin actuar; nada se aplica sin el sí de Juanjo. Nuevos: `nas/spam.py`, `nas/NORMAS-spam.md` y `docs/spam-aprendido.md`. El antispam apunta qué regla actúa en `datos/antispam-reglas.jsonl`, sin datos de la persona (ADR 0064).
+- En los textos de Karla, el botón «No me avises» tenía otra versión anterior («No hace falta») con el mismo nombre, que nunca se mostraba y dejaba en rojo la comprobación de GitHub desde la 1.34: se quita. Karla no cambia.
+
 ## 1.37.0 — 2026-12-04
 
 - El antispam quita también la reventa de créditos de API de IA en inglés: alguien que nunca había escrito en el grupo y pone dos precios o más en forma de multiplicador («GPT x0.03») o remite a su perfil («check my profile»). Se colaba porque las cuentas tienen nombre latino y no escriben en chino ni mencionan bots (ADR 0033).
