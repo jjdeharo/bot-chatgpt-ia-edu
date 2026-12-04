@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.36.0 — 2026-12-04
+
+- El Repositorio de recursos de Vibe Coding Educativo ya no es una hoja de cálculo de Google: está en `datos/recursos.json` de app_edu, en GitHub, y el bot y el semáforo de privacidad lo escriben allí con un commit por cambio (`scripts/catalogo_datos.py`). Los correos de quienes usaron el antiguo formulario pasan al bot (`datos/correos_formulario.json`, en la copia diaria) y el Apps Script solo los manda. `semaforo.py pasada --sin-hoja` pasa a ser `--sin-escribir` (ADR 0063).
+
 ## 1.35.0 — 2026-12-02
 
 - La revisión de las preguntas sin resolver la hace el Mochuelo, el agente del NAS, una vez por semana: investiga, prueba las recetas de eXeLearning en el NAS, las hace validar por otro agente y las publica para Karla; lo que cambia un bot o sale fuera se lo propone a Juanjo (ADR 0061). Nuevas: `nas/revision.py`, `nas/exe-exportar.py`, `nas/pruebas-exelearning.sh` y sus normas, `nas/NORMAS-revision.md`.
