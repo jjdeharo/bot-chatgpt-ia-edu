@@ -1,6 +1,6 @@
 # 33. Antispam de los grupos, sin IA
 
-Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga
+Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido
 
 ## Contexto
 
@@ -26,7 +26,7 @@ tenía), sin cambiar el resto de sus permisos.
   `datos/<grupo>/mensajes.jsonl`, y el bot le ha visto como mucho 3 mensajes) si el texto o su
   nombre van en chino, japonés, coreano o cirílico, si menciona dos bots o más, o si es solo la letra
   d («DD», «dd»), o si pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en
-  inglés a su perfil («check my profile», «see my bio»). Hasta el 04-12-2026, también una ráfaga de más de 5 mensajes en un minuto de
+  inglés a su perfil («check my profile», «see my bio»), o si manda tres veces el mismo texto. Hasta el 04-12-2026, también una ráfaga de más de 5 mensajes en un minuto de
   alguien que nunca había escrito (retirada: ver «Evidencia»).
 - **Entradas.** Quien entra con el nombre en esas escrituras sale en el momento, aunque no haya
   escrito, salvo que ya hubiera escrito antes en el grupo. Es lo que hacía Juanjo a mano: «los que
@@ -95,7 +95,11 @@ tenía), sin cambiar el resto de sus permisos.
   en 8 minutos, como mucho dos por minuto: no la habrían cumplido. Bajarla a 4 mensajes no sirve: en un minuto
   tampoco las habría pillado, y la historia de los grupos tiene 62 autores legítimos con 4 mensajes en un minuto al
   empezar (109 en tres minutos, 129 en cinco). Ninguna cuenta nueva ha repetido el mismo texto tres veces en sus
-  primeros 15 minutos: si vuelve un spam de mensajes repetidos, esa sería la regla.
+  primeros 15 minutos.
+- **El mismo texto tres veces** (04-12-2026, aprobado por Juanjo ese día): sustituye a la ráfaga. En los cuatro
+  primeros mensajes de cada autor de toda la historia de los grupos, nadie repite el mismo texto tres veces
+  (comparado sin mayúsculas ni espacios de más); las flechas de «J G» (02-11-2026) y el enlace de Facebook de «Mente
+  productiva» (11-11-2026), quitados a mano, sí. Los mensajes sin texto (fotos) no cuentan.
 - `pruebas/test_antispam.py`, con esos casos.
 
 ## Riesgos y limitaciones
@@ -105,7 +109,7 @@ tenía), sin cambiar el resto de sus permisos.
 - Si falta `mensajes.jsonl`, el bot no actúa: sin saber quién ha escrito, no puede saber quién es
   nuevo.
 - Lo que no sea chino, japonés, coreano, cirílico, varios bots, el tanteo «DD», la reventa de
-  créditos con multiplicadores o la remisión al perfil sigue llegando. Si la red cambia de tanteo, hará falta otra regla.
+  créditos con multiplicadores, la remisión al perfil o el mismo texto tres veces sigue llegando. Si la red cambia de tanteo, hará falta otra regla.
 
 ## Validación
 

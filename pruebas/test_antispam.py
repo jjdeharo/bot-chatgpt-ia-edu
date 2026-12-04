@@ -107,9 +107,29 @@ class Antispam(unittest.TestCase):
         borrados = {p["message_id"] for m, p in self.tg.llamadas if m == "deleteMessage"}
         self.assertEqual(borrados, {1, 2})
 
-    def test_sin_regla_de_rafaga(self):
-        """Retirada el 04-12-2026: siete mensajes seguidos de alguien nuevo ya no le echan."""
-        self.assertFalse(any(self.a.revisar(mensaje(333, "⬇️⬇️⬇️⬇️", "J G", n)) for n in range(1, 8)))
+    def test_mismo_texto_tres_veces(self):
+        """Las flechas de «J G» (ChatGPT-IA-edu, 02-11-2026), una cada dos minutos: a la tercera, fuera, y las tres borradas."""
+        echado = [self.a.revisar(mensaje(333, "⬇️⬇️⬇️⬇️", "J G", n)) for n in range(1, 4)]
+        self.assertEqual(echado, [False, False, True])
+        borrados = {p["message_id"] for m, p in self.tg.llamadas if m == "deleteMessage"}
+        self.assertEqual(borrados, {1, 2, 3})
+
+    def test_mismo_enlace_con_otras_mayusculas(self):
+        enlace = "https://www.facebook.com/share/r/1FRN8HySUR/"
+        self.assertFalse(self.a.revisar(mensaje(333, enlace, "Mente productiva", 1)))
+        self.assertFalse(self.a.revisar(mensaje(333, enlace + " ", "Mente productiva", 2)))
+        self.assertTrue(self.a.revisar(mensaje(333, enlace.upper(), "Mente productiva", 3)))
+
+    def test_mensajes_distintos_o_sin_texto(self):
+        """Quien se presenta en varios mensajes, o manda fotos sin texto, no cuenta como repetido."""
+        for n, t in enumerate(["Hola", "Soy profe de FP", "¿Alguien usa NotebookLM?", "Gracias"], 1):
+            self.assertFalse(self.a.revisar(mensaje(333, t, n=n)))
+        for n in range(5, 8):
+            self.assertFalse(self.a.revisar(mensaje(444, "", n=n)))
+        self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_veterano_que_repite(self):
+        self.assertFalse(any(self.a.revisar(mensaje(VETERANO, "ok", n=n)) for n in range(1, 4)))
 
     def test_entrada_con_nombre_cirilico(self):
         cambio = {"chat": {"id": GRUPO.id}, "old_chat_member": {"status": "left"},

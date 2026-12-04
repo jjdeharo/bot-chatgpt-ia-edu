@@ -13,8 +13,10 @@ EduMedia-IAG; Karla bot en eXeLearning) borra el mensaje y expulsa a quien lo es
   o pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en inglés a su perfil
   («check my profile»): la reventa de créditos de API de IA, en inglés y con nombres latinos (04-12-2026).
 
+- o manda tres veces el mismo texto (las flechas de «J G», el mismo enlace de «Mente productiva»).
+
 La regla de la ráfaga (más de 5 mensajes en un minuto) se retiró el 04-12-2026: no actuó nunca, y las flechas que la
-motivaron llegaban a dos por minuto (ADR 0033).
+motivaron llegaban a dos por minuto; la sustituye la del mismo texto repetido (ADR 0033).
 
 Además, quien entra en el grupo con el nombre en esas escrituras sale en el momento, aunque no haya
 escrito nada, salvo que ya hubiera escrito antes en el grupo (Juanjo, 07-11-2026: «los que tienen
@@ -36,6 +38,7 @@ import re
 import time
 from datetime import datetime
 
+REPETIDO = 3           # el mismo texto tantas veces, de alguien nuevo, es spam
 NUEVO_MAX = 3          # mensajes que el bot puede haberle visto antes y seguir contando como nuevo
 RECARGA_S = 3600       # cada cuánto se vuelve a leer quién ha escrito alguna vez en cada grupo
 # Chino, japonés y coreano (también los signos de puntuación de esas lenguas) y cirílico
@@ -54,6 +57,7 @@ REGLAS = {
     "nombre": "su nombre está en chino, japonés, coreano o cirílico",
     "credito": "vende créditos de API de IA o remite a su perfil",
     "bots": "menciona varios bots",
+    "repetido": "manda tres veces el mismo mensaje",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
 }
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
@@ -95,7 +99,8 @@ class Antispam:
         self.grupos = {g.id: g for g in lista}
         self.autores: dict[int, set[int]] = {}   # grupo -> quién ha escrito alguna vez (del índice)
         self.cargado = 0.0
-        self.vistos: dict[tuple[int, int], list[tuple[float, int]]] = {}  # (grupo, persona) -> (momento, mensaje)
+        # (grupo, persona) -> (momento, mensaje, texto normalizado) de lo que el bot le ha visto
+        self.vistos: dict[tuple[int, int], list[tuple[float, int, str]]] = {}
         self.expulsados: set[tuple[int, int]] = set()
 
     def cargar(self) -> None:
@@ -139,15 +144,23 @@ class Antispam:
             return True
         ahora = time.time()
         vistos = [v for v in self.vistos.get((chat, uid), []) if ahora - v[0] < 24 * 3600]
-        vistos.append((ahora, msg["message_id"]))
+        texto = " ".join((msg.get("text") or msg.get("caption") or "").lower().split())
+        vistos.append((ahora, msg["message_id"], texto))
         self.vistos[(chat, uid)] = vistos[-(NUEVO_MAX + 1):]
-        porque = motivo(msg) if self.nuevo(chat, uid) else None
+        nuevo = self.nuevo(chat, uid)
+        porque = motivo(msg) if nuevo else None
+        # El mismo texto tres veces (04-12-2026): en los cuatro primeros mensajes de cada autor de toda la historia de los
+        # grupos no lo ha hecho nadie; las flechas de «J G» y el enlace de «Mente productiva» sí (ADR 0033)
+        iguales = [m for _, m, x in vistos if texto and x == texto]
+        if not porque and nuevo and len(iguales) >= REPETIDO:
+            porque = REGLAS["repetido"]
         if not porque:
             return False
         estado = (self.tg("getChatMember", chat_id=chat, user_id=uid) or {}).get("status")
         if estado not in ("member", "restricted"):
             return False  # administradores, creador o quien ya no está: no se toca
-        self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
+        for m in set(iguales if porque == REGLAS["repetido"] else []) | {msg["message_id"]}:
+            self.tg("deleteMessage", chat_id=chat, message_id=m)
         self.expulsar(chat, de, porque, msg)
         return True
 

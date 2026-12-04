@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.40.0 — 2026-12-04
+
+- El antispam quita a quien, sin haber escrito nunca en el grupo, manda tres veces el mismo texto, y borra las tres: las flechas repetidas y el mismo enlace una y otra vez, que antes se quitaban a mano (ADR 0033).
+
 ## 1.39.0 — 2026-12-04
 
 - El antispam ya no tiene la regla de la ráfaga (más de 5 mensajes en un minuto de alguien nuevo): no actuó nunca, y las flechas que la motivaron llegaban a dos por minuto. Bajarla habría echado a gente legítima (ADR 0033).
