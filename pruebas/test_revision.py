@@ -662,10 +662,14 @@ class PreguntarEnElGrupo(unittest.TestCase):
         self.parche.start()
         self.reg = mock.patch.object(bot, "registrar")
         self.reg.start()
+        # «Avísame si lo aprendes» tiene sus pruebas (test_avisame); aquí, apagado, aunque el contenedor lo tenga encendido
+        self.avisame = mock.patch.object(bot, "AVISAME", False)
+        self.avisame.start()
 
     def tearDown(self):
         self.parche.stop()
         self.reg.stop()
+        self.avisame.stop()
         self.dir.cleanup()
 
     def bot(self, clase=bot.Bot, suyos=("chatgpt", "vce")):

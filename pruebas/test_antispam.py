@@ -363,14 +363,62 @@ class Verificacion(unittest.TestCase):
         self.assertNotIn("333", filas)
         self.assertNotIn("Ana", filas)
 
-    def test_borra_el_aviso_de_que_alguien_se_ha_unido(self):
-        """«Ashley se unió al grupo» (ChatGPT-IA-edu, 04-12-2026): AntiUserbotsBot lo borraba; quitado él, lo hace el bot."""
-        aviso = {"message_id": 90, "chat": {"id": GRUPO.id, "type": "supergroup"},
-                 "from": {"id": 333, "first_name": "Ashley", "is_bot": False},
-                 "new_chat_members": [{"id": 333, "first_name": "Ashley", "is_bot": False}]}
-        self.assertTrue(self.a.revisar(aviso))
-        self.assertIn(("deleteMessage", {"chat_id": GRUPO.id, "message_id": 90}), self.tg.llamadas)
+    def aviso(self, uid, mid=90):
+        """El aviso de Telegram «se unió al grupo»."""
+        return {"message_id": mid, "chat": {"id": GRUPO.id, "type": "supergroup"},
+                "from": {"id": uid, "first_name": "Ashley", "is_bot": False},
+                "new_chat_members": [{"id": uid, "first_name": "Ashley", "is_bot": False}]}
+
+    def borrado(self, mid=90):
+        return ("deleteMessage", {"chat_id": GRUPO.id, "message_id": mid}) in self.tg.llamadas
+
+    def test_el_aviso_de_entrada_se_queda_si_pasa_la_prueba(self):
+        """Juanjo, 04-12-2026: «no sale que la persona se ha apuntado». Se ve quién entra, si pasa la prueba."""
+        self.assertTrue(self.a.revisar(self.aviso(333)))
+        self.a.entrada(entra(333, "Ashley"))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.a.respuesta(pulsa(333, GRUPO.id, 333, bueno))
+        self.assertFalse(self.borrado())
         self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_el_aviso_que_llega_despues_de_la_pregunta_tambien_se_queda(self):
+        self.a.entrada(entra(333, "Ashley"))
+        self.a.revisar(self.aviso(333))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.a.respuesta(pulsa(333, GRUPO.id, 333, bueno))
+        self.assertFalse(self.borrado())
+
+    def test_el_aviso_de_entrada_se_borra_si_falla(self):
+        self.a.revisar(self.aviso(333))
+        self.a.entrada(entra(333, "Ashley"))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.a.respuesta(pulsa(333, GRUPO.id, 333, next(n for n in range(len(antispam.EMOJIS)) if n != bueno)))
+        self.assertTrue(self.borrado())
+
+    def test_el_aviso_de_entrada_se_borra_si_no_contesta_aunque_se_reinicie(self):
+        self.a.entrada(entra(333, "Ashley"))
+        self.a.revisar(self.aviso(333))
+        otro = antispam.Antispam(self.tg, "token", JUANJO, lambda t: None, [GRUPO, grupos.TODOS["edumedia"]])
+        otro.pendientes[(GRUPO.id, 333)]["hasta"] = 0
+        otro.vencidos()
+        self.assertTrue(self.borrado())
+
+    def test_el_aviso_que_llega_tarde_de_quien_no_paso_se_borra(self):
+        self.a.entrada(entra(333, "Ashley"))
+        self.a.pendientes[(GRUPO.id, 333)]["hasta"] = 0
+        self.a.vencidos()
+        self.a.revisar(self.aviso(333))
+        self.assertTrue(self.borrado())
+
+    def test_el_aviso_de_quien_sale_por_el_nombre_se_borra(self):
+        self.a.revisar(self.aviso(444))
+        self.a.entrada(entra(444, "Иван Петров"))
+        self.assertTrue(self.borrado())
+
+    def test_el_aviso_de_quien_ya_habia_escrito_se_queda(self):
+        self.a.revisar(self.aviso(VETERANO))
+        self.a.entrada(entra(VETERANO, "Rosa"))
+        self.assertFalse(self.borrado())
 
     def test_con_antiuserbotsbot_lo_borra_el(self):
         self.tg.antiuserbots = "administrator"

@@ -45,8 +45,12 @@ En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
    poder escribir: al volver, quien se pasó de plazo sale 35 segundos y puede volver a entrar. El resultado de cada
    prueba va a `datos/verificacion.jsonl` (fecha, grupo y resultado), sin nombre ni id.
 8. Las reglas de los mensajes siguen igual para quien pasa la prueba.
-9. El aviso de Telegram «se unió al grupo» se borra, como hacía AntiUserbotsBot (lo echó en falta Juanjo el mismo
-   día: «con antiuserbots no salía»). Donde sigue AntiUserbotsBot, lo borra él.
+9. El aviso de Telegram «se unió al grupo» se queda si la persona pasa la prueba o no la necesita (ya había escrito),
+   y se borra si falla, no contesta, se va a medias o sale por el antispam, también si el aviso llega después del
+   resultado o el bot se reinicia entre medias (se guarda con lo pendiente). Así el grupo ve quién entra, sin rastro
+   de las cuentas de spam. En la 1.41.2 se borraba siempre, como hacía AntiUserbotsBot; Juanjo lo echó en falta
+   («no sale que la persona se ha apuntado») y eligió que se quedara solo para quien pasa la prueba (1.41.3). Donde
+   sigue AntiUserbotsBot, el aviso lo gestiona él.
 
 Se aplica en cada grupo donde ya no está AntiUserbotsBot, para que nadie tenga que pasar dos pruebas: al entrar
 alguien, el bot mira si AntiUserbotsBot sigue en el grupo (una vez cada 10 minutos, y otra vez en cuanto ve que entra
@@ -70,6 +74,6 @@ verificar solo, sin tocar nada (Juanjo pidió que fuera así: «sin tener que de
 ## Validación
 
 `pruebas/test_antispam.py` (clase `Verificacion`): pregunta y permisos, acierto, fallo y duración de la expulsión,
-plazo vencido, otra persona que pulsa, quien se va a medias, el cambio que hace el propio bot, reinicio, quien ya
+plazo vencido, el aviso de entrada (se queda o se borra según el resultado), otra persona que pulsa, quien se va a medias, el cambio que hace el propio bot, reinicio, quien ya
 había escrito, quien entra limitado, EduMedia-IAG, nombre cirílico sin prueba y una sola expulsión, y el registro de
 resultados sin datos de la persona. Pendiente de comprobar con las primeras entradas reales tras el despliegue.
