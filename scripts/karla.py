@@ -717,6 +717,8 @@ class Karla(bot.Bot):
         self.enviar(bot.JUANJO, self.tx(bot.JUANJO, "equipo_si" if sino == "s" else "equipo_no", nombre=p["nombre"]))
 
     def boton_karla(self, cq: dict) -> None:
+        if self.antispam.respuesta(cq):  # la verificación de quien entra (ADR 0065)
+            return
         uid, accion, m = cq["from"]["id"], cq.get("data") or "", cq.get("message") or {}
         if accion.startswith("val:"):
             return self.valorar(cq)
@@ -1034,6 +1036,7 @@ class Karla(bot.Bot):
                 self.limpiar()
             self.resumen_si_toca("exelearning")
             self.seguimientos_si_toca()
+            self.antispam.vencidos()  # quien no ha pasado la verificación a tiempo (ADR 0065)
             try:
                 updates = self.tg("getUpdates", espera=50, timeout=50, offset=siguiente, **tipos)
                 updates = self.esperar_seguidos(updates, **tipos) if updates else updates
@@ -1051,7 +1054,7 @@ class Karla(bot.Bot):
                     elif "callback_query" in u:
                         self.boton_karla(u["callback_query"])
                     elif "chat_member" in u:
-                        self.antispam.entrada(u["chat_member"])  # quien entra con nombre de spam (ADR 0033)
+                        self.antispam.entrada(u["chat_member"])  # nombre de spam y verificación (ADR 0033 y 0065)
                         if self.cambia_cargo(u["chat_member"]):
                             self.actualizar_entorno()
                     elif (u.get("edited_message") or {}).get("message_id") == getattr(self, "fijado_id", None) \

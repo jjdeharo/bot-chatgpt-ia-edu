@@ -471,6 +471,7 @@ class DuplicadosBiblioteca(unittest.TestCase):
             b.grupos_de = lambda *a, **k: {bot.grupos.con_biblioteca().clave}
             b.antispam = mock.Mock()
             b.antispam.deshacer.return_value = False
+            b.antispam.respuesta.return_value = False
             b.avisar_juanjo = mock.Mock()
         self.grupo.clave = bot.grupos.con_biblioteca().clave
         cq = {"id": "boton", "from": DE, "data": "publicar:abc"}
@@ -573,6 +574,7 @@ class TrasBiblioteca(unittest.TestCase):
         b = self.nuevo()
         b.antispam = mock.Mock()
         b.antispam.deshacer.return_value = False
+        b.antispam.respuesta.return_value = False
         p = self.pendiente(b)
         with mock.patch.object(dw, "tipo_de_enlace", return_value=""):
             b.clasificar_enlace(AUTOR, AUTOR, p)

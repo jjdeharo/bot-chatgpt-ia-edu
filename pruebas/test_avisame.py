@@ -94,7 +94,7 @@ class Avisame(unittest.TestCase):
             self.assertIn('"av:", "avx:"', inspect.getsource(funcion), funcion.__qualname__)
         b = karla.Karla.__new__(karla.Karla)
         b.tg = lambda metodo, **k: {"message_id": 1}
-        b.antispam = type("A", (), {"deshacer": staticmethod(lambda cq: False)})()
+        b.antispam = type("A", (), {"deshacer": staticmethod(lambda cq: False), "respuesta": staticmethod(lambda cq: False)})()
         llamadas = []
         b.avisame = llamadas.append
         b.boton_karla({"id": "x", "from": {"id": PERSONA}, "data": "av:abc", "message": {"chat": {"id": CHAT}, "message_id": 5}})

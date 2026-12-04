@@ -91,7 +91,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.40.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.41.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2269,6 +2269,8 @@ class Bot:
         return True
 
     def boton(self, cq: dict) -> None:
+        if self.antispam.respuesta(cq):  # la verificación de quien entra (ADR 0065)
+            return
         uid, accion = cq["from"]["id"], cq.get("data")
         self.fijar_lengua(uid, cq["from"])
         if accion.startswith("val:"):
@@ -3375,6 +3377,7 @@ class Bot:
             self.diario_personas_si_toca()
             self.informe_si_toca()
             self.plazo_si_toca()
+            self.antispam.vencidos()  # quien no ha pasado la verificación a tiempo (ADR 0065)
             try:
                 tipos = {"allowed_updates": ["message", "callback_query", "chat_member"]}
                 updates = self.tg("getUpdates", espera=50, timeout=50, offset=siguiente, **tipos)
@@ -3393,7 +3396,7 @@ class Bot:
                     elif "callback_query" in u:
                         self.boton(u["callback_query"])
                     elif "chat_member" in u:
-                        self.antispam.entrada(u["chat_member"])  # quien entra con nombre de spam (ADR 0033)
+                        self.antispam.entrada(u["chat_member"])  # nombre de spam y verificación (ADR 0033 y 0065)
                         if self.cambia_cargo(u["chat_member"]):
                             self.actualizar_administradores()
                 except Exception as error:  # noqa: BLE001 — un mensaje raro no tumba el bot (como en Karla)

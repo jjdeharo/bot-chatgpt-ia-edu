@@ -56,6 +56,8 @@ tenía), sin cambiar el resto de sus permisos.
   memoria. Desde el 04-12-2026 apunta en `datos/antispam-reglas.jsonl` qué regla actúa, cuándo y en qué grupo, sin
   nada de la persona, para la revisión semanal del spam que hace el Mochuelo (ADR 0064), que propone las reglas
   nuevas y la retirada de las que llevan más de 90 días sin actuar.
+- Desde el 04-12-2026, a quien entra por primera vez y no sale por su nombre lo verifica el propio bot, en lugar de
+  AntiUserbotsBot (ADR 0065).
 
 ## Evidencia
 

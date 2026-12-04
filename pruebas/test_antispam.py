@@ -29,6 +29,8 @@ class TelegramFalso:
         self.llamadas.append((metodo, params))
         if metodo == "getChatMember":
             return {"status": self.estado}
+        if metodo == "sendMessage" and getattr(self, "mensaje", None):
+            return self.mensaje
         return True
 
     def metodos(self):
@@ -38,6 +40,15 @@ class TelegramFalso:
 def mensaje(uid, texto, nombre="Persona", n=1):
     return {"message_id": n, "chat": {"id": GRUPO.id, "type": "supergroup"},
             "from": {"id": uid, "first_name": nombre, "is_bot": False}, "text": texto}
+
+
+def entra(uid, nombre, antes="left", ahora="member", chat=None):
+    return {"chat": {"id": chat or GRUPO.id}, "old_chat_member": {"status": antes},
+            "new_chat_member": {"status": ahora, "user": {"id": uid, "first_name": nombre, "is_bot": False}}}
+
+
+def pulsa(quien, chat, uid, n):
+    return {"id": "cq", "from": {"id": quien}, "data": f"vf:{chat}:{uid}:{n}", "message": {}}
 
 
 class Antispam(unittest.TestCase):
@@ -144,10 +155,10 @@ class Antispam(unittest.TestCase):
         self.assertNotIn("banChatMember", self.tg.metodos())
 
     def test_entrada_con_nombre_corriente(self):
-        cambio = {"chat": {"id": GRUPO.id}, "old_chat_member": {"status": "left"},
-                  "new_chat_member": {"status": "member", "user": {"id": 333, "first_name": "Ana", "is_bot": False}}}
-        self.a.entrada(cambio)
-        self.assertEqual(self.tg.llamadas, [])
+        """Quien entra por primera vez con un nombre corriente no sale: pasa la verificación (ADR 0065)."""
+        self.a.entrada(entra(333, "Ana"))
+        self.assertNotIn("banChatMember", self.tg.metodos())
+        self.assertEqual(self.tg.metodos(), ["restrictChatMember", "sendMessage"])
 
     def test_deshacer(self):
         self.a.revisar(mensaje(333, "大家好"))
@@ -203,3 +214,127 @@ class Antispam(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Verificacion(unittest.TestCase):
+    """Lo que hacía AntiUserbotsBot, medido en el registro de administradores el 04-12-2026 (ADR 0065)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        for clave in ("vce", "edumedia"):
+            (Path(self.dir.name) / clave).mkdir()
+        (Path(self.dir.name) / "vce" / "mensajes.jsonl").write_text(json.dumps({"id": 1, "autor_id": VETERANO}) + "\n")
+        self.antes = grupos.DATOS
+        grupos.DATOS = Path(self.dir.name)
+        self.tg = TelegramFalso()
+        self.tg.mensaje = {"message_id": 77}
+        self.a = antispam.Antispam(self.tg, "token", JUANJO, lambda t: None, [GRUPO, grupos.TODOS["edumedia"]])
+
+    def tearDown(self):
+        grupos.DATOS = self.antes
+        self.dir.cleanup()
+
+    def llamadas(self, metodo):
+        return [p for m, p in self.tg.llamadas if m == metodo]
+
+    def test_quita_el_permiso_y_pregunta(self):
+        self.a.entrada(entra(333, "Ana <b>"))
+        limita = self.llamadas("restrictChatMember")[0]
+        self.assertFalse(any(limita["permissions"].values()))
+        pregunta = self.llamadas("sendMessage")[0]
+        self.assertEqual(pregunta["chat_id"], GRUPO.id)
+        self.assertIn("Ana &lt;b&gt;", pregunta["text"])
+        botones = pregunta["reply_markup"]["inline_keyboard"][0]
+        self.assertEqual(len(botones), 4)
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.assertIn(antispam.EMOJIS[bueno][1], pregunta["text"])
+        self.assertIn(f"vf:{GRUPO.id}:333:{bueno}", [b["callback_data"] for b in botones])
+
+    def test_acierta(self):
+        self.a.entrada(entra(333, "Ana"))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.tg.llamadas.clear()
+        self.assertTrue(self.a.respuesta(pulsa(333, GRUPO.id, 333, bueno)))
+        self.assertTrue(all(self.llamadas("restrictChatMember")[0]["permissions"].values()))
+        self.assertNotIn("banChatMember", self.tg.metodos())
+        self.assertIn("deleteMessage", self.tg.metodos())
+        self.assertNotIn((GRUPO.id, 333), self.a.pendientes)
+
+    def test_falla(self):
+        self.a.entrada(entra(333, "Ana"))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        malo = next(n for n in range(len(antispam.EMOJIS)) if n != bueno)
+        self.a.respuesta(pulsa(333, GRUPO.id, 333, malo))
+        fuera = self.llamadas("banChatMember")[0]
+        self.assertGreaterEqual(fuera["until_date"] - antispam.time.time(), 30)  # menos de 30 s sería para siempre
+        self.assertLess(fuera["until_date"] - antispam.time.time(), 60)
+
+    def test_no_contesta(self):
+        self.a.entrada(entra(333, "Ana"))
+        self.a.vencidos()
+        self.assertNotIn("banChatMember", self.tg.metodos())
+        self.a.pendientes[(GRUPO.id, 333)]["hasta"] = 0
+        self.a.vencidos()
+        self.assertIn("banChatMember", self.tg.metodos())
+        self.assertIn("deleteMessage", self.tg.metodos())
+        self.assertEqual(self.a.pendientes, {})
+
+    def test_pulsa_otra_persona(self):
+        self.a.entrada(entra(333, "Ana"))
+        bueno = self.a.pendientes[(GRUPO.id, 333)]["bueno"]
+        self.a.respuesta(pulsa(444, GRUPO.id, 333, bueno))
+        self.assertIn((GRUPO.id, 333), self.a.pendientes)
+        self.assertEqual(len(self.llamadas("restrictChatMember")), 1)  # solo la de quitarle el permiso
+        self.assertIn("text", self.llamadas("answerCallbackQuery")[0])
+
+    def test_se_va_a_medias(self):
+        self.a.entrada(entra(333, "Ana"))
+        cambio = entra(333, "Ana", antes="restricted", ahora="restricted")
+        cambio["new_chat_member"]["is_member"] = False
+        self.a.entrada(cambio)
+        self.assertEqual(self.a.pendientes, {})
+        self.assertIn("deleteMessage", self.tg.metodos())
+        self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_el_cambio_que_hace_el_propio_bot_no_cuenta(self):
+        self.a.entrada(entra(333, "Ana"))
+        self.a.entrada(entra(333, "Ana", antes="member", ahora="restricted"))
+        self.assertEqual(len(self.llamadas("sendMessage")), 1)
+
+    def test_sobrevive_a_un_reinicio(self):
+        self.a.entrada(entra(333, "Ana"))
+        otro = antispam.Antispam(TelegramFalso(), "token", JUANJO, lambda t: None, [GRUPO])
+        self.assertIn((GRUPO.id, 333), otro.pendientes)
+        otro.pendientes[(GRUPO.id, 333)]["hasta"] = 0
+        otro.vencidos()
+        self.assertIn("banChatMember", otro.tg.metodos())
+
+    def test_quien_ya_habia_escrito_no_pasa_la_prueba(self):
+        self.a.entrada(entra(VETERANO, "Rosa"))
+        self.assertEqual(self.tg.llamadas, [])
+
+    def test_quien_entra_ya_limitado_no_se_toca(self):
+        """Un administrador le había limitado: devolverle los permisos al acertar se los quitaría."""
+        self.a.entrada(entra(333, "Ana", ahora="restricted"))
+        self.assertEqual(self.tg.llamadas, [])
+
+    def test_en_edumedia_sigue_antiuserbotsbot(self):
+        self.a.entrada(entra(333, "Ana", chat=grupos.TODOS["edumedia"].id))
+        self.assertEqual(self.tg.llamadas, [])
+
+    def test_nombre_cirilico_sale_sin_prueba_y_una_sola_vez(self):
+        self.a.entrada(entra(333, "Антон"))
+        self.a.entrada(entra(333, "Антон", antes="kicked", ahora="restricted"))
+        self.assertEqual(self.tg.metodos().count("banChatMember"), 1)
+        self.assertNotIn("sendMessage", [m for m, p in self.tg.llamadas if p.get("chat_id") == GRUPO.id])
+
+    def test_resultado_sin_datos_de_la_persona(self):
+        self.a.entrada(entra(333, "Ana"))
+        self.a.respuesta(pulsa(333, GRUPO.id, 333, self.a.pendientes[(GRUPO.id, 333)]["bueno"]))
+        filas = (Path(self.dir.name) / antispam.RESULTADOS).read_text()
+        self.assertIn("superada", filas)
+        self.assertNotIn("333", filas)
+        self.assertNotIn("Ana", filas)
+
+    def test_otros_botones_no_son_suyos(self):
+        self.assertFalse(self.a.respuesta({"id": "x", "from": {"id": 1}, "data": "as:1:2:3"}))

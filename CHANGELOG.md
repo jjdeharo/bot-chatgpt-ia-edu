@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.41.0 — 2026-12-04
+
+- Los bots verifican a quien entra por primera vez, en lugar de AntiUserbotsBot: le quitan el permiso de escribir y le piden que pulse, entre cuatro emoticonos, el que se le nombra. Si acierta puede escribir; si falla o no contesta en dos minutos, sale del grupo 35 segundos y puede volver a intentarlo. En ChatGPT-IA-edu, Vibe Coding Educativo y eXeLearning; en EduMedia-IAG sigue AntiUserbotsBot hasta que Raül lo quite (ADR 0065).
+- La regla del nombre ya no echa dos veces a la misma cuenta.
+
 ## 1.40.0 — 2026-12-04
 
 - El antispam quita a quien, sin haber escrito nunca en el grupo, manda tres veces el mismo texto, y borra las tres: las flechas repetidas y el mismo enlace una y otra vez, que antes se quitaban a mano (ADR 0033).

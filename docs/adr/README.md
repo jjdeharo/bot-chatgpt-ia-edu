@@ -66,5 +66,6 @@
 | [0062](0062-los-bots-saben-que-viven-en-vilamussol.md) | Los bots saben que viven en Vilamussol |
 | [0063](0063-el-repositorio-en-un-json-de-github.md) | El repositorio de recursos, en un JSON de GitHub |
 | [0064](0064-la-revision-semanal-del-spam-del-mochuelo.md) | La revisión semanal del spam, del Mochuelo |
+| [0065](0065-la-verificacion-de-quien-entra.md) | La verificación de quien entra, sin AntiUserbotsBot | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

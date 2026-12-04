@@ -27,6 +27,10 @@ Nunca a un administrador, a un bot ni a un mensaje enviado en nombre de un canal
 A Juanjo le llega cada expulsión por privado, con el mensaje y un botón «Deshacer» que vuelve a
 admitir a la persona (los mensajes borrados no vuelven). La expulsión borra también lo demás que
 hubiera escrito en el grupo, que en una cuenta nueva es lo del mismo envío.
+
+Desde el 04-12-2026, el bot hace también lo que hacía AntiUserbotsBot (ADR 0065): a quien entra por primera vez y no
+sale por su nombre le quita el permiso de escribir y le pide que pulse, entre cuatro emoticonos, el que se le nombra.
+Si acierta, puede escribir; si falla o no contesta en dos minutos, sale del grupo y puede volver a los 35 segundos.
 """
 from __future__ import annotations
 
@@ -34,6 +38,7 @@ import hashlib
 import hmac
 import html
 import json
+import random
 import re
 import time
 from datetime import datetime
@@ -60,6 +65,19 @@ REGLAS = {
     "repetido": "manda tres veces el mismo mensaje",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
 }
+# La verificación de quien entra (ADR 0065). En EduMedia-IAG sigue AntiUserbotsBot, que puso Raül y solo él puede
+# quitar: si actuasen los dos, a quien entra le pedirían dos pruebas.
+VERIFICAR = {"chatgpt", "vce", "exelearning"}
+PLAZO_S = 120          # para pulsar, como AntiUserbotsBot (entre 85 y 124 s, medido el 04-12-2026)
+FUERA_S = 35           # lo que dura la expulsión de quien no pasa; Telegram toma por definitiva la de menos de 30 s
+PENDIENTES = "verificacion-pendientes.json"   # en datos/<grupo>/: para no dejar a nadie sin escribir si el bot se reinicia
+RESULTADOS = "verificacion.jsonl"             # en datos/: fecha, grupo y resultado, sin nada de la persona
+EMOJIS = [("🍎", "la manzana"), ("🐱", "el gato"), ("🚗", "el coche"), ("🌙", "la luna"), ("⚽", "el balón"),
+          ("🎸", "la guitarra"), ("🌳", "el árbol"), ("📚", "los libros"), ("☂️", "el paraguas"), ("🐟", "el pez"),
+          ("🔑", "la llave"), ("🚲", "la bicicleta")]
+PERMISOS = ("can_send_messages", "can_send_audios", "can_send_documents", "can_send_photos", "can_send_videos",
+            "can_send_video_notes", "can_send_voice_notes", "can_send_polls", "can_send_other_messages",
+            "can_add_web_page_previews", "can_change_info", "can_invite_users", "can_pin_messages", "can_manage_topics")
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
 
 
@@ -102,6 +120,14 @@ class Antispam:
         # (grupo, persona) -> (momento, mensaje, texto normalizado) de lo que el bot le ha visto
         self.vistos: dict[tuple[int, int], list[tuple[float, int, str]]] = {}
         self.expulsados: set[tuple[int, int]] = set()
+        # (grupo, persona) -> {"mensaje", "hasta", "bueno"}: quien está pasando la verificación (ADR 0065)
+        self.pendientes: dict[tuple[int, int], dict] = {}
+        for g in self.grupos.values():
+            try:
+                for uid, p in json.loads((g.datos / PENDIENTES).read_text(encoding="utf-8")).items():
+                    self.pendientes[(g.id, int(uid))] = p
+            except (OSError, ValueError):
+                pass
 
     def cargar(self) -> None:
         """Quién ha escrito alguna vez en cada grupo, del índice que se pone al día cada 15 minutos."""
@@ -183,21 +209,110 @@ class Antispam:
             pass
 
     def entrada(self, cambio: dict) -> None:
-        """Quien entra en el grupo con el nombre en chino, japonés, coreano o cirílico sale en el momento."""
+        """Quien entra con el nombre en chino, japonés, coreano o cirílico sale en el momento; el resto de quien entra
+        por primera vez pasa la verificación (ADR 0065). Quien se va a medias deja de estar pendiente."""
         chat = cambio["chat"]["id"]
         de = cambio["new_chat_member"].get("user") or {}
         antes, ahora = cambio["old_chat_member"]["status"], cambio["new_chat_member"]["status"]
-        if (not self.grupos.get(chat) or de.get("is_bot") or antes not in ("left", "kicked")
-                or ahora not in ("member", "restricted")):
+        if not self.grupos.get(chat) or de.get("is_bot"):
             return
-        nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
-        if len(ESCRITURA.findall(nombre)) < 2:
+        if (chat, de.get("id")) in self.pendientes and (
+                ahora in ("left", "kicked") or (ahora == "restricted" and not cambio["new_chat_member"].get("is_member", True))):
+            self.cerrar(chat, de["id"], "se fue")
+            return
+        if antes not in ("left", "kicked") or ahora not in ("member", "restricted") or (chat, de["id"]) in self.expulsados:
             return
         if time.time() - self.cargado > RECARGA_S:
             self.cargar()
-        if not self.autores.get(chat) or de["id"] in self.autores[chat]:
-            return  # ya había escrito en el grupo (o no se sabe): es de la casa
-        self.expulsar(chat, de, REGLAS["entrada"])
+        if de["id"] in self.autores.get(chat, set()):
+            return  # ya había escrito en el grupo: es de la casa
+        nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
+        if len(ESCRITURA.findall(nombre)) >= 2 and self.autores.get(chat):
+            self.expulsar(chat, de, REGLAS["entrada"])
+        elif ahora == "member" and self.grupos[chat].clave in VERIFICAR:
+            self.verificar(chat, de)  # «restricted» al entrar es que un administrador ya le limitó: no se toca
+
+    def verificar(self, chat: int, de: dict) -> None:
+        """Sin permiso de escribir hasta que pulse el emoticono que se le pide."""
+        if not self.tg("restrictChatMember", chat_id=chat, user_id=de["id"], use_independent_chat_permissions="true",
+                       permissions={k: False for k in PERMISOS}):
+            return  # sin poder limitarle, la prueba no serviría de nada
+        opciones = random.sample(range(len(EMOJIS)), 4)
+        bueno = random.choice(opciones)
+        nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x) or "hola"
+        texto = (f'Hola, <a href="tg://user?id={de["id"]}">{html.escape(nombre)}</a>. Para poder escribir en el '
+                 f"grupo, pulsa {EMOJIS[bueno][1]} antes de dos minutos.")
+        botones = {"inline_keyboard": [[{"text": EMOJIS[n][0], "callback_data": f"vf:{chat}:{de['id']}:{n}"}
+                                        for n in opciones]]}
+        m = self.tg("sendMessage", chat_id=chat, text=texto, parse_mode="HTML", reply_markup=botones,
+                    link_preview_options={"is_disabled": True})
+        self.pendientes[(chat, de["id"])] = {"mensaje": m.get("message_id") if isinstance(m, dict) else None,
+                                             "hasta": time.time() + PLAZO_S, "bueno": bueno}
+        self.guardar(chat)
+
+    def respuesta(self, cq: dict) -> bool:
+        """Un botón de la verificación. True si era suyo (ya contestado a Telegram)."""
+        datos = cq.get("data") or ""
+        if not datos.startswith("vf:"):
+            return False
+        try:
+            _, chat, uid, n = datos.split(":")
+            chat, uid, n = int(chat), int(uid), int(n)
+        except ValueError:
+            self.tg("answerCallbackQuery", callback_query_id=cq["id"])
+            return True
+        p = self.pendientes.get((chat, uid))
+        if cq["from"]["id"] != uid:
+            self.tg("answerCallbackQuery", callback_query_id=cq["id"],
+                    text="Esta prueba es para la persona que acaba de entrar.")
+            return True
+        if not p:
+            self.tg("answerCallbackQuery", callback_query_id=cq["id"])
+            return True
+        if n == p["bueno"]:
+            self.tg("answerCallbackQuery", callback_query_id=cq["id"], text="Gracias, ya puedes escribir.")
+            self.tg("restrictChatMember", chat_id=chat, user_id=uid, use_independent_chat_permissions="true",
+                    permissions={k: True for k in PERMISOS})  # todo a True: Telegram le devuelve los del grupo
+            self.cerrar(chat, uid, "superada")
+        else:
+            self.tg("answerCallbackQuery", callback_query_id=cq["id"],
+                    text="No es ese. Podrás volver a entrar en unos segundos.")
+            self.fuera(chat, uid, "fallada")
+        return True
+
+    def vencidos(self) -> None:
+        """Quien no ha pulsado a tiempo sale del grupo y puede volver a entrar a los FUERA_S segundos."""
+        ahora = time.time()
+        for chat, uid in [k for k, p in self.pendientes.items() if p["hasta"] <= ahora]:
+            self.fuera(chat, uid, "sin respuesta")
+
+    def fuera(self, chat: int, uid: int, resultado: str) -> None:
+        self.tg("banChatMember", chat_id=chat, user_id=uid, until_date=int(time.time()) + FUERA_S)
+        self.cerrar(chat, uid, resultado)
+
+    def cerrar(self, chat: int, uid: int, resultado: str) -> None:
+        p = self.pendientes.pop((chat, uid), None)
+        if not p:
+            return
+        if p.get("mensaje"):
+            self.tg("deleteMessage", chat_id=chat, message_id=p["mensaje"])
+        self.guardar(chat)
+        g = self.grupos[chat]
+        self.registrar(f"verificación: {g.clave}, {uid} {resultado}")
+        try:
+            with open(g.datos.parent / RESULTADOS, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"fecha": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                    "grupo": g.clave, "resultado": resultado}) + "\n")
+        except OSError:
+            pass
+
+    def guardar(self, chat: int) -> None:
+        g = self.grupos[chat]
+        try:
+            (g.datos / PENDIENTES).write_text(json.dumps(
+                {str(u): p for (c, u), p in self.pendientes.items() if c == chat}), encoding="utf-8")
+        except OSError:
+            pass
 
     def avisar(self, g, de: dict, msg: dict | None, porque: str, echado: bool) -> None:
         if not self.juanjo:
