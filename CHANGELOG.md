@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.41.2 — 2026-12-04
+
+- Los bots borran el aviso de Telegram «se unió al grupo», como hacía AntiUserbotsBot (ADR 0065).
+
 ## 1.41.1 — 2026-12-04
 
 - La verificación de quien entra se pone en marcha sola en cada grupo donde ya no está AntiUserbotsBot: en EduMedia-IAG, en cuanto Raül lo quite, sin tocar nada (ADR 0065).

@@ -363,5 +363,22 @@ class Verificacion(unittest.TestCase):
         self.assertNotIn("333", filas)
         self.assertNotIn("Ana", filas)
 
+    def test_borra_el_aviso_de_que_alguien_se_ha_unido(self):
+        """«Ashley se unió al grupo» (ChatGPT-IA-edu, 04-12-2026): AntiUserbotsBot lo borraba; quitado él, lo hace el bot."""
+        aviso = {"message_id": 90, "chat": {"id": GRUPO.id, "type": "supergroup"},
+                 "from": {"id": 333, "first_name": "Ashley", "is_bot": False},
+                 "new_chat_members": [{"id": 333, "first_name": "Ashley", "is_bot": False}]}
+        self.assertTrue(self.a.revisar(aviso))
+        self.assertIn(("deleteMessage", {"chat_id": GRUPO.id, "message_id": 90}), self.tg.llamadas)
+        self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_con_antiuserbotsbot_lo_borra_el(self):
+        self.tg.antiuserbots = "administrator"
+        aviso = {"message_id": 91, "chat": {"id": GRUPO.id, "type": "supergroup"},
+                 "from": {"id": VETERANO, "first_name": "Rosa", "is_bot": False},
+                 "new_chat_members": [{"id": VETERANO, "first_name": "Rosa", "is_bot": False}]}
+        self.assertTrue(self.a.revisar(aviso))
+        self.assertNotIn("deleteMessage", self.tg.metodos())
+
     def test_otros_botones_no_son_suyos(self):
         self.assertFalse(self.a.respuesta({"id": "x", "from": {"id": 1}, "data": "as:1:2:3"}))

@@ -166,6 +166,11 @@ class Antispam:
         """True si el mensaje era spam y se ha quitado: quien llama no hace nada más con él."""
         chat, de = msg["chat"]["id"], msg.get("from") or {}
         uid = de.get("id")
+        if msg.get("new_chat_members") and self.grupos.get(chat):
+            # El aviso de Telegram «se unió al grupo»: lo borraba AntiUserbotsBot y se sigue borrando (ADR 0065)
+            if not self.con_antiuserbots(chat):
+                self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
+            return True
         if not uid or de.get("is_bot") or msg.get("sender_chat") or not self.grupos.get(chat):
             return False
         if (chat, uid) in self.expulsados:  # lo que llega después de expulsarle, en el mismo envío

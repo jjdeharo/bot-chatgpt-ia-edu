@@ -45,6 +45,8 @@ En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
    poder escribir: al volver, quien se pasó de plazo sale 35 segundos y puede volver a entrar. El resultado de cada
    prueba va a `datos/verificacion.jsonl` (fecha, grupo y resultado), sin nombre ni id.
 8. Las reglas de los mensajes siguen igual para quien pasa la prueba.
+9. El aviso de Telegram «se unió al grupo» se borra, como hacía AntiUserbotsBot (lo echó en falta Juanjo el mismo
+   día: «con antiuserbots no salía»). Donde sigue AntiUserbotsBot, lo borra él.
 
 Se aplica en cada grupo donde ya no está AntiUserbotsBot, para que nadie tenga que pasar dos pruebas: al entrar
 alguien, el bot mira si AntiUserbotsBot sigue en el grupo (una vez cada 10 minutos, y otra vez en cuanto ve que entra
