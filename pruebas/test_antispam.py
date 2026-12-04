@@ -28,6 +28,8 @@ class TelegramFalso:
     def __call__(self, metodo, **params):
         self.llamadas.append((metodo, params))
         if metodo == "getChatMember":
+            if params.get("user_id") == antispam.ANTIUSERBOTS:
+                return {"status": getattr(self, "antiuserbots", "left")}
             return {"status": self.estado}
         if metodo == "sendMessage" and getattr(self, "mensaje", None):
             return self.mensaje
@@ -158,7 +160,7 @@ class Antispam(unittest.TestCase):
         """Quien entra por primera vez con un nombre corriente no sale: pasa la verificación (ADR 0065)."""
         self.a.entrada(entra(333, "Ana"))
         self.assertNotIn("banChatMember", self.tg.metodos())
-        self.assertEqual(self.tg.metodos(), ["restrictChatMember", "sendMessage"])
+        self.assertEqual(self.tg.metodos(), ["getChatMember", "restrictChatMember", "sendMessage"])
 
     def test_deshacer(self):
         self.a.revisar(mensaje(333, "大家好"))
@@ -318,9 +320,34 @@ class Verificacion(unittest.TestCase):
         self.a.entrada(entra(333, "Ana", ahora="restricted"))
         self.assertEqual(self.tg.llamadas, [])
 
-    def test_en_edumedia_sigue_antiuserbotsbot(self):
+    def test_donde_sigue_antiuserbotsbot_no_hay_prueba(self):
+        """EduMedia-IAG, mientras Raül no lo quite: dos pruebas serían demasiado."""
+        self.tg.antiuserbots = "administrator"
         self.a.entrada(entra(333, "Ana", chat=grupos.TODOS["edumedia"].id))
-        self.assertEqual(self.tg.llamadas, [])
+        self.assertEqual(self.tg.metodos(), ["getChatMember"])
+
+    def test_cuando_lo_quitan_empieza_solo(self):
+        edumedia = grupos.TODOS["edumedia"].id
+        self.tg.antiuserbots = "administrator"
+        self.a.entrada(entra(333, "Ana", chat=edumedia))
+        self.a.entrada(entra(334, "Eva", chat=edumedia))
+        self.assertEqual(self.tg.metodos(), ["getChatMember"])  # se mira una vez cada AJENO_S
+        self.tg.antiuserbots = "left"
+        quitar = {"chat": {"id": edumedia}, "old_chat_member": {"status": "administrator"},
+                  "new_chat_member": {"status": "left", "user": {"id": antispam.ANTIUSERBOTS, "is_bot": True}}}
+        self.a.entrada(quitar)
+        self.a.entrada(entra(335, "Luz", chat=edumedia))
+        self.assertIn((edumedia, 335), self.a.pendientes)
+
+    def test_si_telegram_no_contesta_no_hay_prueba(self):
+        self.tg.antiuserbots = None
+        falso = self.tg
+
+        def sin_respuesta(metodo, **params):
+            return None if metodo == "getChatMember" else falso(metodo, **params)
+        self.a.tg = sin_respuesta
+        self.a.entrada(entra(333, "Ana"))
+        self.assertEqual(self.a.pendientes, {})
 
     def test_nombre_cirilico_sale_sin_prueba_y_una_sola_vez(self):
         self.a.entrada(entra(333, "Антон"))

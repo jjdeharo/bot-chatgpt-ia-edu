@@ -46,10 +46,12 @@ En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
    prueba va a `datos/verificacion.jsonl` (fecha, grupo y resultado), sin nombre ni id.
 8. Las reglas de los mensajes siguen igual para quien pasa la prueba.
 
-Se aplica en ChatGPT-IA-edu, Vibe Coding Educativo y eXeLearning (`VERIFICAR`), y AntiUserbotsBot sale de esos tres.
-En EduMedia-IAG lo hizo administrador Raül Torres y la cuenta de Juanjo no puede quitárselo: allí sigue
-AntiUserbotsBot y la verificación propia queda apagada hasta que Raül lo quite, para que nadie tenga que pasar dos
-pruebas. Entonces basta con añadir `edumedia` a `VERIFICAR`.
+Se aplica en cada grupo donde ya no está AntiUserbotsBot, para que nadie tenga que pasar dos pruebas: al entrar
+alguien, el bot mira si AntiUserbotsBot sigue en el grupo (una vez cada 10 minutos, y otra vez en cuanto ve que entra
+o sale). Si Telegram no contesta, da por que sigue: mejor una entrada sin prueba que dos pruebas. AntiUserbotsBot
+salió el 04-12-2026 de ChatGPT-IA-edu, Vibe Coding Educativo y eXeLearning. En EduMedia-IAG lo hizo administrador
+Raül Torres y la cuenta de Juanjo no puede quitárselo: allí sigue hasta que Raül lo quite, y entonces el bot empieza a
+verificar solo, sin tocar nada (Juanjo pidió que fuera así: «sin tener que decírtelo»; versión 1.41.1).
 
 ## Consecuencias
 

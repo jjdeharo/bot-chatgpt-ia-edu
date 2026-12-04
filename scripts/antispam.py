@@ -65,9 +65,11 @@ REGLAS = {
     "repetido": "manda tres veces el mismo mensaje",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
 }
-# La verificación de quien entra (ADR 0065). En EduMedia-IAG sigue AntiUserbotsBot, que puso Raül y solo él puede
-# quitar: si actuasen los dos, a quien entra le pedirían dos pruebas.
-VERIFICAR = {"chatgpt", "vce", "exelearning"}
+# La verificación de quien entra (ADR 0065), en cada grupo donde ya no está AntiUserbotsBot: si actuasen los dos, a quien
+# entra le pedirían dos pruebas. En EduMedia-IAG lo puso Raül y solo él puede quitarlo; cuando lo quite, el bot lo ve
+# solo y empieza a verificar allí, sin tocar nada.
+ANTIUSERBOTS = 599200774   # @AntiUserbotsBot
+AJENO_S = 600              # cada cuánto se vuelve a mirar si sigue en el grupo
 PLAZO_S = 120          # para pulsar, como AntiUserbotsBot (entre 85 y 124 s, medido el 04-12-2026)
 FUERA_S = 35           # lo que dura la expulsión de quien no pasa; Telegram toma por definitiva la de menos de 30 s
 PENDIENTES = "verificacion-pendientes.json"   # en datos/<grupo>/: para no dejar a nadie sin escribir si el bot se reinicia
@@ -120,6 +122,7 @@ class Antispam:
         # (grupo, persona) -> (momento, mensaje, texto normalizado) de lo que el bot le ha visto
         self.vistos: dict[tuple[int, int], list[tuple[float, int, str]]] = {}
         self.expulsados: set[tuple[int, int]] = set()
+        self.ajeno: dict[int, tuple[float, bool]] = {}   # grupo -> (cuándo se miró, si AntiUserbotsBot sigue en él)
         # (grupo, persona) -> {"mensaje", "hasta", "bueno"}: quien está pasando la verificación (ADR 0065)
         self.pendientes: dict[tuple[int, int], dict] = {}
         for g in self.grupos.values():
@@ -214,6 +217,8 @@ class Antispam:
         chat = cambio["chat"]["id"]
         de = cambio["new_chat_member"].get("user") or {}
         antes, ahora = cambio["old_chat_member"]["status"], cambio["new_chat_member"]["status"]
+        if de.get("id") == ANTIUSERBOTS:
+            self.ajeno.pop(chat, None)  # ha entrado o salido: se vuelve a mirar en la próxima entrada
         if not self.grupos.get(chat) or de.get("is_bot"):
             return
         if (chat, de.get("id")) in self.pendientes and (
@@ -229,8 +234,18 @@ class Antispam:
         nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
         if len(ESCRITURA.findall(nombre)) >= 2 and self.autores.get(chat):
             self.expulsar(chat, de, REGLAS["entrada"])
-        elif ahora == "member" and self.grupos[chat].clave in VERIFICAR:
+        elif ahora == "member" and not self.con_antiuserbots(chat):
             self.verificar(chat, de)  # «restricted» al entrar es que un administrador ya le limitó: no se toca
+
+    def con_antiuserbots(self, chat: int) -> bool:
+        """Si AntiUserbotsBot sigue en el grupo. Si Telegram no contesta, se da por que sigue: mejor una entrada sin
+        prueba que dos pruebas."""
+        cuando, sigue = self.ajeno.get(chat, (0.0, True))
+        if time.time() - cuando > AJENO_S:
+            r = self.tg("getChatMember", chat_id=chat, user_id=ANTIUSERBOTS)
+            sigue = not isinstance(r, dict) or r.get("status") not in ("left", "kicked")
+            self.ajeno[chat] = (time.time() if isinstance(r, dict) else time.time() - AJENO_S + 60, sigue)
+        return sigue
 
     def verificar(self, chat: int, de: dict) -> None:
         """Sin permiso de escribir hasta que pulse el emoticono que se le pide."""
