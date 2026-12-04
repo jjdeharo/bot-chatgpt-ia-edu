@@ -125,6 +125,10 @@ class Antispam:
         self.ajeno: dict[int, tuple[float, bool]] = {}   # grupo -> (cuándo se miró, si AntiUserbotsBot sigue en él)
         # (grupo, persona) -> {"mensaje", "hasta", "bueno"}: quien está pasando la verificación (ADR 0065)
         self.pendientes: dict[tuple[int, int], dict] = {}
+        # (grupo, persona) -> (momento, mensaje) del aviso de Telegram «se unió al grupo», hasta saber si pasa la
+        # prueba; y quien acaba de no pasarla, por si su aviso llega después (ADR 0065)
+        self.avisos: dict[tuple[int, int], tuple[float, int]] = {}
+        self.sin_aviso: dict[tuple[int, int], float] = {}
         for g in self.grupos.values():
             try:
                 for uid, p in json.loads((g.datos / PENDIENTES).read_text(encoding="utf-8")).items():
@@ -167,9 +171,8 @@ class Antispam:
         chat, de = msg["chat"]["id"], msg.get("from") or {}
         uid = de.get("id")
         if msg.get("new_chat_members") and self.grupos.get(chat):
-            # El aviso de Telegram «se unió al grupo»: lo borraba AntiUserbotsBot y se sigue borrando (ADR 0065)
-            if not self.con_antiuserbots(chat):
-                self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
+            if not self.con_antiuserbots(chat):  # donde sigue AntiUserbotsBot, el aviso lo borra él
+                self.aviso_entrada(chat, msg)
             return True
         if not uid or de.get("is_bot") or msg.get("sender_chat") or not self.grupos.get(chat):
             return False
@@ -198,9 +201,38 @@ class Antispam:
         self.expulsar(chat, de, porque, msg)
         return True
 
+    def aviso_entrada(self, chat: int, msg: dict) -> None:
+        """El aviso de Telegram «se unió al grupo» se queda si la persona pasa la prueba o no la necesita, y se borra
+        si no la pasa o el antispam la echa (ADR 0065): en el grupo se ve quién entra, sin rastro de las cuentas de
+        spam."""
+        ahora = time.time()
+        for k in [k for k, (t, _) in self.avisos.items() if ahora - t > 3600]:
+            del self.avisos[k]
+        for k in [k for k, t in self.sin_aviso.items() if ahora - t > 600]:
+            del self.sin_aviso[k]
+        for u in msg["new_chat_members"]:
+            clave = (chat, u.get("id"))
+            if clave in self.expulsados or clave in self.sin_aviso:
+                self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
+                return
+            self.avisos[clave] = (ahora, msg["message_id"])
+            if clave in self.pendientes:
+                self.pendientes[clave]["aviso"] = msg["message_id"]
+                self.guardar(chat)
+
+    def quitar_aviso(self, chat: int, uid: int, p: dict | None = None) -> None:
+        """Borra el aviso de entrada de quien no se queda; si aún no ha llegado, se borrará al llegar."""
+        guardado = self.avisos.pop((chat, uid), None)
+        m = (p or {}).get("aviso") or (guardado[1] if guardado else None)
+        if m:
+            self.tg("deleteMessage", chat_id=chat, message_id=m)
+        else:
+            self.sin_aviso[(chat, uid)] = time.time()
+
     def expulsar(self, chat: int, de: dict, porque: str, msg: dict | None = None) -> None:
         echado = self.tg("banChatMember", chat_id=chat, user_id=de["id"], revoke_messages="true")
         self.expulsados.add((chat, de["id"]))
+        self.quitar_aviso(chat, de["id"])
         g = self.grupos.get(chat)
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} ({porque})")
         self.apuntar(g, porque)
@@ -266,8 +298,10 @@ class Antispam:
                                         for n in opciones]]}
         m = self.tg("sendMessage", chat_id=chat, text=texto, parse_mode="HTML", reply_markup=botones,
                     link_preview_options={"is_disabled": True})
+        aviso = self.avisos.get((chat, de["id"]))
         self.pendientes[(chat, de["id"])] = {"mensaje": m.get("message_id") if isinstance(m, dict) else None,
-                                             "hasta": time.time() + PLAZO_S, "bueno": bueno}
+                                             "hasta": time.time() + PLAZO_S, "bueno": bueno,
+                                             "aviso": aviso[1] if aviso else None}
         self.guardar(chat)
 
     def respuesta(self, cq: dict) -> bool:
@@ -316,6 +350,10 @@ class Antispam:
             return
         if p.get("mensaje"):
             self.tg("deleteMessage", chat_id=chat, message_id=p["mensaje"])
+        if resultado == "superada":
+            self.avisos.pop((chat, uid), None)
+        else:
+            self.quitar_aviso(chat, uid, p)
         self.guardar(chat)
         g = self.grupos[chat]
         self.registrar(f"verificación: {g.clave}, {uid} {resultado}")
