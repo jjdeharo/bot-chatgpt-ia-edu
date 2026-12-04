@@ -64,5 +64,6 @@
 | [0060](0060-leer-un-mensaje-suelto-con-los-anteriores-del-tema.md) | Leer un mensaje suelto con los anteriores del tema |
 | [0061](0061-el-mochuelo-revisa-cada-semana-las-preguntas-sin-resolver.md) | El mochuelo revisa cada semana las preguntas sin resolver |
 | [0062](0062-los-bots-saben-que-viven-en-vilamussol.md) | Los bots saben que viven en Vilamussol |
+| [0063](0063-el-repositorio-en-un-json-de-github.md) | El repositorio de recursos, en un JSON de GitHub |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

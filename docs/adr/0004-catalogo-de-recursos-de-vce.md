@@ -2,6 +2,9 @@
 
 Fecha: 2026-10-27 · Estado: aceptado
 
+> Desde el 04-12-2026 el repositorio ya no es una hoja de cálculo: está en `datos/recursos.json` de app_edu y el
+> bot y el semáforo lo escriben en GitHub (ADR 0063). Donde aquí dice «la hoja», léase ese archivo.
+
 ## Contexto
 
 El catálogo de Vibe Coding Educativo (https://vibe-coding-educativo.github.io/app_edu/)

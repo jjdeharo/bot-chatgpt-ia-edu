@@ -59,7 +59,7 @@ services:
 
   # El semáforo de privacidad del repositorio (ADR 0053): con la imagen del boletín, que trae Chromium. Evalúa un
   # enlace cuando lo pide el bot (puerto 8002, solo en esta red) y cada noche, desde las 3:30, todo el repositorio:
-  # escribe el color en la hoja y avisa a los autores de lo que pasa a rojo. Si se para, el bot publica las fichas
+  # escribe el color en el catálogo (datos/recursos.json de app_edu, ADR 0063) y avisa a los autores de lo que pasa a rojo. Si se para, el bot publica las fichas
   # sin color y la pasada siguiente lo pone.
   semaforo:
     image: boletin-semanal:local

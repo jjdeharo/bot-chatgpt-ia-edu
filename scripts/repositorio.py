@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Búsqueda en el Repositorio de recursos educativos digitales de Vibe Coding Educativo (ADR 0016).
 
-Las fichas se leen de la hoja del repositorio con la misma API que usa el bot para darlas de alta
-(catalogo.Hoja) y se vuelven a leer cada 15 minutos. Se busca como en los grupos: por significado y
+Las fichas se leen del archivo del repositorio (datos/recursos.json de app_edu) igual que las lee el bot
+para darlas de alta (catalogo.Catalogo, ADR 0063) y se vuelven a leer cada 15 minutos. Se busca como en los grupos: por significado y
 por palabras, con la fusión por rangos recíprocos de buscador.py.
 
 El significado de cada ficha se calcula una sola vez y se guarda en datos/repositorio-vectores.npz:
@@ -45,7 +45,7 @@ class Repositorio:
     def __init__(self, hoja=None, modelo=None):
         import catalogo  # aquí y no arriba: catalogo importa consultar, que importa este módulo
         self.catalogo = catalogo
-        self.hoja = hoja if hoja is not None else (catalogo.Hoja() if catalogo.CRED.exists() else None)
+        self.hoja = hoja if hoja is not None else (catalogo.Catalogo() if catalogo.CRED.exists() else None)
         self.modelo = modelo or buscador.modelo_significado()
         self.fichas, self.claves, self.db, self.por_enlace = [], [], None, {}
         self.v = np.zeros((0, 0), dtype=np.float32)
@@ -56,7 +56,7 @@ class Repositorio:
 
     # --- puesta al día ----------------------------------------------------
     def al_dia(self, esperar: bool = True) -> None:
-        """Si toca, vuelve a leer la hoja en segundo plano. La primera búsqueda espera un poco a las fichas."""
+        """Si toca, vuelve a leer el catálogo en segundo plano. La primera búsqueda espera un poco a las fichas."""
         if self.hoja is not None and time.time() - self.momento >= REFRESCO and self.leyendo.acquire(blocking=False):
             self.momento = time.time()
             threading.Thread(target=self._refrescar, daemon=True).start()
@@ -68,7 +68,7 @@ class Repositorio:
             self._cargar(self.hoja.filas())
             self.hay_fichas.set()
             self._calcular()
-        except Exception as e:  # noqa: BLE001 — sin la hoja o sin el servicio, se busca con lo que haya
+        except Exception as e:  # noqa: BLE001 — sin el catálogo o sin el servicio, se busca con lo que haya
             print(f"repositorio: {type(e).__name__}: {e}; sigo con {len(self.fichas)} fichas", flush=True)
         finally:
             self.hay_fichas.set()

@@ -6,7 +6,7 @@ Para que el grupo recuerde que el bot existe con algo que le sirva, no con un an
   un manual) y las dudas resueltas más útiles, cada una con su enlace y con tope de palabras. Lo
   elige Claude leyendo los mensajes de la semana.
 - Vibe Coding Educativo (Bot de IA Educativa): las aplicaciones añadidas esa semana al
-  repositorio, por la «Marca temporal» de la hoja, que es la fecha de alta y no cambia al
+  repositorio, por la «Marca temporal» del catálogo (la «fecha» de datos/recursos.json), que es la fecha de alta y no cambia al
   modificar un recurso (api.gs).
 Si en la semana no hay nada, no se publica nada.
 
@@ -296,7 +296,7 @@ def generar(grupo: str, hasta: datetime, usuario: str, cliente=None, modelo: str
     desde = hasta - timedelta(days=7)
     if grupo == "vce":
         import catalogo
-        return texto_vce(apps_de_la_semana(catalogo.Hoja().filas(), desde, hasta), desde, hasta, usuario), None
+        return texto_vce(apps_de_la_semana(catalogo.Catalogo().filas(), desde, hasta), desde, hasta, usuario), None
     resumen, uso = resumen_de_la_semana(cliente, modelo, mensajes_de_la_semana(
         grupos.TODOS[grupo].datos / "mensajes.jsonl", desde, hasta))
     return texto_exelearning(resumen, desde, hasta, usuario), uso

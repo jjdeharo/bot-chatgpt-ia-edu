@@ -88,6 +88,6 @@ if __name__ == "__main__":
         catalogo.guardar_avisos(d)
         print("aviso de prueba puesto")
     elif args.orden == "restaurar":
-        print(plazos.restaurar(args.url, catalogo.Hoja()))
+        print(plazos.restaurar(args.url, catalogo.Catalogo()))
     else:
         ver()

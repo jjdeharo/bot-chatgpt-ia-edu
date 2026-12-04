@@ -11,15 +11,15 @@ trae Chromium. Hace tres cosas:
                 la ficha de un recurso, para enseñar el color y no admitir el rojo;
               GET /salud;
             y cada noche, desde las 3:30, hace la pasada.
-  pasada    abre todas las aplicaciones del repositorio, escribe en la hoja las que cambian de
-            color y avisa a sus autores de las que pasan a rojo o dejan de serlo.
+  pasada    abre todas las aplicaciones del repositorio, escribe en el catálogo (datos/recursos.json
+            de app_edu, ADR 0063) las que cambian de color y avisa a sus autores de las que pasan a rojo o dejan de serlo.
   probar    evalúa un enlace y lo enseña, sin escribir nada.
 
 Los avisos a los autores salen según AVISOS_SEMAFORO: «autores» los manda; «juanjo» se los
 manda solo a Juanjo, para verlos; vacío, solo los apunta en el registro.
 
     python3 scripts/semaforo.py servir
-    python3 scripts/semaforo.py pasada [--sin-hoja]
+    python3 scripts/semaforo.py pasada [--sin-escribir]
     python3 scripts/semaforo.py probar URL
 """
 
@@ -39,8 +39,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import catalogo_datos  # noqa: E402
 import textos  # noqa: E402
-from semaforo_auditar import auditar, cargar_csv, normalizar_url, url_publica  # noqa: E402
+from semaforo_auditar import auditar, cargar_catalogo, normalizar_url, url_publica  # noqa: E402
 from semaforo_reglas import resumen  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent
@@ -51,7 +52,6 @@ AVISADOS = SEM / "avisados.json"       # {enlace normalizado: "ROJO" | "BIEN"}: 
 PASADAS = SEM / "pasadas"              # AAAA-MM-DD.hecho / .intentos / .log
 DUENOS = DATOS / "catalogo.json"       # del bot: qué cuenta de Telegram dio de alta cada recurso (ADR 0004)
 REVISIONES = DATOS / "revisiones.json" # del bot: los rechazos revisados a mano (ADR 0004)
-CATALOGO_CRED = Path(os.environ.get("CATALOGO_CRED", Path.home() / ".config/credenciales/catalogo-vce.json"))
 BOT_CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-chatgpt-ia-edu.json"))
 JUANJO = int(os.environ.get("JUANJO", "0") or 0)
 AVISOS = os.environ.get("AVISOS_SEMAFORO", "").strip()
@@ -78,17 +78,6 @@ def escribir(ruta: Path, datos) -> None:
     tmp = ruta.with_suffix(".tmp")
     tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(ruta)
-
-
-def api(accion: str, **datos) -> dict:
-    c = json.loads(CATALOGO_CRED.read_text())
-    pet = urllib.request.Request(c["url"], json.dumps({"clave": c["clave"], "accion": accion, **datos}).encode(),
-                                 {"Content-Type": "application/json"})
-    with urllib.request.urlopen(pet, timeout=120) as r:
-        res = json.load(r)
-    if res.get("error"):
-        raise RuntimeError(f"API del repositorio: {res['error']}")
-    return res
 
 
 def telegram(chat: int, texto: str) -> bool:
@@ -208,7 +197,7 @@ def avisar(app: dict, x: dict, tipo: str, filas_api: list[dict] | None) -> bool:
     if uid:
         hecho = telegram(uid, texto)
     elif hay_correo:
-        hecho = api("avisar_correo", url=app["url"], asunto=asunto, texto=texto).get("enviados", 0) > 0
+        hecho = catalogo_datos.enviar_correo(catalogo_datos.correo_de(app["url"]), asunto, texto)
     else:
         hecho = False
     if JUANJO:
@@ -218,10 +207,10 @@ def avisar(app: dict, x: dict, tipo: str, filas_api: list[dict] | None) -> bool:
     return hecho
 
 
-def pasada(sin_hoja: bool = False) -> dict:
-    apps = cargar_csv()
-    if len(apps) < 100:  # una hoja vacía o a medias no puede borrar colores ni mandar avisos
-        raise RuntimeError(f"la hoja solo trae {len(apps)} aplicaciones")
+def pasada(sin_escribir: bool = False) -> dict:
+    apps = cargar_catalogo()
+    if len(apps) < 100:  # un catálogo vacío o a medias no puede borrar colores ni mandar avisos
+        raise RuntimeError(f"el catálogo solo trae {len(apps)} aplicaciones")
     registrar(f"pasada: {len(apps)} aplicaciones")
     # A trozos: entre uno y otro se suelta el navegador, y una evaluación que pide el bot no espera a la pasada entera.
     vistas = []
@@ -255,10 +244,10 @@ def pasada(sin_hoja: bool = False) -> dict:
         elif not es_roja(x) and avisados.get(n) == "ROJO" and x["semaforo"] != "SIN EVALUAR":
             avisos_bien.append((app, x))
 
-    if filas and not sin_hoja:
-        res = api("semaforos", filas=filas)
-        registrar(f"hoja: {res.get('cambiadas', 0)} filas cambiadas")
-    filas_api = api("listar")["filas"] if (avisos_rojo or avisos_bien) else None
+    if filas and not sin_escribir:
+        res = catalogo_datos.semaforos(filas)
+        registrar(f"catálogo: {res.get('cambiadas', 0)} recursos cambiados")
+    filas_api = catalogo_datos.filas() if (avisos_rojo or avisos_bien) else None
     for tipo, lista in (("rojo", avisos_rojo), ("bien", avisos_bien)):
         for app, x in lista:
             if avisar(app, x, tipo, filas_api):
@@ -298,14 +287,14 @@ def main() -> int:
     sub = ap.add_subparsers(dest="orden", required=True)
     sub.add_parser("servir")
     p = sub.add_parser("pasada")
-    p.add_argument("--sin-hoja", action="store_true")
+    p.add_argument("--sin-escribir", action="store_true", help="evalúa sin guardar los colores en el catálogo")
     p = sub.add_parser("probar")
     p.add_argument("url")
     args = ap.parse_args()
     if args.orden == "probar":
         print(json.dumps(evaluar_uno(args.url), ensure_ascii=False, indent=1))
     elif args.orden == "pasada":
-        print(json.dumps(pasada(args.sin_hoja), ensure_ascii=False, indent=1))
+        print(json.dumps(pasada(args.sin_escribir), ensure_ascii=False, indent=1))
     else:
         threading.Thread(target=reloj, daemon=True).start()
         registrar("semáforo de privacidad: escuchando en el puerto 8002")

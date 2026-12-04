@@ -18,7 +18,7 @@ persona (`scripts/documento_web.py`, ADR 0035). Si no lo acepta por un motivo en
 añade recursos educativos al [catálogo de Vibe Coding Educativo](https://vibe-coding-educativo.github.io/app_edu/):
 el miembro le manda el enlace, el bot lee el recurso, comprueba que sea
 educativo, que ya se pueda usar en clase, gratuito y con licencia abierta, hace
-su ficha y la escribe en la hoja del catálogo; con `/misrecursos` los cambia o
+su ficha y la guarda en el catálogo (`datos/recursos.json` de su repositorio, ADR 0063); con `/misrecursos` los cambia o
 los quita, y los cambios también se pueden pedir con sus palabras (`scripts/catalogo.py`). Si lo rechaza por su contenido, quien lo
 aporta puede pedir una revisión manual (ADR 0004). Cada aportación es solo para los miembros de su grupo.
 Si le piden ayuda para enseñar (ideas, consejo, una clase, una rúbrica), la
@@ -130,8 +130,8 @@ Educativa, desde la misma red de Docker, para comparar lo que publica.
 
 El bot se puede llevar a cualquier ordenador con Linux y Python 3.11, o con
 Docker, en menos de una hora. Lo que no depende del NAS sigue funcionando
-mientras tanto: la web del repositorio (GitHub Pages), la hoja de sus fichas
-(Google Drive) y la Biblioteca digital (Telegram). Lo que se para es el bot.
+mientras tanto: la web del repositorio y sus fichas (GitHub, `datos/recursos.json` de app_edu) y la
+Biblioteca digital (Telegram). Lo que se para es el bot.
 
 Qué hay que rehacer y de dónde sale:
 
@@ -142,13 +142,13 @@ Qué hay que rehacer y de dónde sale:
 | Modelo de significado | se descarga solo la primera vez (1,2 GB) |
 | Cifras de los grupos para el diario (`datos/comunidades/`) | Telegram: `comunidades.py --ya` (un minuto); las publicadas, también en el repositorio del diario |
 | El MIAE y la guía Vibe coding responsable (`datos/marcos/`) | sus repositorios de GitHub: `marcos.py actualizar --forzar` (en el portátil, unos 6 minutos) |
-| Dueños de los recursos, gasto de los dos bots y preguntas sin resolver (`catalogo.json`, `estado-bot.json`, `estado-karla.json`, `sin-resolver*.jsonl`, avisos, recursos retirados al acabar su plazo, equipo y revisiones) | la copia diaria en IONOS: `respaldo/recuperar.sh` |
+| Dueños de los recursos, gasto de los dos bots y preguntas sin resolver (`catalogo.json`, `estado-bot.json`, `estado-karla.json`, `sin-resolver*.jsonl`, avisos, recursos retirados al acabar su plazo, equipo, revisiones y correos del antiguo formulario del repositorio) | la copia diaria en IONOS: `respaldo/recuperar.sh` |
 | Credenciales | ver abajo |
 
 Credenciales, en `~/.config/credenciales/` del portátil, con los mismos nombres que en el NAS:
 `bot-chatgpt-ia-edu.json` (token del bot), `telegram-cuenta.json` y
 `telegram-cuenta.session` (cuenta de Juanjo, para descargar los mensajes),
-`catalogo-vce.json` (API de la hoja) y `anthropic-bot.txt` (clave de API de Claude).
+`catalogo-vce.json` (el token de GitHub que escribe el catálogo y la clave del Apps Script que manda los correos) y `anthropic-bot.txt` (clave de API de Claude).
 La cuenta de Telegram de Juanjo (avisos y `/estado`) va en la variable `JUANJO` del entorno, como en `nas/compose.yml`.
 La de la copia (`respaldo-ionos.json`) solo está en el NAS: en la máquina nueva
 se genera otra con `NAS_BOT=usuario@máquina respaldo/instalar.sh --testigo`

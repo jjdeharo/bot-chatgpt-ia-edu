@@ -113,7 +113,7 @@ def revisar(plazo: str, hoja, comprobar, abre, cerrojo, apuntar=lambda usd: None
             cambio = {"estado": "sin_ficha", "resuelto": momento}
             cuentas["sin_ficha"].append(a.get("titulo") or clave)
         else:
-            url = fila.get(catalogo.COLUMNAS["url"]) or clave   # el de la hoja: las mayúsculas cuentan en la ruta
+            url = fila.get(catalogo.COLUMNAS["url"]) or clave   # el del catálogo: las mayúsculas cuentan en la ruta
             item = {"clave": clave, "url": url, "titulo": fila.get(catalogo.COLUMNAS["titulo"]) or a.get("titulo", ""),
                     "autor": fila.get(catalogo.COLUMNAS["autor"], "").strip(), "tipo": a["tipo"], "marcado": True}
             if a["tipo"] == "C":
@@ -332,21 +332,19 @@ def restaurar(url: str, hoja) -> str:
         return "No está entre los retirados."
     if hoja.buscar(clave):
         return "Ya está en el repositorio."
-    # Sin la fecha (la pone la hoja) ni el correo: la hoja se publica, y los correos van en el almacén privado.
+    # Sin la fecha (la pone el alta) ni el correo, que no se publica: vuelve a su almacén privado.
     fila = {k: v for k, v in c["fila"].items() if k not in ("Marca temporal", catalogo.COL_CORREO)}
     hoja.alta_fila(fila)
-    extra = ""
+    if c["fila"].get(catalogo.COL_CORREO):
+        hoja.poner_correo(fila.get(catalogo.COLUMNAS["url"]) or url, c["fila"][catalogo.COL_CORREO])
     if c.get("dueno_uid"):
         d = catalogo.leer_duenos()
         d["recursos"][clave] = c["dueno_uid"]
         catalogo.guardar_duenos(d)
-    elif c["fila"].get(catalogo.COL_CORREO):
-        extra = (f" Su autor no tenía cuenta ligada: para que vuelva a verlo en /misrecursos, añade el enlace a su "
-                 f"correo ({c['fila'][catalogo.COL_CORREO]}) en las propiedades del Apps Script del catálogo.")
     a = catalogo.leer_avisos()
     if clave in a:
         a[clave].update(estado="restaurado", restaurado=datetime.now(timezone.utc).isoformat(timespec="seconds"))
         catalogo.guardar_avisos(a)
     c["restaurado"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     guardar_retirados(copia)
-    return "Restaurado." + extra
+    return "Restaurado."

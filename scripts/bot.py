@@ -710,7 +710,7 @@ class Bot:
         self.token = cred["token"]
         self.miembros = {}  # usuario -> (momento, sus grupos), para no preguntar a Telegram cada vez
         self.recursos = catalogo.Fichas(self.consultor.cliente)
-        self.hoja = catalogo.Hoja() if catalogo.CRED.exists() else None
+        self.hoja = catalogo.Catalogo() if catalogo.CRED.exists() else None
         self.espera = {}       # usuario -> lo que el bot le ha pedido que escriba (un enlace, un cambio, un código)
         self.fichas_rec = {}   # usuario -> ficha de recurso a la espera de su visto bueno
         self.listas = {}       # usuario -> sus recursos tal como se le enseñaron, para los botones
@@ -2855,7 +2855,7 @@ class Bot:
         if not licencia:
             registrar("cambio de ficha no guardado: sin licencia")
             return self.enviar(chat, self.tx(uid, "cambio_sin_licencia"))
-        # Lo que el cambio no toca se conserva. La hoja busca la fila por el enlace que tenía al empezar.
+        # Lo que el cambio no toca se conserva. El catálogo busca la ficha por el enlace que tenía al empezar.
         if p["modo"] == "modificar":
             p.setdefault("url_anterior", anterior["url"])
         p["ficha"] = {**anterior, **nueva, "licencia": licencia, "url": url}
@@ -3034,7 +3034,7 @@ class Bot:
 
     def comprobar_aviso(self, uid: int, f: dict) -> None:
         """«Ya lo he corregido» (ADR 0013): vuelve a abrir el recurso y mira si ya tiene una licencia abierta y es
-        gratuito. Si es así, el aviso queda resuelto y la licencia pasa a la hoja; si no, le dice qué falta."""
+        gratuito. Si es así, el aviso queda resuelto y la licencia pasa al catálogo; si no, le dice qué falta."""
         url, clave = f["url"], catalogo.normalizar(f["url"])
         aviso = catalogo.aviso_de(url)
         if not aviso:
@@ -3093,7 +3093,7 @@ class Bot:
         self.enviar(uid, self.tx(uid, clave_texto))
 
     def revisar_aviso(self, accion: str) -> None:
-        """Los botones del mensaje de pasar_a_juanjo. «Cumple» le pide la licencia para la hoja."""
+        """Los botones del mensaje de pasar_a_juanjo. «Cumple» le pide la licencia para el catálogo."""
         orden, _, ref = accion.partition(":")
         d = catalogo.leer_avisos()
         clave = next((k for k, a in d.items() if a.get("estado") == "por_revisar" and self.ref_aviso(k) == ref), None)
@@ -3124,8 +3124,8 @@ class Bot:
         if licencia and self.hoja:
             try:
                 self.hoja.poner_licencia(a.get("url", clave), licencia)
-            except Exception as error:  # noqa: BLE001 — el aviso ya está resuelto; la hoja se arregla a mano
-                registrar(f"error al poner la licencia en la hoja: {type(error).__name__}: {error}")
+            except Exception as error:  # noqa: BLE001 — el aviso ya está resuelto; el catálogo se arregla a mano
+                registrar(f"error al poner la licencia en el catálogo: {type(error).__name__}: {error}")
                 self.enviar(JUANJO, self.tx(JUANJO, "revision_sin_hoja"))
         if a.get("autor_uid"):
             self.enviar(a["autor_uid"], self.tx(a["autor_uid"], "aviso_revisado_si", titulo=a["titulo"]))

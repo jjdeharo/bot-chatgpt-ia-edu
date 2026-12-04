@@ -21,8 +21,6 @@ Se usa desde semaforo.py. Necesita Playwright con su Chromium.
 from __future__ import annotations
 
 import asyncio
-import csv
-import io
 import ipaddress
 import json
 import re
@@ -31,10 +29,6 @@ import urllib.request
 from datetime import date
 from urllib.parse import urlparse
 
-CSV_URL = (
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSj_hltRI4Q0QolINWJVcKxCMMjfpdiCkKzSdgp9d8RlGTdUU1UIKvaj"
-    "-TBSkq0JQGneDhfUkSQuFzy/pub?output=csv"
-)
 COL_URL = "Enlace (URL) a la aplicación"
 
 # Clasificación de dominios de terceros observados en el tráfico de red
@@ -136,28 +130,16 @@ def normalizar_url(u: str) -> str:
     return (u or "").strip().rstrip("/").lower()
 
 
-def cargar_csv(url: str = CSV_URL) -> list[dict]:
-    """Las aplicaciones activas de la hoja del repositorio, con sus columnas tal cual."""
-    raw = urllib.request.urlopen(url, timeout=60).read().decode("utf-8", errors="ignore")
-    rows = list(csv.DictReader(io.StringIO(raw)))
-    if not rows:
-        return []
-    cols = list(rows[0].keys())
-    # Restos del antiguo formulario (cerrado el 27-10-2026): filas que pedían borrar otra.
-    col_del_flag = next((c for c in cols if "QUIERES ELIMINAR" in c.upper()), None)
-    col_del_url = next((c for c in cols if "Marca la casilla" in c), None)
-    eliminadas = set()
-    for r in rows:
-        flag = (r.get(col_del_flag, "") if col_del_flag else "").strip().lower()
-        du = (r.get(col_del_url, "") if col_del_url else "").strip()
-        if flag in ("sí", "si", "yes") and du:
-            eliminadas.add(normalizar_url(du))
+def cargar_catalogo() -> list[dict]:
+    """Los recursos del repositorio (datos/recursos.json de app_edu, ADR 0063 del bot), del más nuevo al más
+    antiguo. En «hoja», el recurso con los nombres de columna de la antigua hoja de cálculo."""
+    import catalogo_datos  # aquí, para que la auditoría suelta de un enlace no lo necesite
 
     activas, vistas = [], set()
-    for r in reversed(rows):
+    for r in reversed(catalogo_datos.filas()):
         u = (r.get(COL_URL) or "").strip()
         n = normalizar_url(u)
-        if not u.startswith(("http://", "https://")) or n in eliminadas or n in vistas:
+        if not u.startswith(("http://", "https://")) or n in vistas:
             continue
         vistas.add(n)
         activas.append({

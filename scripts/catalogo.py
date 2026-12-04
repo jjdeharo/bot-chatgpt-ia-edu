@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Recursos educativos digitales para el catálogo de Vibe Coding Educativo.
 
-El catálogo (https://vibe-coding-educativo.github.io/app_edu/) lee una hoja
-de cálculo publicada en CSV. Antes se llenaba con un formulario de Google; el
-bot hace lo mismo sin formulario: lee el recurso (su página, su repositorio o
-el archivo que le mandan), Claude prepara la ficha con las listas del
-formulario y, con el visto bueno de quien lo aporta, el bot la escribe en la
-hoja a través de la API de Apps Script del propio catálogo (`gas/api.js` en
-Vibe-Coding-Educativo/app_edu).
+El catálogo (https://vibe-coding-educativo.github.io/app_edu/) lee el archivo
+datos/recursos.json de su repositorio (Vibe-Coding-Educativo/app_edu). Antes
+era una hoja de cálculo que se llenaba con un formulario de Google; el bot hace
+lo mismo sin formulario: lee el recurso (su página, su repositorio o el archivo
+que le mandan), Claude prepara la ficha con las listas del formulario y, con el
+visto bueno de quien lo aporta, el bot la guarda en ese archivo con
+catalogo_datos.py, que hace un commit en GitHub por cada cambio (ADR 0063).
 
 Quién es dueño de cada recurso lo guarda el bot en datos/catalogo.json, por su
 cuenta de Telegram. Los dados de alta con el formulario están ligados a un
@@ -19,7 +19,6 @@ import html
 import io
 import ipaddress
 import json
-import os
 import re
 import secrets
 import socket
@@ -29,14 +28,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from pathlib import Path
 
+import catalogo_datos
 import consultar
 import fichas
 import repositorio
 from grupos import DATOS
 
-CRED = Path(os.environ.get("CATALOGO_CRED", Path.home() / ".config/credenciales/catalogo-vce.json"))
+CRED = catalogo_datos.CRED
 DUENOS = DATOS / "catalogo.json"
 AVISOS = DATOS / "avisos.json"  # la revisión del repositorio: qué le falta a cada recurso y hasta cuándo (ADR 0013)
 REVISIONES = DATOS / "revisiones.json"  # los rechazos que su autor pide revisar a mano (ADR 0004)
@@ -46,7 +45,7 @@ MAX_CODIGO = 80_000      # caracteres del recurso que lee Claude
 MAX_DESCARGA = 3 * 1024 * 1024
 AGENTE = "Mozilla/5.0 (compatible; IAEducativaBot/1.0; +https://t.me/IAEducativa_bot)"
 
-# Las columnas de la hoja y las listas cerradas del formulario (27-10-2026).
+# Las columnas de la antigua hoja (los nombres con que el bot maneja cada ficha) y las listas cerradas del formulario (27-10-2026).
 COLUMNAS = {
     "autor": "Tu nombre (Autor/a de la aplicación)",
     "titulo": "Título de la aplicación",
@@ -59,7 +58,7 @@ COLUMNAS = {
     "idiomas": "Idiomas de la aplicación",
     "licencia": "Licencia de uso",
 }
-COL_CORREO = "Dirección de correo electrónico"
+COL_CORREO = catalogo_datos.COL_CORREO
 LISTAS = {
     "tipo": ["Juego / Gamificación", "Simulador / Laboratorio virtual", "Cuestionario / Test / Evaluación",
              "Tutorial / Guía paso a paso", "Herramienta de creación", "Presentación / Infografía interactiva",
@@ -76,7 +75,7 @@ LISTAS = {
 ROTULOS = {"titulo": "Título", "autor": "Autor/a", "url": "Enlace", "descripcion": "Descripción",
            "tipo": "Tipo de recurso", "niveles": "Niveles", "areas": "Áreas", "idiomas": "Idiomas",
            "palabras_clave": "Palabras clave", "licencia": "Licencia", "semaforo": "Privacidad"}
-# El semáforo de privacidad (ADR 0053): lo pone el servicio del NAS; solo va a la hoja si la ficha lo trae, así
+# El semáforo de privacidad (ADR 0053): lo pone el servicio del NAS; solo se guarda si la ficha lo trae, así
 # que un cambio que no lo toca conserva el que había.
 COLUMNAS_SEMAFORO = {"semaforo": "Semáforo de privacidad", "motivo_semaforo": "Motivo del semáforo",
                      "fecha_semaforo": "Fecha del semáforo"}
@@ -633,57 +632,65 @@ def de_fila(fila: dict) -> dict:
     return f
 
 
-# --- la hoja y los dueños -----------------------------------------------------
-class Hoja:
-    """La API de Apps Script del catálogo."""
+# --- el catálogo y los dueños -------------------------------------------------
+CODIGO_ASUNTO = "Código para gestionar tus recursos en Vibe Coding Educativo"
+CODIGO_TEXTO = ("Tu código es {codigo}.\n\nEscríbeselo al Bot de IA Educativa (https://t.me/IAEducativa_bot) en "
+                "Telegram para gestionar desde allí los recursos que diste de alta en el Repositorio de recursos "
+                "educativos digitales de Vibe Coding Educativo con este correo.\n\nSi no lo has pedido tú, no hagas nada.")
+
+
+class Catalogo:
+    """El repositorio de recursos, en datos/recursos.json de app_edu (catalogo_datos, ADR 0063). Da y recibe las
+    fichas como filas con los nombres de columna de la antigua hoja de cálculo, como la antigua API de Apps Script."""
 
     def __init__(self):
-        c = json.loads(CRED.read_text())
-        self.url, self.clave = c["url"], c["clave"]
         self._filas, self._momento = None, 0
 
-    def _llamar(self, accion: str, **datos) -> dict:
-        cuerpo = json.dumps({"clave": self.clave, "accion": accion, **datos}).encode()
-        pet = urllib.request.Request(self.url, cuerpo, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(pet, timeout=60) as r:
-            res = json.load(r)
-        if res.get("error"):
-            raise RuntimeError(f"catálogo: {res['error']}")
-        if accion != "listar" and accion != "codigo":
-            self._filas = None
+    def _hecho(self, res):
+        self._filas = None
         return res
 
     def filas(self) -> list[dict]:
         if self._filas is None or time.time() - self._momento > 60:
-            self._filas, self._momento = self._llamar("listar")["filas"], time.time()
+            self._filas, self._momento = catalogo_datos.filas(), time.time()
         return self._filas
 
     def buscar(self, url: str) -> dict | None:
         return next((f for f in self.filas() if normalizar(f.get(COLUMNAS["url"], "")) == normalizar(url)), None)
 
     def alta(self, f: dict) -> None:
-        self._llamar("alta", ficha=a_fila(f))
+        self._hecho(catalogo_datos.alta(a_fila(f)))
 
     def alta_fila(self, fila: dict) -> None:
         """Una fila tal cual, con los nombres de columna de la hoja: la de un recurso retirado que vuelve (ADR 0039)."""
-        self._llamar("alta", ficha=fila)
+        self._hecho(catalogo_datos.alta(fila))
 
     def modificar(self, url: str, f: dict) -> None:
-        self._llamar("modificar", url=url, ficha=a_fila(f))
+        self._hecho(catalogo_datos.modificar(url, a_fila(f)))
 
     def poner_licencia(self, url: str, licencia: str) -> None:
-        """Cambia solo la columna «Licencia de uso»: la API deja los demás campos como están."""
-        self._llamar("modificar", url=url, ficha={COLUMNAS["licencia"]: licencia})
+        """Cambia solo la licencia: los demás campos se quedan como están."""
+        self._hecho(catalogo_datos.modificar(url, {COLUMNAS["licencia"]: licencia}))
 
     def poner_autor(self, url: str, autor: str) -> None:
-        """Cambia solo la columna del autor, como poner_licencia."""
-        self._llamar("modificar", url=url, ficha={COLUMNAS["autor"]: autor})
+        """Cambia solo el autor, como poner_licencia."""
+        self._hecho(catalogo_datos.modificar(url, {COLUMNAS["autor"]: autor}))
 
     def borrar(self, url: str) -> None:
-        self._llamar("borrar", url=url)
+        self._hecho(catalogo_datos.borrar(url))
+
+    def poner_correo(self, url: str, correo: str) -> None:
+        """Vuelve a ligar un recurso con el correo del antiguo formulario (un retirado que vuelve, ADR 0039)."""
+        catalogo_datos.poner_correo(url, correo)
+        self._filas = None
 
     def enviar_codigo(self, correo: str, codigo: str) -> list[str]:
-        return self._llamar("codigo", correo=correo, codigo=codigo)["urls"]
+        """Manda el código al correo si tiene recursos del antiguo formulario; devuelve sus enlaces."""
+        buscado = correo.strip().lower()
+        urls = [f[COLUMNAS["url"]] for f in catalogo_datos.filas() if (f.get(COL_CORREO) or "").lower() == buscado]
+        if urls:
+            catalogo_datos.enviar_correo(buscado, CODIGO_ASUNTO, CODIGO_TEXTO.format(codigo=codigo))
+        return urls
 
 
 def leer_duenos() -> dict:
@@ -710,7 +717,7 @@ def es_dueno(uid: int, fila: dict, d: dict | None = None) -> bool:
     return (fila.get(COL_CORREO) or "").strip().lower() in d["correos"].get(str(uid), [])
 
 
-def de_la_persona(uid: int, hoja: Hoja) -> list[dict]:
+def de_la_persona(uid: int, hoja: Catalogo) -> list[dict]:
     d = leer_duenos()
     return [f for f in hoja.filas() if es_dueno(uid, f, d)]
 
@@ -739,7 +746,7 @@ def nombre_guardado(uid: int) -> str:
     return leer_duenos()["nombres"].get(str(uid), "")
 
 
-def otros_a_renombrar(uid: int, hoja: Hoja, url: str, autor: str) -> list[dict]:
+def otros_a_renombrar(uid: int, hoja: Catalogo, url: str, autor: str) -> list[dict]:
     """Sus otros recursos que no llevan ya ese nombre: los que cambian con él (ADR 0027)."""
     return [f for f in de_la_persona(uid, hoja)
             if normalizar(f.get(COLUMNAS["url"], "")) != normalizar(url) and not mismo_nombre(f.get(COLUMNAS["autor"], ""), autor)]
