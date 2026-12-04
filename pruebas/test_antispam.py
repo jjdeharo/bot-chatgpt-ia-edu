@@ -100,14 +100,16 @@ class Antispam(unittest.TestCase):
         self.assertFalse(self.a.revisar(mensaje(333, "大家好")))
         self.assertNotIn("banChatMember", self.tg.metodos())
 
-    def test_rafaga(self):
-        """Las flechas de «J G» (ChatGPT-IA-edu, 02-11-2026): más de 5 mensajes en un minuto."""
-        echado = [self.a.revisar(mensaje(333, "⬇️⬇️⬇️⬇️", "J G", n)) for n in range(1, 8)]
-        self.assertEqual(echado[:5], [False] * 5)
-        self.assertTrue(echado[5])
+    def test_lo_que_llega_despues_de_expulsarle(self):
+        """Lo que manda en el mismo envío, después de la expulsión, también se borra."""
+        self.assertTrue(self.a.revisar(mensaje(333, "大家好", "Tubai", 1)))
+        self.assertTrue(self.a.revisar(mensaje(333, "otro mensaje", "Tubai", 2)))
         borrados = {p["message_id"] for m, p in self.tg.llamadas if m == "deleteMessage"}
-        self.assertTrue({1, 2, 3, 4, 5, 6} <= borrados)
-        self.assertTrue(echado[6])  # lo que llega después, también fuera
+        self.assertEqual(borrados, {1, 2})
+
+    def test_sin_regla_de_rafaga(self):
+        """Retirada el 04-12-2026: siete mensajes seguidos de alguien nuevo ya no le echan."""
+        self.assertFalse(any(self.a.revisar(mensaje(333, "⬇️⬇️⬇️⬇️", "J G", n)) for n in range(1, 8)))
 
     def test_entrada_con_nombre_cirilico(self):
         cambio = {"chat": {"id": GRUPO.id}, "old_chat_member": {"status": "left"},
@@ -173,7 +175,7 @@ class Antispam(unittest.TestCase):
 
     def test_cada_motivo_tiene_su_regla(self):
         for clave, texto in antispam.REGLAS.items():
-            self.assertEqual(antispam.regla(f"7 {texto}" if clave == "rafaga" else texto), clave)
+            self.assertEqual(antispam.regla(texto), clave)
 
     def test_otros_botones_no_son_suyos(self):
         self.assertFalse(self.a.deshacer({"from": {"id": JUANJO}, "data": "val:+"}))

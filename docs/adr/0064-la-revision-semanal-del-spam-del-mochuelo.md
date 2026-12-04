@@ -55,7 +55,7 @@ al recrearlo, así que no se sabía cuándo había actuado cada regla.
   «DD», la reventa de créditos); los casos sueltos, en `docs/spam-aprendido.md`.
 - Uso de cada regla del 07-11 al 04-12-2026, reconstruido del registro de administradores: expulsión al entrar con el
   nombre en chino o cirílico, 47; «DD», 12; texto en esas escrituras, 7; varios bots, 3; nombre al escribir, 2;
-  ráfaga, 0.
+  ráfaga, 0 (retirada ese mismo día, ADR 0033).
 - `pruebas/test_spam.py` y las dos pruebas nuevas de `pruebas/test_antispam.py`.
 
 ## Riesgos y limitaciones

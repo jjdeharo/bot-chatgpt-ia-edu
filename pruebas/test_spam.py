@@ -93,10 +93,10 @@ class Spam(unittest.TestCase):
 
     def test_reglas_sin_actuar(self):
         """Con registro de más de 90 días, se propone retirar las que no han actuado en ese tiempo."""
-        self.apuntar("rafaga", 120)
+        self.apuntar("bots", 120)
         self.apuntar("tanteo", 10)
         retirar = self.s.retirables({})
-        self.assertIn("rafaga", retirar)
+        self.assertIn("bots", retirar)
         self.assertIn("credito", retirar)       # nunca ha actuado
         self.assertNotIn("tanteo", retirar)
 
@@ -106,8 +106,8 @@ class Spam(unittest.TestCase):
 
     def test_mantener(self):
         self.apuntar("tanteo", 120)
-        self.salida(self.s.mantener, "rafaga")
-        self.assertNotIn("rafaga", self.s.retirables(self.s.leer(self.s.ESTADO, {})))
+        self.salida(self.s.mantener, "bots")
+        self.assertNotIn("bots", self.s.retirables(self.s.leer(self.s.ESTADO, {})))
         self.assertIn("credito", self.s.retirables(self.s.leer(self.s.ESTADO, {})))
 
 

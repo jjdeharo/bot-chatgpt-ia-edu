@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.39.0 — 2026-12-04
+
+- El antispam ya no tiene la regla de la ráfaga (más de 5 mensajes en un minuto de alguien nuevo): no actuó nunca, y las flechas que la motivaron llegaban a dos por minuto. Bajarla habría echado a gente legítima (ADR 0033).
+
 ## 1.38.0 — 2026-12-04
 
 - Revisión semanal del spam, que hace el Mochuelo cuando lo convoca el cartero de Vilamussol: mira lo que los administradores han quitado a mano y el antispam no, propone reglas nuevas probadas con la historia de los grupos y la retirada de las que llevan más de 90 días sin actuar; nada se aplica sin el sí de Juanjo. Nuevos: `nas/spam.py`, `nas/NORMAS-spam.md` y `docs/spam-aprendido.md`. El antispam apunta qué regla actúa en `datos/antispam-reglas.jsonl`, sin datos de la persona (ADR 0064).

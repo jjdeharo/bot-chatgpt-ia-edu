@@ -11,8 +11,10 @@ EduMedia-IAG; Karla bot en eXeLearning) borra el mensaje y expulsa a quien lo es
 - el mensaje (o su nombre) va en chino, japonés, coreano o cirílico, o menciona varios bots,
   o es solo la letra d («DD», «dd»): el mensaje de tanteo de una red de cuentas de spam (ADR 0033),
   o pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en inglés a su perfil
-  («check my profile»): la reventa de créditos de API de IA, en inglés y con nombres latinos (04-12-2026);
-  o manda más de RAFAGA_N mensajes en RAFAGA_S segundos.
+  («check my profile»): la reventa de créditos de API de IA, en inglés y con nombres latinos (04-12-2026).
+
+La regla de la ráfaga (más de 5 mensajes en un minuto) se retiró el 04-12-2026: no actuó nunca, y las flechas que la
+motivaron llegaban a dos por minuto (ADR 0033).
 
 Además, quien entra en el grupo con el nombre en esas escrituras sale en el momento, aunque no haya
 escrito nada, salvo que ya hubiera escrito antes en el grupo (Juanjo, 07-11-2026: «los que tienen
@@ -35,7 +37,6 @@ import time
 from datetime import datetime
 
 NUEVO_MAX = 3          # mensajes que el bot puede haberle visto antes y seguir contando como nuevo
-RAFAGA_N, RAFAGA_S = 5, 60
 RECARGA_S = 3600       # cada cuánto se vuelve a leer quién ha escrito alguna vez en cada grupo
 # Chino, japonés y coreano (también los signos de puntuación de esas lenguas) y cirílico
 ESCRITURA = re.compile(r"[Ѐ-ӿ　-ヿ㐀-䶿一-鿿가-힯＀-￯]")
@@ -53,7 +54,6 @@ REGLAS = {
     "nombre": "su nombre está en chino, japonés, coreano o cirílico",
     "credito": "vende créditos de API de IA o remite a su perfil",
     "bots": "menciona varios bots",
-    "rafaga": "mensajes en menos de un minuto",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
 }
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
@@ -64,8 +64,6 @@ USO = "antispam-reglas.jsonl"   # en datos/: cuándo ha actuado cada regla
 
 def regla(porque: str) -> str:
     """La clave de REGLAS que corresponde a un motivo."""
-    if porque.endswith(REGLAS["rafaga"]):
-        return "rafaga"
     return next((k for k, v in REGLAS.items() if v == porque), "otra")
 
 
@@ -142,18 +140,14 @@ class Antispam:
         ahora = time.time()
         vistos = [v for v in self.vistos.get((chat, uid), []) if ahora - v[0] < 24 * 3600]
         vistos.append((ahora, msg["message_id"]))
-        self.vistos[(chat, uid)] = vistos[-(RAFAGA_N + NUEVO_MAX + 1):]
-        rafaga = [m for t, m in vistos if ahora - t < RAFAGA_S]
+        self.vistos[(chat, uid)] = vistos[-(NUEVO_MAX + 1):]
         porque = motivo(msg) if self.nuevo(chat, uid) else None
-        if not porque and len(rafaga) > RAFAGA_N and self.nuevo(chat, uid, RAFAGA_N + NUEVO_MAX + 1):
-            porque = f"{len(rafaga)} {REGLAS['rafaga']}"
         if not porque:
             return False
         estado = (self.tg("getChatMember", chat_id=chat, user_id=uid) or {}).get("status")
         if estado not in ("member", "restricted"):
             return False  # administradores, creador o quien ya no está: no se toca
-        for m in set(rafaga) | {msg["message_id"]}:
-            self.tg("deleteMessage", chat_id=chat, message_id=m)
+        self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
         self.expulsar(chat, de, porque, msg)
         return True
 

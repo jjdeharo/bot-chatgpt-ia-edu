@@ -15,7 +15,9 @@ una regla.
   David y no a Zurdo, y a David ya no lo habría tomado por nuevo (había escrito antes). Si vuelve, mirar si el
   patrón común es la invitación a probar algo en el primer mensaje.
 - **El mismo enlace de Instagram o Facebook tres veces en un minuto** («Mente productiva», ChatGPT-IA-edu,
-  10 y 11-11-2026). La ráfaga pide más de 5 mensajes en un minuto.
+  10 y 11-11-2026), y las flechas repetidas de «J G» (02-11-2026). La regla de la ráfaga se retiró el 04-12-2026; si
+  vuelve spam así, la candidata es «el mismo texto tres veces en los primeros 15 minutos»: ninguna cuenta legítima lo
+  ha hecho en la historia de los grupos.
 - **Tres fotos a las 3:25 de alguien que no había escrito desde que entró en 2024** («José Manuel Robles»,
   ChatGPT-IA-edu, 26-11-2026): parece una cuenta robada; el registro no guarda las imágenes.
 
