@@ -96,6 +96,8 @@ FIRMAS_DATOS = {
     "Formulario de Google": re.compile(r"docs\.google\.com/forms/d/|forms\.gle/\w", re.I),
     "Apps Script de Google": re.compile(r"script\.google\.com/macros/s/[\w-]{20,}", re.I),
 }
+# El despliegue de cada Apps Script, para reconocer los revisados a mano (semaforo_reglas.GAS_REVISADOS)
+RE_GAS = re.compile(r"script\.google\.com/macros/s/([\w-]{20,})")
 MAX_ARCHIVOS = 25          # archivos de la propia web que se leen como mucho
 MAX_BYTES = 5_000_000      # de cada uno
 
@@ -264,6 +266,7 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
             "senales_codigo": [],
             "rastreo_en_codigo": [],
             "datos_en_codigo": [],
+            "apps_script": [],
             "fecha_auditoria": date.today().isoformat(),
         })
         context = None
@@ -345,12 +348,15 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
             res["inputs_personales"] = dom["inputsPers"]
             res["tiene_privacidad"] = bool(dom["tienePriv"])
             res["senales_codigo"] = dom["senales"]
+            gas = {m for u, _, _ in peticiones for m in RE_GAS.findall(u)}
             try:  # leer el código es un añadido: si se atasca, vale lo que se ha visto por la red
-                rastreo, datos = await asyncio.wait_for(leer_codigo(respuestas, host_final), 20)
+                rastreo, datos, gas_codigo = await asyncio.wait_for(leer_codigo(respuestas, host_final), 20)
                 res["rastreo_en_codigo"] = sorted(rastreo)
                 res["datos_en_codigo"] = sorted(datos)
+                gas |= gas_codigo
             except Exception:  # noqa: BLE001
                 res["codigo_sin_leer"] = True
+            res["apps_script"] = sorted(gas)
         except Exception as exc:  # una aplicación caída no para las demás
             if "Download is starting" in str(exc):  # el enlace descarga un archivo: no es una web
                 res["descarga"] = True
@@ -365,12 +371,13 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
         return res
 
 
-async def leer_codigo(respuestas: list, host_final: str) -> tuple[set[str], set[str]]:
+async def leer_codigo(respuestas: list, host_final: str) -> tuple[set[str], set[str], set[str]]:
     """Busca las firmas en el HTML tal como llega y en los archivos de JavaScript de la propia web. Los de otros
     sitios se quedan fuera: ya se ven por la red, y un vídeo incrustado de YouTube traería el código de Google.
     Lo que no se puede leer se salta."""
     rastreo: set[str] = set()
     datos: set[str] = set()
+    gas: set[str] = set()
     leidos = 0
     for r in respuestas:
         if leidos >= MAX_ARCHIVOS:
@@ -387,7 +394,8 @@ async def leer_codigo(respuestas: list, host_final: str) -> tuple[set[str], set[
         a, b = firmas_en(cuerpo)
         rastreo |= a
         datos |= b
-    return rastreo, datos
+        gas |= set(RE_GAS.findall(cuerpo))
+    return rastreo, datos, gas
 
 
 async def auditar(apps: list[dict], concurrencia: int = 3, avisar=print) -> list[dict]:

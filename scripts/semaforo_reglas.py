@@ -49,6 +49,17 @@ ANALITICA_COMERCIAL = {
     "sr-client-cfg.amplitude.com",
 }
 
+# Apps Script revisados a mano que no reciben datos personales. Lo que hace un Apps Script no se ve desde fuera (su
+# código está en el servidor de Google), así que por precaución da amarillo; aquí solo entran aquellos cuyo código se
+# ha podido leer entero, con el despliegue (la dirección /macros/s/…/exec) que lo ejecuta (ADR 0053).
+GAS_REVISADOS = {
+    # Visor Web-ZIP y OpenWorksheets (Juanjo de Haro): acceso anónimo; descarga ZIP públicos (Drive, Box…), los
+    # guarda en Drive para servirlos y guarda los enlaces cortos. Código: gas/ de los dos repositorios, leído el
+    # 06-12-2026. Las copias en otras webs no lo usan: piden desplegar uno propio.
+    "AKfycbxTxNMhU6DsxfnwbtqfLzafj9AvMDYMyDG0qd03vKW8M2grSpZtsjerwO5NtxeWCWbI":
+        "solo descarga archivos públicos y guarda enlaces cortos",
+}
+
 # Dominios de Canva Sites (el INTEF valora Canva como AMARILLO)
 DOMINIOS_CANVA = (".my.canva.site", "canvacode.com")
 
@@ -123,6 +134,12 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
     # acepten las cookies, el ranking o la partida en línea que solo conectan al usarlos (semaforo_auditar.py).
     rastreo_codigo = list(r.get("rastreo_en_codigo", []))
     datos_codigo = list(r.get("datos_en_codigo", []))
+    # Si todos los Apps Script que usa están revisados a mano, no cuentan como envío de datos
+    gas = list(r.get("apps_script", []))
+    gas_revisado = bool(gas) and all(g in GAS_REVISADOS for g in gas) and host != "script.google.com"
+    if gas_revisado:
+        backends = [b for b in backends if b != "script.google.com"]
+        datos_codigo = [d for d in datos_codigo if d != "Apps Script de Google"]
     # Contadores de visitas y analítica sin fines comerciales (Umami, Plausible, Matomo,
     # contadores gratuitos, telemetría de errores): tratan la IP y datos del dispositivo (AMARILLO).
     YA_TRATADOS = {"googleads.g.doubleclick.net", "static.doubleclick.net", "static.cloudflareinsights.com"}
@@ -313,8 +330,9 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
               "Supabase": "Supabase"}
         nuevos = [n for n in datos_codigo if ya.get(n, n).lower() not in dicho.lower()]
         if nuevos:
-            detalles.append("Al usar alguna de sus funciones, envía datos a " + ", ".join(nuevos)
-                            + " (lo lleva en su código, aunque no lo use al abrirla)")
+            detalles.append("Al usar alguna de sus funciones, conecta con " + ", ".join(nuevos)
+                            + " (lo lleva en su código). Desde fuera no se puede saber si le manda datos personales:"
+                            " amarillo por precaución")
 
         evidencia.extend(detalles)
         pide_reg = "SÍ" if host in ("pasos.edumind.es", "liga.edumind.es") else "NO (o según función)"
@@ -355,6 +373,9 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
         tiene_nombres_locales = any(
             re.search(r"(student|alumno|alumne|nombre)", inp, re.I) for inp in inputs
         )
+        if gas_revisado:  # delante: el motivo se corta a 300 caracteres
+            notas.insert(0, "Usa un Apps Script de Google revisado a mano que no recibe datos personales ("
+                         + GAS_REVISADOS[gas[0]] + ").")
         if tiene_nombres_locales:
             notas.append("Incluye campos locales para nombres en el navegador: los datos no salen del dispositivo, pero conviene evitar datos reales del alumnado fuera de dispositivos del centro o usar códigos.")
 

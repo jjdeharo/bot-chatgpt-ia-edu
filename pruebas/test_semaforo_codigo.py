@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from semaforo_auditar import firmas_en  # noqa: E402
-from semaforo_reglas import resumen  # noqa: E402
+from semaforo_reglas import GAS_REVISADOS, resumen  # noqa: E402
 
 GTAG = """<script async src="https://www.googletagmanager.com/gtag/js?id=G-AB12CD34EF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
@@ -73,7 +73,22 @@ class Color(unittest.TestCase):
     def test_servicio_de_datos_en_el_codigo_es_amarillo(self):
         x = resumen(vista(datos_en_codigo=["Apps Script de Google"]))
         self.assertEqual(x["semaforo"], "AMARILLO")
-        self.assertIn("Al usar alguna de sus funciones, envía datos a Apps Script de Google", x["motivo"])
+        self.assertIn("Al usar alguna de sus funciones, conecta con Apps Script de Google", x["motivo"])
+        self.assertIn("amarillo por precaución", x["motivo"])
+
+    def test_apps_script_revisado_a_mano_es_verde(self):
+        gas = next(iter(GAS_REVISADOS))
+        x = resumen(vista(datos_en_codigo=["Apps Script de Google"], apps_script=[gas]))
+        self.assertEqual(x["semaforo"], "VERDE")
+        self.assertIn("revisado a mano", x["motivo"])
+        # visto por la red, como el visor con un enlace de Drive
+        x = resumen(vista(terceros={"backend_api": ["script.google.com"]}, apps_script=[gas]))
+        self.assertEqual(x["semaforo"], "VERDE")
+
+    def test_apps_script_de_otro_sigue_en_amarillo(self):
+        gas = next(iter(GAS_REVISADOS))
+        x = resumen(vista(datos_en_codigo=["Apps Script de Google"], apps_script=[gas, "AKfycbOtroDespliegue1234567890"]))
+        self.assertEqual(x["semaforo"], "AMARILLO")
 
     def test_no_se_repite_lo_que_ya_se_vio_por_la_red(self):
         x = resumen(vista(terceros={"backend_api": ["firestore.googleapis.com"]}, datos_en_codigo=["Firebase"]))

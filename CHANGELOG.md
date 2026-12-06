@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.43.1 — 2026-12-06
+
+- El amarillo por un servicio que solo se ve en el código lo dice con su duda: «Desde fuera no se puede saber si le manda datos personales: amarillo por precaución».
+- Los Apps Script revisados a mano, cuyo código se ha leído y no recibe datos personales, no cuentan como envío de datos. El primero, el de Visor Web-ZIP y OpenWorksheets, que siguen en verde (ADR 0053).
+
 ## 1.43.0 — 2026-12-06
 
 - El semáforo de privacidad mira también el código de la propia web, no solo lo que se ve por la red al abrirla: un servicio de datos que solo conecta al usarse (un ranking, una partida en línea, una hoja de Google) da amarillo, y un rastreador comercial que espera al aviso de cookies, rojo. En la pasada de prueba, 11 aplicaciones pasaban de verde a amarillo y ninguna a rojo (ADR 0053).

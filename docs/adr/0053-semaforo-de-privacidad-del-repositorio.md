@@ -83,14 +83,27 @@ El 24-11-2026 Juanjo decidió, por pasos:
   dirección de un proyecto de Firebase o de Supabase, la de un Apps Script o un formulario de
   Google. Los archivos de otros sitios no se leen: ya se ven por la red, y un vídeo incrustado
   de YouTube traería el código de Google.
-  - un servicio de datos en el código da **amarillo**, con el motivo «Al usar alguna de sus
-    funciones, envía datos a … (lo lleva en su código, aunque no lo use al abrirla)»;
-  - un rastreador comercial en el código da **rojo**, como si se viera por la red.
+  - un servicio de datos en el código da **amarillo**, con un motivo que dice la duda: «Al
+    usar alguna de sus funciones, conecta con … (lo lleva en su código). Desde fuera no se
+    puede saber si le manda datos personales: amarillo por precaución» (Juanjo, 06-12-2026:
+    «explicar que no hay seguridad en que realmente sea amarillo»);
+  - un rastreador comercial en el código da **rojo**, como si se viera por la red;
+  - **Apps Script revisados a mano** (`GAS_REVISADOS` en `semaforo_reglas.py`, 1.43.1): lo
+    que hace un Apps Script no se ve desde fuera, porque su código está en el servidor de
+    Google. Si todos los que usa una aplicación están en la lista, no cuentan como envío de
+    datos, y el motivo lo dice. Se reconocen por su despliegue (`/macros/s/…/exec`), visto
+    por la red o en el código. Solo entran aquellos cuyo código se ha podido leer entero y
+    no recibe datos personales. El primero, el de Visor Web-ZIP y OpenWorksheets, de Juanjo
+    (acceso anónimo; descarga ZIP públicos y guarda enlaces cortos): al ver OpenWorksheets en
+    amarillo, Juanjo preguntó si la excepción valdría también para otros. Hoy ninguna otra
+    aplicación del repositorio usa ese despliegue, y las copias de esas dos en otras webs no
+    lo usan: piden desplegar uno propio, que tendría otra dirección.
 
   Lo aprobó Juanjo el 06-12-2026, después de ver la pasada sin escribir por las 383
   aplicaciones: 11 pasaban de verde a amarillo (rankings con el nombre de quien juega,
   partidas en línea, inicio de sesión, respuestas guardadas en una hoja de Google, descargas de
-  Drive a través de Apps Script), revisadas una a una sin ningún falso positivo; ninguna
+  Drive a través de Apps Script); en todas se comprobó que el servicio se usa de verdad, pero no
+  qué datos recibe, y dos (OpenWorksheets y Visor Web-ZIP) no reciben ninguno personal. Ninguna
   cambiaba a rojo. En webs ajenas sí aparece Analytics en el código (Wordwall, Xataka).
   **Límite:** si la web usa la herramienta de cookies de otra empresa (Genially), los
   rastreadores vienen del servidor de esa empresa y siguen sin verse.
