@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.42.1 — 2026-12-06
+
+- La verificación se pone en marcha en cada grupo donde AntiUserbotsBot ya no es administrador, aunque siga dentro: en EduMedia-IAG, Raül le quitó el cargo y lo dejó como miembro, y el bot seguía sin verificar (ADR 0065).
+
 ## 1.42.0 — 2026-12-04
 
 - Al entrar alguien que no había escrito nunca en el grupo, el bot lee la descripción de su perfil: si está en chino, japonés, coreano o cirílico, o vende créditos de API, sale sin prueba y sin haber escrito, y el aviso a Juanjo cita esa descripción (ADR 0065).

@@ -372,6 +372,13 @@ class Verificacion(unittest.TestCase):
         self.a.entrada(entra(335, "Luz", chat=edumedia))
         self.assertIn((edumedia, 335), self.a.pendientes)
 
+    def test_si_le_quitan_el_cargo_y_se_queda_de_miembro_empieza_solo(self):
+        """EduMedia-IAG, 06-12-2026: Raül le quitó el cargo, pero AntiUserbotsBot siguió dentro como miembro."""
+        edumedia = grupos.TODOS["edumedia"].id
+        self.tg.antiuserbots = "member"
+        self.a.entrada(entra(336, "Iu", chat=edumedia))
+        self.assertIn((edumedia, 336), self.a.pendientes)
+
     def test_si_telegram_no_contesta_no_hay_prueba(self):
         self.tg.antiuserbots = None
         falso = self.tg

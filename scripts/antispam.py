@@ -67,9 +67,9 @@ REGLAS = {
     "perfil-escritura": "ha entrado con la descripción del perfil en chino, japonés, coreano o cirílico",
     "perfil-credito": "ha entrado con la descripción del perfil vendiendo créditos de API de IA",
 }
-# La verificación de quien entra (ADR 0065), en cada grupo donde ya no está AntiUserbotsBot: si actuasen los dos, a quien
-# entra le pedirían dos pruebas. En EduMedia-IAG lo puso Raül y solo él puede quitarlo; cuando lo quite, el bot lo ve
-# solo y empieza a verificar allí, sin tocar nada.
+# La verificación de quien entra (ADR 0065), en cada grupo donde AntiUserbotsBot ya no es administrador: si actuasen los
+# dos, a quien entra le pedirían dos pruebas. En EduMedia-IAG lo puso Raül y solo él puede quitarlo; cuando le quite el
+# cargo (aunque lo deje dentro como miembro), el bot lo ve solo y empieza a verificar allí, sin tocar nada.
 ANTIUSERBOTS = 599200774   # @AntiUserbotsBot
 AJENO_S = 600              # cada cuánto se vuelve a mirar si sigue en el grupo
 PLAZO_S = 120          # para pulsar, como AntiUserbotsBot (entre 85 y 124 s, medido el 04-12-2026)
@@ -269,7 +269,7 @@ class Antispam:
         de = cambio["new_chat_member"].get("user") or {}
         antes, ahora = cambio["old_chat_member"]["status"], cambio["new_chat_member"]["status"]
         if de.get("id") == ANTIUSERBOTS:
-            self.ajeno.pop(chat, None)  # ha entrado o salido: se vuelve a mirar en la próxima entrada
+            self.ajeno.pop(chat, None)  # ha entrado, salido o cambiado de cargo: se vuelve a mirar en la próxima entrada
         if not self.grupos.get(chat) or de.get("is_bot"):
             return
         if (chat, de.get("id")) in self.pendientes and (
@@ -296,12 +296,13 @@ class Antispam:
         return (r.get("bio") or "") if isinstance(r, dict) else ""
 
     def con_antiuserbots(self, chat: int) -> bool:
-        """Si AntiUserbotsBot sigue en el grupo. Si Telegram no contesta, se da por que sigue: mejor una entrada sin
-        prueba que dos pruebas."""
+        """Si AntiUserbotsBot sigue actuando en el grupo: si es administrador. Sin ese cargo no puede limitar ni echar
+        a nadie, aunque siga dentro (en EduMedia-IAG, el 06-12-2026, Raül se lo quitó y se quedó como miembro). Si
+        Telegram no contesta, se da por que sigue: mejor una entrada sin prueba que dos pruebas."""
         cuando, sigue = self.ajeno.get(chat, (0.0, True))
         if time.time() - cuando > AJENO_S:
             r = self.tg("getChatMember", chat_id=chat, user_id=ANTIUSERBOTS)
-            sigue = not isinstance(r, dict) or r.get("status") not in ("left", "kicked")
+            sigue = not isinstance(r, dict) or r.get("status") in ("administrator", "creator")
             self.ajeno[chat] = (time.time() if isinstance(r, dict) else time.time() - AJENO_S + 60, sigue)
         return sigue
 
