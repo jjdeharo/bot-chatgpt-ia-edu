@@ -119,6 +119,10 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
     medios = list(terc.get("medios_mapas", []))
     otros_terc = list(terc.get("otros_terceros", []))
     senales = list(r.get("senales_codigo", []))
+    # Lo que lleva configurado en su propio código aunque no lo active al abrirla: la analítica que espera a que se
+    # acepten las cookies, el ranking o la partida en línea que solo conectan al usarlos (semaforo_auditar.py).
+    rastreo_codigo = list(r.get("rastreo_en_codigo", []))
+    datos_codigo = list(r.get("datos_en_codigo", []))
     # Contadores de visitas y analítica sin fines comerciales (Umami, Plausible, Matomo,
     # contadores gratuitos, telemetría de errores): tratan la IP y datos del dispositivo (AMARILLO).
     YA_TRATADOS = {"googleads.g.doubleclick.net", "static.doubleclick.net", "static.cloudflareinsights.com"}
@@ -247,9 +251,14 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
         }]
 
     # 2. Analítica comercial real (ROJO)
-    elif any(es_comercial(a) for a in analitica):
+    elif any(es_comercial(a) for a in analitica) or rastreo_codigo:
         encontrados = sorted({a for a in analitica if es_comercial(a)})
-        evidencia.append(f"Carga analítica comercial de seguimiento de terceros: {', '.join(encontrados)}.")
+        if encontrados:
+            evidencia.append(f"Carga analítica comercial de seguimiento de terceros: {', '.join(encontrados)}.")
+        else:
+            encontrados = rastreo_codigo
+            evidencia.append(f"Lleva en su código analítica comercial de seguimiento de terceros ({', '.join(encontrados)}), "
+                             "que se activa al usarla o al aceptar las cookies.")
         escenarios = [{
             "semaforo": "ROJO",
             "software_libre": es_libre,
@@ -276,6 +285,7 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
         or ("static.cloudflareinsights.com" in analitica)
         or contadores
         or envios
+        or datos_codigo
     ):
         detalles = []
         if host in ("pasos.edumind.es", "liga.edumind.es"):
@@ -297,6 +307,14 @@ def evaluar_app(r: dict, fecha_es: str) -> dict | None:
             detalles.append("Envía datos de cada visita (página, idioma, pantalla, IP) a un contador de visitas o servicio de analítica (" + ", ".join(contadores[:3]) + ")")
         if envios:
             detalles.append("Envía datos a un servidor externo (" + ", ".join(envios[:3]) + ")")
+        # Lo del código, solo si no lo ha dicho ya lo que se vio por la red
+        dicho = " ".join(detalles)
+        ya = {"Firebase": "Firebase", "Apps Script de Google": "Apps Script", "Formulario de Google": "Apps Script",
+              "Supabase": "Supabase"}
+        nuevos = [n for n in datos_codigo if ya.get(n, n).lower() not in dicho.lower()]
+        if nuevos:
+            detalles.append("Al usar alguna de sus funciones, envía datos a " + ", ".join(nuevos)
+                            + " (lo lleva en su código, aunque no lo use al abrirla)")
 
         evidencia.extend(detalles)
         pide_reg = "SÍ" if host in ("pasos.edumind.es", "liga.edumind.es") else "NO (o según función)"

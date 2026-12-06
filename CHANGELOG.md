@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.43.0 — 2026-12-06
+
+- El semáforo de privacidad mira también el código de la propia web, no solo lo que se ve por la red al abrirla: un servicio de datos que solo conecta al usarse (un ranking, una partida en línea, una hoja de Google) da amarillo, y un rastreador comercial que espera al aviso de cookies, rojo. En la pasada de prueba, 11 aplicaciones pasaban de verde a amarillo y ninguna a rojo (ADR 0053).
+
 ## 1.42.1 — 2026-12-06
 
 - La verificación se pone en marcha en cada grupo donde AntiUserbotsBot ya no es administrador, aunque siga dentro: en EduMedia-IAG, Raül le quitó el cargo y lo dejó como miembro, y el bot seguía sin verificar (ADR 0065).

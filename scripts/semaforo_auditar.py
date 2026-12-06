@@ -11,6 +11,9 @@ De cada aplicación anota, sin decidir el semáforo:
   - peticiones a terceros, clasificadas (analítica, servicios de datos, tipografías,
     bibliotecas, medios, otros) y, aparte, las que ENVÍAN algo (POST, balizas);
   - cookies, inicio de sesión, campos de datos personales y señales en el código;
+  - en el código de la propia web (el HTML tal como llega y sus archivos de JavaScript), los
+    rastreadores y servicios de datos que lleva configurados aunque no se activen al abrirla
+    (los que esperan a que se acepten las cookies o a que se inicie sesión);
   - cabeceras que impiden incrustarla.
 
 El navegador no entra en la red de casa: cualquier petición a una dirección privada se corta
@@ -67,6 +70,40 @@ PATRON_MEDIOS = re.compile(
     r"pollinations\.ai|cataas\.com|archive\.org)",
     re.I,
 )
+
+
+# Firmas en el código de la propia web. Cada una exige la configuración, no una simple mención: el identificador de
+# la cuenta, la llamada que lo pone en marcha o la dirección del programa que se carga. Una biblioteca que solo
+# nombra el servicio (una lista de categorías de un aviso de cookies) no cuenta.
+FIRMAS_RASTREO = {
+    "Google Analytics": re.compile(
+        r"googletagmanager\.com/gtag/js|google-analytics\.com/(?:analytics|ga|urchin)\.js|"
+        r"gtag\(\s*['\"]config['\"]\s*,\s*['\"](?:G|UA|AW)-[A-Z0-9-]{4,}|"
+        r"\bga\(\s*['\"]create['\"]\s*,\s*['\"]UA-\d", re.I),
+    "Google Tag Manager": re.compile(r"googletagmanager\.com/gtm\.js|['\"]GTM-[A-Z0-9]{5,}['\"]"),
+    "Píxel de Facebook": re.compile(r"connect\.facebook\.net/[^'\"]*fbevents\.js|fbq\(\s*['\"]init['\"]", re.I),
+    "Hotjar": re.compile(r"static\.hotjar\.com/c/hotjar|\bhjid\s*:\s*\d{4,}", re.I),
+    "Microsoft Clarity": re.compile(r"clarity\.ms/tag/|\(\s*window\s*,\s*document\s*,\s*['\"]clarity['\"]", re.I),
+    "Mixpanel": re.compile(r"cdn\.mxpnl\.com|mixpanel\.init\(\s*['\"][0-9a-f]{20,}", re.I),
+    "Amplitude": re.compile(r"cdn\.amplitude\.com/libs|amplitude\.(?:getInstance\(\)\.)?init\(\s*['\"][0-9a-f]{20,}", re.I),
+    "Segment": re.compile(r"cdn\.segment\.com/analytics\.js/v1/", re.I),
+    "Heap": re.compile(r"cdn\.heapanalytics\.com|heap\.load\(\s*['\"]\d{6,}", re.I),
+    "Yandex Metrica": re.compile(r"mc\.yandex\.ru/metrika/tag\.js|\bym\(\s*\d{6,}\s*,\s*['\"]init['\"]", re.I),
+}
+FIRMAS_DATOS = {
+    "Firebase": re.compile(r"['\"]?(?:databaseURL|authDomain|projectId)['\"]?\s*:\s*['\"][\w-]+\.(?:firebaseio\.com|firebaseapp\.com|firebasedatabase\.app)", re.I),
+    "Supabase": re.compile(r"https://[a-z0-9]{20}\.supabase\.co", re.I),
+    "Formulario de Google": re.compile(r"docs\.google\.com/forms/d/|forms\.gle/\w", re.I),
+    "Apps Script de Google": re.compile(r"script\.google\.com/macros/s/[\w-]{20,}", re.I),
+}
+MAX_ARCHIVOS = 25          # archivos de la propia web que se leen como mucho
+MAX_BYTES = 5_000_000      # de cada uno
+
+
+def firmas_en(texto: str) -> tuple[set[str], set[str]]:
+    """Los rastreadores y los servicios de datos configurados en un trozo de código."""
+    return ({n for n, r in FIRMAS_RASTREO.items() if r.search(texto)},
+            {n for n, r in FIRMAS_DATOS.items() if r.search(texto)})
 
 
 _PUBLICOS: dict[str, bool] = {}
@@ -225,6 +262,8 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
             "inputs_personales": [],
             "tiene_privacidad": False,
             "senales_codigo": [],
+            "rastreo_en_codigo": [],
+            "datos_en_codigo": [],
             "fecha_auditoria": date.today().isoformat(),
         })
         context = None
@@ -252,6 +291,8 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
             page = await context.new_page()
             peticiones: list[tuple[str, str, str]] = []
             page.on("request", lambda req: peticiones.append((req.url, req.method, req.resource_type)))
+            respuestas: list = []
+            page.on("response", lambda r: respuestas.append(r) if r.request.resource_type in ("document", "script") else None)
 
             destino = app["url"]
             web = await asyncio.to_thread(version_web, destino)
@@ -304,6 +345,12 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
             res["inputs_personales"] = dom["inputsPers"]
             res["tiene_privacidad"] = bool(dom["tienePriv"])
             res["senales_codigo"] = dom["senales"]
+            try:  # leer el código es un añadido: si se atasca, vale lo que se ha visto por la red
+                rastreo, datos = await asyncio.wait_for(leer_codigo(respuestas, host_final), 20)
+                res["rastreo_en_codigo"] = sorted(rastreo)
+                res["datos_en_codigo"] = sorted(datos)
+            except Exception:  # noqa: BLE001
+                res["codigo_sin_leer"] = True
         except Exception as exc:  # una aplicación caída no para las demás
             if "Download is starting" in str(exc):  # el enlace descarga un archivo: no es una web
                 res["descarga"] = True
@@ -316,6 +363,31 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
                 except Exception:
                     pass
         return res
+
+
+async def leer_codigo(respuestas: list, host_final: str) -> tuple[set[str], set[str]]:
+    """Busca las firmas en el HTML tal como llega y en los archivos de JavaScript de la propia web. Los de otros
+    sitios se quedan fuera: ya se ven por la red, y un vídeo incrustado de YouTube traería el código de Google.
+    Lo que no se puede leer se salta."""
+    rastreo: set[str] = set()
+    datos: set[str] = set()
+    leidos = 0
+    for r in respuestas:
+        if leidos >= MAX_ARCHIVOS:
+            break
+        if clasificar_recurso(r.url, host_final)[0] != "propio":  # también los marcos de otros sitios (un vídeo)
+            continue
+        try:
+            if int(r.headers.get("content-length") or 0) > MAX_BYTES:
+                continue
+            cuerpo = (await r.body())[:MAX_BYTES].decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001 — una redirección o un archivo ya liberado no tienen cuerpo
+            continue
+        leidos += 1
+        a, b = firmas_en(cuerpo)
+        rastreo |= a
+        datos |= b
+    return rastreo, datos
 
 
 async def auditar(apps: list[dict], concurrencia: int = 3, avisar=print) -> list[dict]:

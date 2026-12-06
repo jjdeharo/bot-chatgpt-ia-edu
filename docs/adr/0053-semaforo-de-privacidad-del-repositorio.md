@@ -74,6 +74,27 @@ El 24-11-2026 Juanjo decidió, por pasos:
 
   Empezó en `juanjo` y pasó a `autores` el 24-11-2026, cuando Juanjo aprobó los textos.
 
+- **También se mira el código de la propia web** (desde el 06-12-2026, versión 1.43.0). Lo
+  que se ve por la red al abrir una aplicación no basta: un ranking, una partida en línea o una
+  hoja de Google solo conectan al usarlos, y la analítica que espera al aviso de cookies no
+  carga hasta que se acepta. El examen lee el HTML tal como llega y los archivos de JavaScript
+  de la propia web (como mucho 25, de hasta 5 MB) y busca en ellos firmas que exigen la
+  configuración, no una simple mención: el identificador de Analytics, `fbq('init'`, la
+  dirección de un proyecto de Firebase o de Supabase, la de un Apps Script o un formulario de
+  Google. Los archivos de otros sitios no se leen: ya se ven por la red, y un vídeo incrustado
+  de YouTube traería el código de Google.
+  - un servicio de datos en el código da **amarillo**, con el motivo «Al usar alguna de sus
+    funciones, envía datos a … (lo lleva en su código, aunque no lo use al abrirla)»;
+  - un rastreador comercial en el código da **rojo**, como si se viera por la red.
+
+  Lo aprobó Juanjo el 06-12-2026, después de ver la pasada sin escribir por las 383
+  aplicaciones: 11 pasaban de verde a amarillo (rankings con el nombre de quien juega,
+  partidas en línea, inicio de sesión, respuestas guardadas en una hoja de Google, descargas de
+  Drive a través de Apps Script), revisadas una a una sin ningún falso positivo; ninguna
+  cambiaba a rojo. En webs ajenas sí aparece Analytics en el código (Wordwall, Xataka).
+  **Límite:** si la web usa la herramienta de cookies de otra empresa (Genially), los
+  rastreadores vienen del servidor de esa empresa y siguen sin verse.
+
 - **Lo que no es una aplicación web** sale «sin evaluar», con un motivo que dice lo que
   pasa (Juanjo, 24-11-2026, al ver que «no se puede abrir» confundía):
   - un repositorio de código: «Es el código en GitHub, no una aplicación web». Si publica
