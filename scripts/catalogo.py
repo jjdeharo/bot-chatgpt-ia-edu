@@ -129,11 +129,19 @@ SOLO_REPOSITORIO = {
                        "de la página. Falso si consta en la página o si no hay licencia"},
 }
 PAGINA_Y_REPO = "La página se publica desde "
+# Lo que el programa no ha podido leer: sin licencia a la vista, no se dice que no la tiene (Juanjo, 07-12-2026).
+LECTURA_INCOMPLETA = "Lectura incompleta: "
 
 
 def leyo_pagina_y_repositorio(contenido: str) -> bool:
     """Si lo leído trae la página y la licencia de su repositorio (leer_url con una página de github.io)."""
     return (contenido or "").startswith(PAGINA_Y_REPO)
+
+
+def lectura_incompleta(contenido: str) -> bool:
+    """Si leer_url no ha podido verlo todo: una página que dibuja un programa o un repositorio que no se abre. Se
+    mira solo en la cabecera que pone el programa: lo demás es contenido ajeno."""
+    return LECTURA_INCOMPLETA in (contenido or "").split("\n\n", 1)[0]
 
 
 def spdx(licencia: str) -> str:
@@ -385,7 +393,8 @@ def de_github(url: str) -> str | None:
     rutas = [x["path"] for x in json.loads(arbol or b"{}").get("tree", []) if x.get("type") == "blob"]
     partes = [f"Repositorio https://github.com/{dueno}/{repo}: {info.get('description') or ''}",
               f"Licencia del repositorio según GitHub: {licencia_github(info)}",
-              "Archivos: " + ", ".join(rutas[:200])]
+              "Archivos: " + ", ".join(rutas[:200]),
+              *textos_de_licencia(dueno, repo, [r for r in rutas if "/" not in r], con_readme=False)[0]]
     principales = sorted((r for r in rutas if re.search(r"(^|/)readme(\.md)?$|\.(html?|js|py|css)$", r, re.I)
                           and "node_modules" not in r and ".min." not in r),
                          key=lambda r: (not r.lower().startswith("readme"), r.count("/"), r != "index.html"))
@@ -395,6 +404,114 @@ def de_github(url: str) -> str | None:
         _, _, _, contenido = descargar(f"https://raw.githubusercontent.com/{dueno}/{repo}/{rama}/{ruta}")
         partes.append(f"--- {ruta} ---\n{contenido.decode('utf-8', 'replace')}")
     return "\n\n".join(partes)[:MAX_CODIGO]
+
+
+# --- dónde está la licencia ---------------------------------------------------
+# Cronografía, con su licencia en el pie y en el repositorio, se rechazó por no tenerla (07-12-2026): el pie lo
+# dibuja un programa, GitHub no reconoce la licencia cuando hay varios archivos de licencia y el bot no los abría.
+SENAL_LICENCIA = re.compile(r"SPDX-License-Identifier|(?i:licen[cs]|llic[eè]nci|licenza|lizentzia|creative\s?commons|"
+                            r"todos los derechos reservados|all rights reserved)|\bCC[ -]BY\b|\bCC0\b|\b[AL]?GPL\b")
+ARCHIVO_LICENCIA = re.compile(r"(?i)^(licen[cs]e|licencia|llicencia|licenza|lizentzia|copying|unlicense)([-_.].*)?$")
+NOTA_FRAGMENTOS = "no cuentan las de librerías, tipografías o imágenes que use"
+MAX_PROGRAMAS = 12         # los programas propios que se leen de una página
+SEGUNDOS_PROGRAMAS = 30
+POCO_TEXTO = 400           # con menos texto visible, la página la dibuja un programa al abrirla
+MAX_CODIGO_PROGRAMAS = 20_000
+
+
+def fragmentos_licencia(texto: str, maximo: int = 10, margen: int = 120) -> str:
+    """Los trozos que hablan de una licencia, estén donde estén: la página se corta a MAX_CODIGO y el pie va al final."""
+    tramos: list[list[int]] = []
+    for m in SENAL_LICENCIA.finditer(texto):
+        a, b = max(0, m.start() - margen), min(len(texto), m.end() + margen)
+        if tramos and a <= tramos[-1][1] and b - tramos[-1][0] <= 800:
+            tramos[-1][1] = b
+        else:
+            tramos.append([a, b])
+    if len(tramos) > maximo:  # los del principio (la línea SPDX) y los del final (el pie)
+        tramos = tramos[:maximo // 2] + tramos[-(maximo - maximo // 2):]
+    return "\n".join("… " + re.sub(r"\s+", " ", texto[a:b]).strip() + " …" for a, b in tramos)
+
+
+def _bajar(url: str, limite: int = 1024 * 1024) -> tuple[int, str]:
+    """(estado, texto) de algo que ayuda pero no es imprescindible: si falla, estado 0."""
+    try:
+        estado, _, _, datos = descargar(url, limite)
+    except Exception:  # noqa: BLE001 — sin conexión o dirección no válida
+        return 0, ""
+    return estado, datos.decode("utf-8", "replace") if estado < 400 else ""
+
+
+def textos_de_licencia(dueno: str, repo: str, raiz: list[str] | None, con_readme: bool = True) -> tuple[list[str], bool]:
+    """(los archivos de licencia y el README de la raíz de un repositorio, si se ha leído alguno). Sin la lista de
+    archivos (la API de GitHub tiene un límite por hora), se prueba con los nombres habituales."""
+    nombres = raiz if raiz is not None else ["LICENSE", "LICENSE.md", "LICENSE.txt", "README.md"]
+    partes = []
+    for n in [n for n in nombres if ARCHIVO_LICENCIA.match(n)][:5]:
+        _, texto = _bajar(f"https://raw.githubusercontent.com/{dueno}/{repo}/HEAD/{urllib.parse.quote(n)}")
+        if texto:
+            partes.append(f"--- {n}, en el repositorio (principio) ---\n{texto[:800]}")
+    for n in [n for n in nombres if con_readme and re.match(r"(?i)^readme(\.md|\.txt)?$", n)][:1]:
+        _, texto = _bajar(f"https://raw.githubusercontent.com/{dueno}/{repo}/HEAD/{urllib.parse.quote(n)}")
+        if texto:
+            partes.append(f"--- {n}, en el repositorio (principio y lo que dice de la licencia) ---\n{texto[:2000]}\n"
+                          f"{fragmentos_licencia(texto[2000:], 4)}")
+    return partes, bool(partes)
+
+
+def del_repositorio(url: str) -> tuple[str, str, bool]:
+    """(repositorio, lo que dice de su licencia, si se ha podido leer) de una página de github.io.
+
+    Una carpeta de usuario.github.io puede ser un repositorio propio o una carpeta del de usuario.github.io."""
+    candidatos = [repositorio_de_pagina(url)]
+    general = repositorio_de_pagina("/".join(url.split("/")[:3]))
+    if general not in candidatos:
+        candidatos.append(general)
+    for repo in candidatos:
+        dueno, nombre = repo.rsplit("/", 2)[1:]
+        estado, datos = _bajar(repo.replace("https://github.com/", "https://api.github.com/repos/"))
+        if estado == 404:
+            continue
+        info, raiz = {}, None
+        try:
+            info = json.loads(datos or "{}")
+            if info.get("full_name"):
+                raiz = [x["name"] for x in json.loads(_bajar(f"https://api.github.com/repos/{dueno}/{nombre}/contents/")[1])
+                        if x.get("type") == "file"]
+        except (ValueError, TypeError, KeyError):
+            pass
+        partes, leido = textos_de_licencia(dueno, nombre, raiz)
+        if info.get("full_name") or leido:
+            cabecera = f"{repo}. Licencia del repositorio según GitHub: {licencia_github(info)}"
+            return cabecera, "\n\n".join(partes), raiz is not None or leido
+    return "", "", False
+
+
+def programas_de(final: str, texto: str) -> tuple[list[tuple[str, str]], bool]:
+    """(los programas propios que carga una página, [(dirección, código)], si se han leído todos). Solo los de su
+    mismo servidor: las librerías de fuera no dicen nada de la licencia del recurso."""
+    base = re.search(r"""(?is)<base\b[^>]*\bhref=["']([^"']+)""", texto)
+    origen = urllib.parse.urljoin(final, html.unescape(base.group(1))) if base else final
+    servidor = urllib.parse.urlsplit(final).netloc
+    cola = [urllib.parse.urljoin(origen, html.unescape(u))
+            for u in re.findall(r"""(?is)<script\b[^>]*\bsrc=["']([^"']+)""", texto)]
+    vistos, leidos, todos, fin = set(), [], True, time.time() + SEGUNDOS_PROGRAMAS
+    while cola:
+        u = cola.pop(0).split("#")[0]
+        if u in vistos or urllib.parse.urlsplit(u).netloc != servidor or ".min." in u:
+            continue
+        if len(leidos) >= MAX_PROGRAMAS or time.time() > fin:
+            return leidos, False
+        vistos.add(u)
+        _, codigo = _bajar(u)
+        if not codigo:
+            todos = False
+            continue
+        leidos.append((u, codigo))
+        # Los módulos que importa («import … from "./textos.js"», import("./x.js")).
+        cola += [urllib.parse.urljoin(u, m) for m in
+                 re.findall(r"""(?:\bfrom|\bimport)\s*\(?\s*["'](\.{0,2}/[^"'\s]+)["']""", codigo)]
+    return leidos, todos
 
 
 def licencia_github(info: dict) -> str:
@@ -479,15 +596,39 @@ def leer_url(url: str, profundidad: int = 0) -> tuple[str, str | None]:
     texto = contenido.decode("utf-8", "replace") if tipo.startswith("text") or not tipo else ""
     if es_google_sites(final, texto):
         return de_google_sites(final, texto, profundidad), None
-    pagina = f"Página {final}\n\n{texto}"
-    repo = repositorio_de_pagina(final)
-    if repo:  # la licencia suele estar en el repositorio y no en la página
-        _, _, _, datos = descargar(repo.replace("https://github.com/", "https://api.github.com/repos/"))
-        info = json.loads(datos or b"{}")
-        if info.get("full_name"):
-            pagina = (f"{PAGINA_Y_REPO}{repo}. Licencia del repositorio según GitHub: "
-                      f"{licencia_github(info)}\n\n{pagina}")
-    return pagina[:MAX_CODIGO], None
+    return componer_pagina(final, texto), None
+
+
+def componer_pagina(final: str, texto: str) -> str:
+    """Lo que recibe Claude de una página: lo que dice de su licencia (en su repositorio, en su código y en los
+    programas que carga) y después la página. Si la dibuja un programa, también el código de ese programa."""
+    incompleto, antes, cabecera = [], [], f"Página {final}"
+    if repositorio_de_pagina(final):  # la licencia suele estar en el repositorio y no en la página
+        repo, textos, leido = del_repositorio(final)
+        if repo:
+            cabecera = f"{PAGINA_Y_REPO}{repo}"
+            if textos:
+                antes.append(textos)
+        if not leido:
+            incompleto.append("no se ha podido leer su repositorio")
+    cuerpo = re.search(r"(?is)<body\b.*", texto)
+    dibujada = bool(re.search(r"(?i)<script\b", texto)) and len(_sin_etiquetas(cuerpo.group(0) if cuerpo else texto)) < POCO_TEXTO
+    programas, _ = programas_de(final, texto)
+    if dibujada:
+        incompleto.append("la página la dibuja un programa al abrirla y no se ve lo que muestra")
+    hallado = [(f"Página {final}", fragmentos_licencia(texto))] if len(texto) > MAX_CODIGO // 2 else []
+    hallado += [(u, fragmentos_licencia(codigo, 4)) for u, codigo in programas]
+    hallado = [f"{u}:\n{f}" for u, f in hallado if f]
+    if hallado:
+        antes.append(f"--- Lo que dice de licencias el código de la página ({NOTA_FRAGMENTOS}) ---\n"
+                     + "\n".join(hallado)[:8000])
+    if incompleto:
+        cabecera += f"\n{LECTURA_INCOMPLETA}{'; '.join(incompleto)}."
+    partes = [cabecera, *antes, f"Página {final}", texto]
+    if dibujada and programas:
+        codigo = "\n\n".join(f"--- {u} ---\n{c}" for u, c in programas)
+        partes.append(codigo[:MAX_CODIGO_PROGRAMAS])
+    return "\n\n".join(partes)[:MAX_CODIGO]
 
 
 def leer_archivo(nombre: str, datos: bytes) -> str:
@@ -509,7 +650,10 @@ def leer_archivo(nombre: str, datos: bytes) -> str:
                 if total > MAX_CODIGO:
                     break
         return "\n\n".join(partes)[:MAX_CODIGO]
-    return f"--- {nombre} ---\n{datos.decode('utf-8', 'replace')}"[:MAX_CODIGO]
+    texto = datos.decode("utf-8", "replace")
+    if len(texto) > MAX_CODIGO:  # el pie, con la licencia, se quedaría fuera
+        texto = f"Lo que dice de licencias ({NOTA_FRAGMENTOS}):\n{fragmentos_licencia(texto)}\n\n{texto}"
+    return f"--- {nombre} ---\n{texto}"[:MAX_CODIGO]
 
 
 # --- la ficha -----------------------------------------------------------------

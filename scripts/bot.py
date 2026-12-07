@@ -91,7 +91,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.44.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.44.1"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2569,7 +2569,8 @@ class Bot:
             self.espera[uid] = {"que": "detalle", "url": url, "contenido": contenido, "momento": time.time()}
             if f["licencia"]:
                 return self.enviar(chat, self.tx(uid, "licencia_cerrada", licencia=f["licencia"]))
-            return self.enviar(chat, self.tx(uid, "sin_licencia"))
+            return self.enviar(chat, self.tx(uid, "licencia_no_vista" if catalogo.lectura_incompleta(contenido)
+                                             else "sin_licencia"))
         # El semáforo de privacidad: el rojo (analítica comercial) no entra, salvo revisión manual (Juanjo,
         # 24-11-2026; ADR 0053). Si el servicio no responde, la ficha sale sin color y la noche lo pone.
         sem = self.semaforo_de(chat, url)
@@ -2856,7 +2857,8 @@ class Bot:
             licencia = anterior.get("licencia", "")
         if not licencia:
             registrar("cambio de ficha no guardado: sin licencia")
-            return self.enviar(chat, self.tx(uid, "cambio_sin_licencia"))
+            return self.enviar(chat, self.tx(uid, "cambio_licencia_no_vista" if catalogo.lectura_incompleta(contenido)
+                                             else "cambio_sin_licencia"))
         # Lo que el cambio no toca se conserva. El catálogo busca la ficha por el enlace que tenía al empezar.
         if p["modo"] == "modificar":
             p.setdefault("url_anterior", anterior["url"])

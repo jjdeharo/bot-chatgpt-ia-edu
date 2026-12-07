@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.44.1 — 2026-12-07
+
+- El bot encuentra la licencia de un recurso aunque el pie lo dibuje un programa al abrirse la página, GitHub no la identifique o la página sea muy larga: lee también los programas que carga la página, los archivos de licencia y el README de su repositorio. Cronografía se había rechazado por no tenerla.
+- Si no encuentra ninguna pero no ha podido leer todo el recurso, dice que no ha podido comprobarla, no que no exista (ADR 0004).
+
 ## 1.44.0 — 2026-12-07
 
 - La cuenta que una persona de la administración expulsa a mano de uno de los cuatro grupos no puede estar en los demás durante seis meses: sale si ya estaba dentro y, si entra, sale sin prueba. Juanjo recibe un aviso con «Deshacer», que la readmite en todos. La lista no lleva nombres y lo caducado se borra solo (ADR 0066).

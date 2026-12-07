@@ -160,6 +160,22 @@ de su grupo.
    licencia para usarlo fuera (las condiciones de Google mantienen los
    derechos del autor y el permiso a Google es para que el servicio funcione).
    Como el bot no puede leer esos enlaces, pide el archivo HTML.
+   **Dónde se busca la licencia** (07-12-2026). El bot rechazó Cronografía por
+   no tener licencia, cuando la tenía en el pie y en el repositorio. El pie lo
+   dibuja un programa al abrirse la página, y el bot solo leía el HTML, casi
+   vacío; GitHub no identificaba su licencia, y el bot no abría el archivo
+   LICENSE. Ahora, de una página lee también los programas propios que carga
+   (los de su mismo servidor, hasta 12, con los módulos que importan) y, si es
+   de github.io, los archivos de licencia y el README de su repositorio, sin
+   depender de la API de GitHub, que tiene un límite por hora. De una página
+   o un HTML largos se sacan aparte los trozos que hablan de una licencia: se
+   cortaban a 80 000 caracteres y el pie se quedaba fuera. Si la página la
+   dibuja un programa, Claude recibe hasta 20 000 caracteres de su código.
+   Y si no aparece ninguna licencia pero el bot no ha podido verlo todo (una
+   página de ese tipo o un repositorio que no se abre), dice que no ha podido
+   comprobarla, no que no exista, y pide el HTML, un ZIP o el repositorio. No
+   se abre la página con un navegador para ver el pie ya dibujado: los
+   programas que carga dicen lo mismo y no hace falta otro servicio.
 5b. **Presentarlo en «¡Comparte tu App!»** (Juanjo, 27-10-2026). Al publicar un
    recurso nuevo, el bot pregunta si lo comparte en ese tema de VCE, avisando de
    que aún no se publicará nada. Si dice que sí, Claude Haiku escribe tres o
@@ -272,6 +288,12 @@ de su grupo.
   publicado con su enlace anterior y su autor puede comentarlo en el grupo.
 
 ## Validación
+
+07-12-2026 (dónde se busca la licencia): `pruebas/test_licencia.py`, sin red ni
+API. Con Claude: Cronografía, rechazada antes, sale con AGPL-3.0-or-later y
+CC-BY-SA-4.0 (0,05 USD la ficha, porque ahora lee su código). En otros diez
+recursos del repositorio, ninguno toma por suya la licencia de una librería que
+lleva dentro (React, Canva).
 
 11-11-2026 (punto 2d): `pruebas/test_cambio_pedido.py`, sin red ni API: los
 cambios van a la ficha a la vista; a un único recurso publicado; con varios,
