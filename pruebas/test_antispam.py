@@ -8,6 +8,7 @@ Sin red y sin Telegram: las llamadas se apuntan en una lista.
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -453,3 +454,152 @@ class Verificacion(unittest.TestCase):
 
     def test_otros_botones_no_son_suyos(self):
         self.assertFalse(self.a.respuesta({"id": "x", "from": {"id": 1}, "data": "as:1:2:3"}))
+
+
+ADMIN = {"id": 900, "first_name": "Raül", "is_bot": False}
+
+
+def mano(uid, chat, antes="member", ahora="kicked", quien=ADMIN, hasta=0, nombre="Rober"):
+    """Lo que hace un administrador con alguien, como lo cuenta Telegram."""
+    return {"chat": {"id": chat}, "from": quien, "old_chat_member": {"status": antes},
+            "new_chat_member": {"status": ahora, "until_date": hasta,
+                                "user": {"id": uid, "first_name": nombre, "is_bot": False}}}
+
+
+class Vetados(unittest.TestCase):
+    """Quien es expulsado a mano de un grupo no puede estar en los demás durante seis meses (ADR 0066)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        for clave in ("vce", "edumedia", "exelearning"):
+            (Path(self.dir.name) / clave).mkdir()
+            (Path(self.dir.name) / clave / "mensajes.jsonl").write_text(json.dumps({"id": 1, "autor_id": VETERANO}) + "\n")
+        self.antes = grupos.DATOS
+        grupos.DATOS = Path(self.dir.name)
+        self.vce, self.edu, self.exe = (grupos.TODOS[c].id for c in ("vce", "edumedia", "exelearning"))
+        self.tg, self.tgk = TelegramFalso("left"), TelegramFalso("left")
+        self.tg.mensaje = self.tgk.mensaje = {"message_id": 77}
+        self.a = antispam.Antispam(self.tg, "1:bot", JUANJO, lambda t: None, [GRUPO, grupos.TODOS["edumedia"]])
+        self.k = antispam.Antispam(self.tgk, "2:karla", JUANJO, lambda t: None, [grupos.TODOS["exelearning"]])
+
+    def tearDown(self):
+        grupos.DATOS = self.antes
+        self.dir.cleanup()
+
+    def lista(self):
+        ruta = Path(self.dir.name) / "vetados.json"
+        return json.loads(ruta.read_text()) if ruta.exists() else {}
+
+    def llamadas(self, metodo, tg=None):
+        return [p for m, p in (tg or self.tg).llamadas if m == metodo]
+
+    def pulsa_deshacer(self, a, quien=JUANJO):
+        datos = f"vt:333:{a.firma(0, 333)}"
+        return a.deshacer({"from": {"id": quien}, "data": datos, "message": {"chat": {"id": JUANJO}, "message_id": 5}})
+
+    def test_apunta_sin_nombre_y_avisa_con_deshacer(self):
+        self.a.entrada(mano(333, self.vce))
+        self.assertEqual(self.lista()["333"]["origen"], ["vce"])
+        self.assertNotIn("Rober", json.dumps(self.lista()))
+        aviso = self.llamadas("sendMessage")[0]
+        self.assertEqual(aviso["chat_id"], JUANJO)
+        self.assertIn("Rober", aviso["text"])
+        self.assertTrue(aviso["reply_markup"]["inline_keyboard"][0][0]["callback_data"].startswith("vt:333:"))
+
+    def test_no_cuentan_los_bots_ni_lo_temporal_ni_quien_se_va_ni_las_cuentas_eliminadas(self):
+        bot = {"id": 901, "first_name": "Bot", "is_bot": True}
+        self.a.entrada(mano(333, self.vce, quien=bot))
+        self.a.entrada(mano(333, self.vce, hasta=1_900_000_000))
+        self.a.entrada(mano(333, self.vce, ahora="left", quien={"id": 333, "is_bot": False}))
+        self.a.entrada(mano(333, self.vce, nombre=""))
+        self.a.entrada(mano(333, self.vce, ahora="restricted"))
+        self.assertEqual(self.lista(), {})
+
+    def test_un_administrador_anonimo_si_cuenta(self):
+        self.a.entrada(mano(333, self.vce, quien={"id": antispam.ANONIMO, "first_name": "Group", "is_bot": True}))
+        self.assertIn("333", self.lista())
+        self.assertIn("la administración", self.llamadas("sendMessage")[0]["text"])
+
+    def test_al_entrar_en_otro_grupo_sale_sin_prueba(self):
+        self.a.entrada(mano(333, self.vce))
+        self.a.entrada(entra(333, "Rober", chat=self.edu))
+        ban = self.llamadas("banChatMember")[0]
+        self.assertEqual((ban["chat_id"], ban["until_date"]), (self.edu, self.lista()["333"]["hasta"]))
+        self.assertNotIn("restrictChatMember", self.tg.metodos())
+        self.assertEqual(self.a.pendientes, {})
+
+    def test_vale_entre_los_dos_bots_tambien_si_ya_estaba_dentro_y_habia_escrito(self):
+        self.a.entrada(mano(VETERANO, self.vce))
+        self.tgk.estado = "member"
+        self.k.vetados()
+        self.assertEqual([p["chat_id"] for p in self.llamadas("banChatMember", self.tgk)], [self.exe])
+        self.k.vetados()  # ya está hecho: no se repite
+        self.assertEqual(len(self.llamadas("getChatMember", self.tgk)), 1)
+
+    def test_los_administradores_no_se_tocan(self):
+        self.a.entrada(mano(333, self.vce))
+        self.tgk.estado = "administrator"
+        self.k.vetados()
+        self.assertTrue(self.k.vetado(self.exe, 333))
+        self.assertFalse(self.k.revisar({"message_id": 8, "chat": {"id": self.exe}, "text": "hola",
+                                         "from": {"id": 333, "first_name": "Rober", "is_bot": False}}))
+        self.assertNotIn("banChatMember", self.tgk.metodos())
+
+    def test_si_se_cuela_sale_al_escribir(self):
+        self.a.entrada(mano(333, self.vce))
+        self.k.vetados()
+        self.tgk.estado = "member"
+        self.assertTrue(self.k.revisar({"message_id": 8, "chat": {"id": self.exe}, "text": "hola",
+                                        "from": {"id": 333, "first_name": "Rober", "is_bot": False}}))
+        self.assertIn("banChatMember", self.tgk.metodos())
+
+    def test_deshacer_lo_readmite_en_todos(self):
+        self.a.entrada(mano(333, self.vce))
+        self.k.vetados()
+        self.assertTrue(self.pulsa_deshacer(self.a, quien=999))
+        self.assertNotIn("unbanChatMember", self.tg.metodos())  # solo Juanjo
+        self.assertTrue(self.pulsa_deshacer(self.a))
+        self.k.vetados()
+        self.assertEqual({p["chat_id"] for p in self.llamadas("unbanChatMember")}, {self.vce, self.edu})
+        self.assertEqual({p["chat_id"] for p in self.llamadas("unbanChatMember", self.tgk)}, {self.exe})
+        self.assertIsNone(self.a.vetado(self.edu, 333))
+        self.a.entrada(entra(333, "Rober", chat=self.edu))
+        self.assertIn((self.edu, 333), self.a.pendientes)  # vuelve a pasar la prueba, como cualquiera
+
+    def test_si_un_administrador_lo_readmite(self):
+        self.a.entrada(mano(333, self.vce))
+        self.a.entrada(mano(333, self.edu, antes="kicked", ahora="left"))  # en otro grupo: solo vale allí
+        self.assertIsNone(self.a.vetado(self.edu, 333))
+        self.assertTrue(self.k.vetado(self.exe, 333))
+        self.a.entrada(mano(333, self.vce, antes="kicked", ahora="left"))  # en el de origen: se acaba el veto
+        self.assertIsNone(self.k.vetado(self.exe, 333))
+
+    def test_expulsado_de_dos_grupos_un_solo_aviso(self):
+        self.a.entrada(mano(333, self.vce))
+        self.a.entrada(mano(333, self.edu))
+        self.assertEqual(self.lista()["333"]["origen"], ["edumedia", "vce"])
+        self.assertEqual(len(self.llamadas("sendMessage")), 1)
+        self.a.entrada(mano(333, self.vce, antes="kicked", ahora="left"))
+        self.assertTrue(self.k.vetado(self.exe, 333))  # sigue expulsado a mano de EduMedia-IAG
+
+    def test_caduca_y_se_borra_de_la_lista(self):
+        self.a.entrada(mano(333, self.vce))
+        lista = self.lista()
+        self.assertAlmostEqual(lista["333"]["hasta"] - time.time(), 183 * 86400, delta=5)
+        lista["333"]["hasta"] = 1
+        (Path(self.dir.name) / "vetados.json").write_text(json.dumps(lista))
+        self.k.vetados()
+        self.assertIsNone(self.k.vetado(self.exe, 333))
+        self.assertEqual(self.lista(), {})
+
+    def test_sin_red_se_reintenta(self):
+        self.a.entrada(mano(333, self.vce))
+
+        def caida(metodo, **params):
+            raise OSError("sin red")
+        self.k.tg = caida
+        self.k.vetados()
+        self.k.tg = self.tgk
+        self.tgk.estado = "member"
+        self.k.vetados()
+        self.assertIn("banChatMember", self.tgk.metodos())

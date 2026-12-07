@@ -1037,6 +1037,7 @@ class Karla(bot.Bot):
             self.resumen_si_toca("exelearning")
             self.seguimientos_si_toca()
             self.antispam.vencidos()  # quien no ha pasado la verificación a tiempo (ADR 0065)
+            self.antispam.vetados()  # quien han expulsado a mano de otro grupo (ADR 0066)
             try:
                 updates = self.tg("getUpdates", espera=50, timeout=50, offset=siguiente, **tipos)
                 updates = self.esperar_seguidos(updates, **tipos) if updates else updates

@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.44.0 — 2026-12-07
+
+- La cuenta que una persona de la administración expulsa a mano de uno de los cuatro grupos no puede estar en los demás durante seis meses: sale si ya estaba dentro y, si entra, sale sin prueba. Juanjo recibe un aviso con «Deshacer», que la readmite en todos. La lista no lleva nombres y lo caducado se borra solo (ADR 0066).
+
 ## 1.43.2 — 2026-12-07
 
 - Los bots verifican a quien entra y borran los avisos de entrada sin preguntar antes a Telegram si AntiUserbotsBot sigue en el grupo: ya no actúa en ninguno. Cuando Telegram contestaba a esa pregunta con un error, la gente entraba sin prueba y el aviso «se unió al grupo» de las cuentas expulsadas se quedaba (ADR 0065).

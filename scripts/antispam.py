@@ -31,6 +31,9 @@ hubiera escrito en el grupo, que en una cuenta nueva es lo del mismo envío.
 Desde el 04-12-2026, el bot hace también lo que hacía AntiUserbotsBot (ADR 0065): a quien entra por primera vez y no
 sale por su nombre le quita el permiso de escribir y le pide que pulse, entre cuatro emoticonos, el que se le nombra.
 Si acierta, puede escribir; si falla o no contesta en dos minutos, sale del grupo y puede volver a los 35 segundos.
+
+Desde el 07-12-2026, la cuenta que una persona de la administración expulsa a mano de un grupo no puede estar en los
+demás durante seis meses (ADR 0066; la lista, en vetos.py).
 """
 from __future__ import annotations
 
@@ -42,6 +45,8 @@ import random
 import re
 import time
 from datetime import datetime
+
+import vetos
 
 REPETIDO = 3           # el mismo texto tantas veces, de alguien nuevo, es spam
 NUEVO_MAX = 3          # mensajes que el bot puede haberle visto antes y seguir contando como nuevo
@@ -81,6 +86,7 @@ PERMISOS = ("can_send_messages", "can_send_audios", "can_send_documents", "can_s
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
 
 
+ANONIMO = 1087968824   # con esta cuenta firma Telegram lo que hace un administrador anónimo
 USO = "antispam-reglas.jsonl"   # en datos/: cuándo ha actuado cada regla
 
 
@@ -138,6 +144,8 @@ class Antispam:
         # créditos de API); y quien acaba de no pasarla, por si su aviso llega después (ADR 0065)
         self.avisos: dict[tuple[int, int], tuple[float, int]] = {}
         self.sin_aviso: dict[tuple[int, int], float] = {}
+        raiz = next((g.datos.parent for g in self.grupos.values()), None)
+        self.vetos = vetos.Vetos(raiz / vetos.ARCHIVO if raiz else None)  # ADR 0066
         for g in self.grupos.values():
             try:
                 for uid, p in json.loads((g.datos / PENDIENTES).read_text(encoding="utf-8")).items():
@@ -187,6 +195,12 @@ class Antispam:
         if (chat, uid) in self.expulsados:  # lo que llega después de expulsarle, en el mismo envío
             self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
             return True
+        if self.vetado(chat, uid):  # se coló: Telegram no supo decir que estaba dentro
+            estado = (self.tg("getChatMember", chat_id=chat, user_id=uid) or {}).get("status")
+            if estado in ("member", "restricted"):
+                self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
+                self.expulsar_vetado(chat, de)
+                return True
         ahora = time.time()
         vistos = [v for v in self.vistos.get((chat, uid), []) if ahora - v[0] < 24 * 3600]
         texto = " ".join((msg.get("text") or msg.get("caption") or "").lower().split())
@@ -264,11 +278,17 @@ class Antispam:
         antes, ahora = cambio["old_chat_member"]["status"], cambio["new_chat_member"]["status"]
         if not self.grupos.get(chat) or de.get("is_bot"):
             return
+        self.a_mano(cambio)
         if (chat, de.get("id")) in self.pendientes and (
                 ahora in ("left", "kicked") or (ahora == "restricted" and not cambio["new_chat_member"].get("is_member", True))):
             self.cerrar(chat, de["id"], "se fue")
             return
-        if antes not in ("left", "kicked") or ahora not in ("member", "restricted") or (chat, de["id"]) in self.expulsados:
+        if antes not in ("left", "kicked") or ahora not in ("member", "restricted"):
+            return
+        if self.vetado(chat, de["id"]):
+            self.expulsar_vetado(chat, de)
+            return
+        if (chat, de["id"]) in self.expulsados:
             return
         if time.time() - self.cargado > RECARGA_S:
             self.cargar()
@@ -281,6 +301,117 @@ class Antispam:
             self.expulsar(chat, de, porque, detalle=perfil)  # sale sin prueba y sin haber escrito
         elif ahora == "member":
             self.verificar(chat, de)  # «restricted» al entrar es que un administrador ya le limitó: no se toca
+
+    def a_mano(self, cambio: dict) -> None:
+        """Lo que hace una persona de la administración con otra: si la expulsa para siempre, queda vetada en los demás
+        grupos; si la readmite, deja de estarlo (ADR 0066). Lo que hacen los bots no cuenta: el antispam ya quitaría a
+        esas cuentas en cualquier grupo y la lista crecería para nada."""
+        quien, nuevo = cambio.get("from") or {}, cambio["new_chat_member"]
+        de, antes, ahora = nuevo.get("user") or {}, cambio["old_chat_member"]["status"], nuevo["status"]
+        if not quien.get("id") or quien["id"] == de.get("id") or (quien.get("is_bot") and quien["id"] != ANONIMO):
+            return
+        g, uid = self.grupos[cambio["chat"]["id"]], str(de["id"])
+        if ahora == "kicked" and not nuevo.get("until_date") and de.get("first_name"):  # sin nombre: cuenta eliminada
+            with self.vetos.cambiar() as lista:
+                p = lista.get(uid)
+                estreno = not p or bool(p.get("deshecho"))
+                if estreno:
+                    p = lista[uid] = {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                      "por": quien["id"], "origen": [], "revisado": [], "libres": []}
+                p["hasta"] = int(time.time()) + vetos.VETO_S
+                p["libres"] = [c for c in p["libres"] if c != g.clave]
+                for campo in ("origen", "revisado"):
+                    p[campo] = sorted({*p[campo], g.clave})
+            if estreno:
+                self.registrar(f"antispam: {g.clave}, {uid} vetado en los demás grupos")
+                autor = "la administración" if quien["id"] == ANONIMO else quien.get("first_name") or "la administración"
+                self.avisar_veto(de, "Cuenta vetada", f"expulsada de {g.nombre} por {autor}. No podrá estar en los "
+                                                      "otros grupos durante seis meses.")
+        elif antes == "kicked" and ahora != "kicked" and uid in self.vetos.leer():
+            with self.vetos.cambiar() as lista:
+                if p := lista.get(uid):
+                    p["origen"] = [c for c in p["origen"] if c != g.clave]
+                    p["libres"] = sorted({*p["libres"], g.clave})
+                    if not p["origen"]:
+                        self.levantar(p)
+            self.expulsados.discard((g.id, de["id"]))
+
+    def vetado(self, chat: int, uid: int) -> dict | None:
+        """Si no puede estar en este grupo por haber sido expulsada a mano de otro. En el de origen manda Telegram."""
+        p, clave = self.vetos.leer().get(str(uid)), self.grupos[chat].clave
+        return p if p and not p.get("deshecho") and clave not in p["origen"] and clave not in p["libres"] else None
+
+    def expulsar_vetado(self, chat: int, de: dict) -> None:
+        """Hasta que caduque el veto: Telegram la readmite solo ese día."""
+        p, g = self.vetado(chat, de["id"]), self.grupos[chat]
+        if not p or not self.tg("banChatMember", chat_id=chat, user_id=de["id"], until_date=p["hasta"]):
+            return
+        self.quitar_aviso(chat, de["id"])
+        self.registrar(f"antispam: {g.clave}, expulsado {de['id']} (vetado)")
+        self.avisar_veto(de, f"Cuenta vetada, fuera de {g.nombre}", "expulsada antes a mano de otro de los grupos.")
+
+    def vetados(self) -> None:
+        """En cada vuelta del bot: saca de sus grupos a quien se acaba de vetar y readmite a quien se ha perdonado,
+        aunque lo haya apuntado el otro bot."""
+        try:
+            hechos = []
+            for uid, p in list(self.vetos.leer().items()):
+                for chat, g in self.grupos.items():
+                    if g.clave in p["revisado"]:
+                        continue
+                    if p.get("deshecho"):
+                        self.tg("unbanChatMember", chat_id=chat, user_id=int(uid), only_if_banned="true")
+                        self.expulsados.discard((chat, int(uid)))
+                    elif self.vetado(chat, int(uid)):
+                        m = self.tg("getChatMember", chat_id=chat, user_id=int(uid))
+                        if isinstance(m, dict) and (m.get("status") == "member" or
+                                                    m.get("status") == "restricted" and m.get("is_member", True)):
+                            self.expulsar_vetado(chat, m.get("user") or {"id": int(uid)})
+                    hechos.append((uid, g.clave, bool(p.get("deshecho"))))
+            if hechos:
+                with self.vetos.cambiar() as lista:
+                    for uid, clave, deshecho in hechos:
+                        if uid in lista and bool(lista[uid].get("deshecho")) == deshecho:
+                            lista[uid]["revisado"] = sorted({*lista[uid]["revisado"], clave})
+        except (OSError, ValueError) as error:  # sin red o sin disco: se reintenta en la vuelta siguiente
+            self.registrar(f"vetos: {type(error).__name__}: {error}")
+
+    @staticmethod
+    def levantar(p: dict) -> None:
+        """Deja de estar vetada: cada bot la readmite en sus grupos y la entrada se borra al día siguiente."""
+        p.update(deshecho=True, revisado=[], hasta=int(time.time()) + vetos.DESHECHO_S)
+
+    def avisar_veto(self, de: dict, titulo: str, texto: str) -> None:
+        if not self.juanjo:
+            return
+        nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x) or "Cuenta"
+        usuario = f" (@{de['username']})" if de.get("username") else ""
+        self.tg("sendMessage", chat_id=self.juanjo, parse_mode="HTML", link_preview_options={"is_disabled": True},
+                text=f"<b>{html.escape(titulo)}</b>\n{html.escape(nombre + usuario)}, id {de['id']}: {html.escape(texto)}\n"
+                     "Con «Deshacer» podrá volver a todos.",
+                reply_markup={"inline_keyboard": [[{"text": "Deshacer", "callback_data":
+                                                    f"vt:{de['id']}:{self.firma(0, de['id'])}"}]]})
+
+    def deshacer_veto(self, cq: dict) -> None:
+        try:
+            _, uid, firma = cq["data"].split(":")
+            uid = int(uid)
+        except ValueError:
+            return
+        if cq["from"]["id"] != self.juanjo or not hmac.compare_digest(firma, self.firma(0, uid)):
+            return
+        estaba = str(uid) in self.vetos.leer()
+        if estaba:
+            with self.vetos.cambiar() as lista:
+                if p := lista.get(str(uid)):
+                    self.levantar(p)
+            self.registrar(f"antispam: {uid}, veto deshecho")
+            self.vetados()
+        if m := cq.get("message"):
+            self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],
+                    reply_markup={"inline_keyboard": []})
+            self.tg("sendMessage", chat_id=m["chat"]["id"], reply_parameters={"message_id": m["message_id"]},
+                    text="Hecho: puede volver a entrar en todos los grupos." if estaba else "Ya no estaba vetada.")
 
     def perfil(self, uid: int) -> str:
         """La descripción del perfil («bio») de quien acaba de entrar; vacía si no tiene o Telegram no la da."""
@@ -396,6 +527,9 @@ class Antispam:
     def deshacer(self, cq: dict) -> bool:
         """El botón «Deshacer»: vuelve a admitir a la persona. True si el botón era suyo."""
         datos = cq.get("data") or ""
+        if datos.startswith("vt:"):  # una cuenta vetada (ADR 0066)
+            self.deshacer_veto(cq)
+            return True
         if not datos.startswith("as:"):
             return False
         try:
