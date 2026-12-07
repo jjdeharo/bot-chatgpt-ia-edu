@@ -28,8 +28,6 @@ class TelegramFalso:
     def __call__(self, metodo, **params):
         self.llamadas.append((metodo, params))
         if metodo == "getChatMember":
-            if params.get("user_id") == antispam.ANTIUSERBOTS:
-                return {"status": getattr(self, "antiuserbots", "left")}
             return {"status": self.estado}
         if metodo == "getChat":  # la descripción del perfil de quien entra
             return {"id": params["chat_id"], "bio": getattr(self, "bio", "")}
@@ -162,7 +160,7 @@ class Antispam(unittest.TestCase):
         """Quien entra por primera vez con un nombre corriente no sale: pasa la verificación (ADR 0065)."""
         self.a.entrada(entra(333, "Ana"))
         self.assertNotIn("banChatMember", self.tg.metodos())
-        self.assertEqual(self.tg.metodos(), ["getChat", "getChatMember", "restrictChatMember", "sendMessage"])
+        self.assertEqual(self.tg.metodos(), ["getChat", "restrictChatMember", "sendMessage"])
 
     def test_entrada_con_perfil_de_reventa_de_api(self):
         """«David Green», miembro de ChatGPT-IA-edu el 04-12-2026: nombre corriente y el perfil anunciando su tienda."""
@@ -353,41 +351,13 @@ class Verificacion(unittest.TestCase):
         self.a.entrada(entra(333, "Ana", ahora="restricted"))
         self.assertEqual(self.tg.metodos(), ["getChat"])  # solo se le mira el perfil, que es corriente
 
-    def test_donde_sigue_antiuserbotsbot_no_hay_prueba(self):
-        """EduMedia-IAG, mientras Raül no lo quite: dos pruebas serían demasiado."""
-        self.tg.antiuserbots = "administrator"
-        self.a.entrada(entra(333, "Ana", chat=grupos.TODOS["edumedia"].id))
-        self.assertEqual(self.tg.metodos(), ["getChatMember"])
-
-    def test_cuando_lo_quitan_empieza_solo(self):
-        edumedia = grupos.TODOS["edumedia"].id
-        self.tg.antiuserbots = "administrator"
-        self.a.entrada(entra(333, "Ana", chat=edumedia))
-        self.a.entrada(entra(334, "Eva", chat=edumedia))
-        self.assertEqual(self.tg.metodos(), ["getChatMember"])  # se mira una vez cada AJENO_S
-        self.tg.antiuserbots = "left"
-        quitar = {"chat": {"id": edumedia}, "old_chat_member": {"status": "administrator"},
-                  "new_chat_member": {"status": "left", "user": {"id": antispam.ANTIUSERBOTS, "is_bot": True}}}
-        self.a.entrada(quitar)
-        self.a.entrada(entra(335, "Luz", chat=edumedia))
-        self.assertIn((edumedia, 335), self.a.pendientes)
-
-    def test_si_le_quitan_el_cargo_y_se_queda_de_miembro_empieza_solo(self):
-        """EduMedia-IAG, 06-12-2026: Raül le quitó el cargo, pero AntiUserbotsBot siguió dentro como miembro."""
-        edumedia = grupos.TODOS["edumedia"].id
-        self.tg.antiuserbots = "member"
-        self.a.entrada(entra(336, "Iu", chat=edumedia))
-        self.assertIn((edumedia, 336), self.a.pendientes)
-
-    def test_si_telegram_no_contesta_no_hay_prueba(self):
-        self.tg.antiuserbots = None
-        falso = self.tg
-
-        def sin_respuesta(metodo, **params):
-            return None if metodo == "getChatMember" else falso(metodo, **params)
-        self.a.tg = sin_respuesta
-        self.a.entrada(entra(333, "Ana"))
-        self.assertEqual(self.a.pendientes, {})
+    def test_en_todos_los_grupos_sin_mirar_si_hay_otro_bot(self):
+        """07-12-2026: se preguntaba por AntiUserbotsBot y, si Telegram daba error, la entrada se quedaba sin prueba."""
+        for chat in (GRUPO.id, grupos.TODOS["edumedia"].id):
+            self.tg.llamadas.clear()
+            self.a.entrada(entra(333, "Ana", chat=chat))
+            self.assertIn((chat, 333), self.a.pendientes)
+            self.assertNotIn("getChatMember", self.tg.metodos())
 
     def test_nombre_cirilico_sale_sin_prueba_y_una_sola_vez(self):
         self.a.entrada(entra(333, "Антон"))
@@ -468,18 +438,18 @@ class Verificacion(unittest.TestCase):
         self.a.entrada(entra(444, "Иван Петров"))
         self.assertTrue(self.borrado())
 
+    def test_el_aviso_se_borra_aunque_falle_getChatMember(self):
+        """ChatGPT-IA-edu, 07-12-2026: cinco cuentas con el nombre en chino expulsadas y cuatro avisos sin borrar."""
+        falso = self.tg
+        self.a.tg = lambda metodo, **params: None if metodo == "getChatMember" else falso(metodo, **params)
+        self.a.entrada(entra(444, "全网最低"))
+        self.a.revisar(self.aviso(444))
+        self.assertTrue(self.borrado())
+
     def test_el_aviso_de_quien_ya_habia_escrito_se_queda(self):
         self.a.revisar(self.aviso(VETERANO))
         self.a.entrada(entra(VETERANO, "Rosa"))
         self.assertFalse(self.borrado())
-
-    def test_con_antiuserbotsbot_lo_borra_el(self):
-        self.tg.antiuserbots = "administrator"
-        aviso = {"message_id": 91, "chat": {"id": GRUPO.id, "type": "supergroup"},
-                 "from": {"id": VETERANO, "first_name": "Rosa", "is_bot": False},
-                 "new_chat_members": [{"id": VETERANO, "first_name": "Rosa", "is_bot": False}]}
-        self.assertTrue(self.a.revisar(aviso))
-        self.assertNotIn("deleteMessage", self.tg.metodos())
 
     def test_otros_botones_no_son_suyos(self):
         self.assertFalse(self.a.respuesta({"id": "x", "from": {"id": 1}, "data": "as:1:2:3"}))

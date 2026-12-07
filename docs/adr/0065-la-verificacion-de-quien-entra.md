@@ -59,18 +59,18 @@ En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
    si el antispam le echa en ese tiempo, se borra también (1.41.4: el 04-12-2026 una cuenta pasó la prueba y a los
    18 segundos anunció reventa de créditos de API; su aviso se quedó y lo tuvo que quitar Juanjo a mano). Así el grupo ve quién entra, sin rastro
    de las cuentas de spam. En la 1.41.2 se borraba siempre, como hacía AntiUserbotsBot; Juanjo lo echó en falta
-   («no sale que la persona se ha apuntado») y eligió que se quedara solo para quien pasa la prueba (1.41.3). Donde
-   sigue AntiUserbotsBot, el aviso lo gestiona él.
+   («no sale que la persona se ha apuntado») y eligió que se quedara solo para quien pasa la prueba (1.41.3).
 
-Se aplica en cada grupo donde ya no está AntiUserbotsBot, para que nadie tenga que pasar dos pruebas: al entrar
-alguien, el bot mira si AntiUserbotsBot sigue de administrador en el grupo (una vez cada 10 minutos, y otra vez en cuanto ve que entra
-o sale). Si Telegram no contesta, da por que sigue: mejor una entrada sin prueba que dos pruebas. AntiUserbotsBot
-salió el 04-12-2026 de ChatGPT-IA-edu, Vibe Coding Educativo y eXeLearning. En EduMedia-IAG lo hizo administrador
-Raül Torres y la cuenta de Juanjo no puede quitárselo: allí sigue hasta que Raül lo quite, y entonces el bot empieza a
-verificar solo, sin tocar nada (Juanjo pidió que fuera así: «sin tener que decírtelo»; versión 1.41.1). Lo que cuenta es
-que sea administrador, no que esté dentro: sin ese cargo no puede limitar ni echar a nadie. El 06-12-2026 Raül se lo
-quitó en EduMedia-IAG pero lo dejó como miembro, y el bot, que solo miraba si estaba dentro, no empezó a verificar;
-desde la 1.42.1 mira el cargo.
+Se aplica en los cuatro grupos, sin comprobar nada más. AntiUserbotsBot salió el 04-12-2026 de ChatGPT-IA-edu, Vibe
+Coding Educativo y eXeLearning, y el 06-12-2026 Raül Torres le quitó el cargo en EduMedia-IAG, donde sigue como miembro
+sin poder limitar ni echar a nadie.
+
+Hasta la 1.43.1, para que nadie tuviera que pasar dos pruebas mientras seguía en EduMedia-IAG, el bot preguntaba a
+Telegram (`getChatMember`) si AntiUserbotsBot era administrador y, si no había respuesta, daba por que sí. Desde el
+05-12-2026 en eXeLearning y el 07-12-2026 en ChatGPT-IA-edu, Telegram contestó varias veces con el error «member not
+found», que el bot tomaba por falta de respuesta: varias personas entraron sin prueba y quedaron a la vista los avisos
+de entrada de cuatro cuentas expulsadas. Juanjo decidió quitar la pregunta («antiuserbots ya no está, no hace falta que
+pregunte nunca mas»; 1.43.2).
 
 ## Consecuencias
 
@@ -88,5 +88,6 @@ desde la 1.42.1 mira el cargo.
 
 `pruebas/test_antispam.py` (clase `Verificacion`): pregunta y permisos, acierto, fallo y duración de la expulsión,
 plazo vencido, el aviso de entrada (se queda o se borra según el resultado), otra persona que pulsa, quien se va a medias, el cambio que hace el propio bot, reinicio, quien ya
-había escrito, quien entra limitado, EduMedia-IAG, nombre cirílico sin prueba y una sola expulsión, y el registro de
-resultados sin datos de la persona. Pendiente de comprobar con las primeras entradas reales tras el despliegue.
+había escrito, quien entra limitado, todos los grupos por igual, nombre cirílico sin prueba y una sola expulsión, y el registro de
+resultados sin datos de la persona. Comprobada con entradas reales en los
+cuatro grupos (del 04 al 06-12-2026).

@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.43.2 — 2026-12-07
+
+- Los bots verifican a quien entra y borran los avisos de entrada sin preguntar antes a Telegram si AntiUserbotsBot sigue en el grupo: ya no actúa en ninguno. Cuando Telegram contestaba a esa pregunta con un error, la gente entraba sin prueba y el aviso «se unió al grupo» de las cuentas expulsadas se quedaba (ADR 0065).
+
 ## 1.43.1 — 2026-12-06
 
 - El amarillo por un servicio que solo se ve en el código lo dice con su duda: «Desde fuera no se puede saber si le manda datos personales: amarillo por precaución».
