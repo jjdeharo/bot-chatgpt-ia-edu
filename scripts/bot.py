@@ -48,6 +48,7 @@ from zoneinfo import ZoneInfo
 
 import antispam
 import biblioteca_duplicados
+import campus
 import catalogo
 import resumen_semanal
 import boletin_grupos
@@ -91,7 +92,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.44.1"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.45.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -952,6 +953,21 @@ class Bot:
             return None
         finally:
             hecho.set()
+
+    def campus_al_dia(self, cambiado: str = "") -> None:
+        """Da sitio en el campus a lo que no lo tenga y pide sus capturas al semáforo (ADR 0067). Tarda: va en un
+        hilo aparte. «cambiado» es el enlace nuevo de un recurso que ha cambiado de enlace: su captura se repite.
+        Si algo falla, el recurso espera en «Novedades» y se coloca con el alta siguiente."""
+        try:
+            repetir = bool(cambiado) and campus.repetir_captura(cambiado)
+            titulos, usd = campus.colocar(self.recursos._pedir, registrar)
+            if usd:
+                self.apuntar(usd)
+            if (titulos or repetir) and SEMAFORO_URL:
+                pet = urllib.request.Request(f"{SEMAFORO_URL}/campus", b"{}", {"Content-Type": "application/json"})
+                urllib.request.urlopen(pet, timeout=600).close()
+        except Exception as error:  # noqa: BLE001 — el recurso ya está publicado; el campus se pone al día después
+            registrar(f"campus: {type(error).__name__}: {error}")
 
     def en_hilo(self, funcion, *args) -> None:
         """Lo que tarda (leer un documento, preparar una ficha) va aparte, para no parar las búsquedas."""
@@ -3167,6 +3183,9 @@ class Bot:
         enlace = catalogo.enlace_catalogo() if p["modo"] == "alta" else catalogo.enlace_catalogo(f["url"])
         self.nota_programa(uid, f"el bot ha {'publicado en el repositorio' if p['modo'] == 'alta' else 'guardado los cambios de la ficha de'} "
                                 f"el recurso «{f.get('titulo', '')}» ({f['url']}).")
+        mudado = p["modo"] != "alta" and catalogo.normalizar(p.get("url_anterior", f["url"])) != catalogo.normalizar(f["url"])
+        if p["modo"] == "alta" or mudado:
+            self.en_hilo(self.campus_al_dia, f["url"] if mudado else "")
         if p["modo"] == "alta":
             self.apuntar(0.0, recurso_publicado=uid)
             self.enviar(uid, self.tx(uid, "publicado_recurso", enlace=enlace))

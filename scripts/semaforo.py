@@ -9,8 +9,10 @@ trae Chromium. Hace tres cosas:
   servir    escucha en el puerto 8002 de la red de los bots:
               POST /evaluar {"url"} → {"semaforo", "motivo", "fecha"}: el bot lo pide al preparar
                 la ficha de un recurso, para enseñar el color y no admitir el rojo;
+              POST /campus → hace las capturas que el campus tiene pendientes (ADR 0067): el bot lo pide al
+                colocar un recurso;
               GET /salud;
-            y cada noche, desde las 3:30, hace la pasada.
+            y cada noche, desde las 3:30, hace la pasada y pone al día el campus.
   pasada    abre todas las aplicaciones del repositorio, escribe en el catálogo (datos/recursos.json
             de app_edu, ADR 0063) las que cambian de color y avisa a sus autores de las que pasan a rojo o dejan de serlo.
   probar    evalúa un enlace y lo enseña, sin escribir nada.
@@ -21,6 +23,7 @@ manda solo a Juanjo, para verlos; vacío, solo los apunta en el registro.
     python3 scripts/semaforo.py servir
     python3 scripts/semaforo.py pasada [--sin-escribir]
     python3 scripts/semaforo.py probar URL
+    python3 scripts/semaforo.py campus
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import campus  # noqa: E402
 import catalogo_datos  # noqa: E402
 import textos  # noqa: E402
 from semaforo_auditar import auditar, cargar_catalogo, normalizar_url, url_publica  # noqa: E402
@@ -141,6 +145,16 @@ def evaluar_uno(url: str) -> dict:
     return x
 
 
+def campus_al_dia() -> dict:
+    """Las capturas que el campus tiene pendientes y la limpieza de lo que ya no está en el repositorio (ADR 0067).
+    El navegador es el mismo de las evaluaciones: de uno en uno."""
+    def capturar(pares):
+        with CERROJO:
+            return asyncio.run(campus.capturas(pares, registrar=registrar))
+
+    return campus.poner_al_dia(capturar, lambda t: registrar(t if t.startswith("campus") else f"campus: {t}"))
+
+
 class Peticiones(BaseHTTPRequestHandler):
     def _responder(self, codigo: int, datos: dict) -> None:
         cuerpo = json.dumps(datos, ensure_ascii=False).encode()
@@ -154,6 +168,12 @@ class Peticiones(BaseHTTPRequestHandler):
         self._responder(200 if self.path == "/salud" else 404, {"ok": self.path == "/salud"})
 
     def do_POST(self):  # noqa: N802
+        if self.path == "/campus":
+            try:
+                return self._responder(200, campus_al_dia())
+            except Exception as error:  # noqa: BLE001
+                registrar(f"campus: {type(error).__name__}: {error}")
+                return self._responder(500, {"error": str(error)})
         if self.path != "/evaluar":
             return self._responder(404, {"error": "no existe"})
         try:
@@ -276,6 +296,14 @@ def reloj() -> None:
                 registrar(f"la pasada ha fallado: {type(error).__name__}: {error}")
                 if n + 1 >= 3 and JUANJO:
                     telegram(JUANJO, f"Semáforo de privacidad: la pasada de hoy ha fallado tres veces ({error}).")
+        # El campus, una vez al día, después de la pasada: si falla, el bot lo pedirá con el alta siguiente.
+        del_campus = PASADAS / f"{hoy}.campus"
+        if ahora.hour * 60 + ahora.minute >= HORA_PASADA and (hecho.exists() or n >= 3) and not del_campus.exists():
+            del_campus.write_text("")
+            try:
+                del_campus.write_text(json.dumps(campus_al_dia(), ensure_ascii=False))
+            except Exception as error:  # noqa: BLE001
+                registrar(f"campus: {type(error).__name__}: {error}")
         for viejo in PASADAS.glob("*"):
             if viejo.stat().st_mtime < time.time() - 30 * 86400:
                 viejo.unlink(missing_ok=True)
@@ -290,9 +318,12 @@ def main() -> int:
     p.add_argument("--sin-escribir", action="store_true", help="evalúa sin guardar los colores en el catálogo")
     p = sub.add_parser("probar")
     p.add_argument("url")
+    sub.add_parser("campus")
     args = ap.parse_args()
     if args.orden == "probar":
         print(json.dumps(evaluar_uno(args.url), ensure_ascii=False, indent=1))
+    elif args.orden == "campus":
+        print(json.dumps(campus_al_dia(), ensure_ascii=False, indent=1))
     elif args.orden == "pasada":
         print(json.dumps(pasada(args.sin_escribir), ensure_ascii=False, indent=1))
     else:

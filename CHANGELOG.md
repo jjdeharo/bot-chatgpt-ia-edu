@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.45.0 — 2026-12-08
+
+- El bot da sitio en el campus de Vibe Coding Educativo a cada recurso que da de alta: elige su aula y su pared, le pone el nombre corto del cuadro y el semáforo de privacidad le hace la captura. Cada noche se hacen las capturas que falten y se quita del campus lo que se haya dado de baja. Si algo falla, el recurso espera en el edificio de «Novedades» y se coloca con el alta siguiente. Mientras el campus no esté publicado, no hace nada (ADR 0067).
+
 ## 1.44.1 — 2026-12-07
 
 - El bot encuentra la licencia de un recurso aunque el pie lo dibuje un programa al abrirse la página, GitHub no la identifique o la página sea muy larga: lee también los programas que carga la página, los archivos de licencia y el README de su repositorio. Cronografía se había rechazado por no tenerla.
