@@ -20,6 +20,16 @@ una regla.
 - **Tres fotos a las 3:25 de alguien que no había escrito desde que entró en 2024** («José Manuel Robles»,
   ChatGPT-IA-edu, 26-11-2026): parece una cuenta robada; el registro no guarda las imágenes.
 
+Revisados el 09-12-2026 (registro del 04-12 al 09-12-2026):
+
+- **Un enlace suelto a una web de imágenes con IA**: «Rober G» (@Roberg_oficiall), 06-12-2026, `https://aigrok.art`
+  con «Una maravilla 😍» en ChatGPT-IA-edu y el enlace solo, dos veces, en VCE, en tres minutos. Una regla «el
+  mensaje es solo un enlace» no vale: da 189 falsos positivos (mucha gente llega compartiendo una noticia o un
+  vídeo). Si vuelve, mirar si se repite el dominio o la misma cuenta en varios grupos a la vez.
+- **Cuentas de nombre y apellido en inglés que entran sin escribir** (Amanda White, Paul Roberts, Melissa Garcia,
+  ChatGPT-IA-edu, 04-12-2026), como las de la red que vende créditos de API ese mismo día. La regla `perfil-credito`
+  no ha actuado nunca: si esa red vuelve, comprobar si la descripción de su perfil la caza.
+
 ## Cómo se prueba una regla
 
 - `spam.py probar 'REGEX'`, con la regla escrita igual que irá en `antispam.py` (sin distinguir mayúsculas).
