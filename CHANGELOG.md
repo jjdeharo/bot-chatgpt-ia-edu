@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.46.0 — 2026-12-09
+
+- El bot admite los recursos con el semáforo de privacidad en rojo, en las altas y en los cambios de enlace: se publican con su color en la ficha, para que quien la mire decida. El aviso nocturno a los autores ya no dice que el enlace se desactiva, porque la web abre las rojas como las demás. La ayuda lo explica en los cinco idiomas (ADR 0053).
+
 ## 1.45.0 — 2026-12-08
 
 - El bot da sitio en el campus de Vibe Coding Educativo a cada recurso que da de alta: elige su aula y su pared, le pone el nombre corto del cuadro y el semáforo de privacidad le hace la captura. Cada noche se hacen las capturas que falten y se quita del campus lo que se haya dado de baja. Si algo falla, el recurso espera en el edificio de «Novedades» y se coloca con el alta siguiente. Mientras el campus no esté publicado, no hace nada (ADR 0067).

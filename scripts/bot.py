@@ -92,7 +92,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.45.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.46.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2587,20 +2587,10 @@ class Bot:
                 return self.enviar(chat, self.tx(uid, "licencia_cerrada", licencia=f["licencia"]))
             return self.enviar(chat, self.tx(uid, "licencia_no_vista" if catalogo.lectura_incompleta(contenido)
                                              else "sin_licencia"))
-        # El semáforo de privacidad: el rojo (analítica comercial) no entra, salvo revisión manual (Juanjo,
-        # 24-11-2026; ADR 0053). Si el servicio no responde, la ficha sale sin color y la noche lo pone.
+        # El semáforo de privacidad va en la ficha con su color, sea cual sea: también el rojo (analítica comercial)
+        # entra, y quien la mira decide (Juanjo, 09-12-2026; ADR 0053). Si el servicio no responde, la ficha sale
+        # sin color y la noche lo pone.
         sem = self.semaforo_de(chat, url)
-        if sem and sem["semaforo"] == "ROJO":
-            if catalogo.leer_revisiones().get(catalogo.normalizar(url), {}).get("estado") != "aprobado":
-                self.rechazados[uid] = {"ficha": {**f, "motivo": f"semáforo de privacidad en rojo: {sem['motivo']}"},
-                                        "contenido": contenido, "nota": nota, "momento": time.time(),
-                                        "de": {k: de.get(k) for k in ("first_name", "last_name", "username")}}
-                registrar("recurso rechazado: semáforo de privacidad en rojo")
-                return self.tg("sendMessage", chat_id=chat, link_preview_options={"is_disabled": True},
-                               text=self.tx(uid, "semaforo_rojo", motivo=sem["motivo"].rstrip(".")),
-                               reply_markup={"inline_keyboard": [[{"text": self.tx(uid, "b_pedir_revision"),
-                                                                   "callback_data": "rr"}]]})
-            sem["motivo"] = ("Admitida tras revisión manual. " + sem["motivo"])[:300]
         if sem:
             f.update(catalogo.semaforo_en_ficha(sem))
         sugerida = self.sugerir_licencia_visible(chat, uid, f["licencia"], f.pop("licencia_solo_repositorio", False),
@@ -2848,12 +2838,8 @@ class Bot:
                     self.apuntar(usd)
                     registrar("cambio de enlace no guardado: el recurso nuevo no entra")
                     return self.enviar(chat, self.tx(uid, "mudanza_no_entra", motivo=entra["motivo"].rstrip(".")))
-                # Y que en su sitio nuevo no esté en rojo (ADR 0053); si lo está, el enlace no se cambia.
+                # Y el color de su sitio nuevo, sea cual sea (ADR 0053).
                 sem = self.semaforo_de(chat, url)
-                if sem and sem["semaforo"] == "ROJO":
-                    self.apuntar(usd)
-                    registrar("cambio de enlace no guardado: semáforo de privacidad en rojo")
-                    return self.enviar(chat, self.tx(uid, "semaforo_mudanza_rojo", motivo=sem["motivo"].rstrip(".")))
                 if sem:
                     nueva.update(catalogo.semaforo_en_ficha(sem))
         except Exception as error:  # noqa: BLE001

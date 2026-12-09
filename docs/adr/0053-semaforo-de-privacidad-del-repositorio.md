@@ -2,6 +2,13 @@
 
 Fecha: 2026-11-24 · Estado: aceptado
 
+> **Desde el 09-12-2026 (1.46.0) el rojo ya no se rechaza ni desactiva el enlace.** Juanjo: «he cambiado de
+> opinión, que cada uno actúe en conciencia». El bot admite las altas y los cambios de enlace en rojo, con su color en
+> la ficha, y la web abre las rojas como las demás (ADR 0002 de app_edu). La pasada de la noche y los avisos a los
+> autores siguen, con otro texto: el aviso explica que la ficha lleva el rojo y la recomendación de no usarla con
+> alumnado, y cómo quitarlo. Lo que sigue describe cómo se montó el 24-11-2026; donde dice que el rojo no entra o
+> que el enlace se desactiva, ya no vale.
+>
 > Desde el 04-12-2026 el repositorio ya no es una hoja de cálculo: está en `datos/recursos.json` de app_edu y el
 > bot y el semáforo lo escriben en GitHub (ADR 0063). Donde aquí dice «la hoja», léase ese archivo.
 

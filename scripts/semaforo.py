@@ -8,7 +8,7 @@ trae Chromium. Hace tres cosas:
 
   servir    escucha en el puerto 8002 de la red de los bots:
               POST /evaluar {"url"} → {"semaforo", "motivo", "fecha"}: el bot lo pide al preparar
-                la ficha de un recurso, para enseñar el color y no admitir el rojo;
+                la ficha de un recurso, para enseñar el color;
               POST /campus → hace las capturas que el campus tiene pendientes (ADR 0067): el bot lo pide al
                 colocar un recurso;
               GET /salud;
@@ -203,7 +203,7 @@ def dueno_y_correo(url: str, filas_api: list[dict] | None) -> tuple[int | None, 
 
 
 def avisar(app: dict, x: dict, tipo: str, filas_api: list[dict] | None) -> bool:
-    """tipo «rojo» (pasa a rojo: enlace desactivado) o «bien» (deja de serlo: enlace activo otra vez)."""
+    """tipo «rojo» (pasa a rojo) o «bien» (deja de serlo). El enlace sigue activo en los dos casos (09-12-2026)."""
     datos = {"titulo": app["titulo"], "motivo": x["motivo"].rstrip("."), "url": app["url"], "repositorio": REPOSITORIO}
     texto = textos.texto("es", f"semaforo_aviso_{tipo}", **datos)
     asunto = textos.texto("es", f"semaforo_asunto_{tipo}", **datos)
