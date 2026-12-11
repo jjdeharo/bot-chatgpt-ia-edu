@@ -108,6 +108,46 @@ class NotasDelPrograma(unittest.TestCase):
         self.assertEqual(self.b.notas_pendientes(UID).count("[Nota del programa:"), 4)
 
 
+
+class NotasDeLaBiblioteca(unittest.TestCase):
+    """El 11-12-2026, tras publicar el marco de la UNESCO, Juanjo preguntó «se habia hablado de este documento en
+    las conversaciones?» y el bot contestó que no veía ningún documento: la biblioteca no dejaba notas."""
+    FICHA = ("**MARCO DE COMPETENCIAS PARA ESTUDIANTES EN MATERIA DE IA**\n\nUNESCO. (2025). Marco… "
+             "https://doi.org/10.54675/EKCU4552\n\n**Resumen**\nTexto.\n\n**Licencia**\nCC BY-SA 3.0 IGO")
+
+    def setUp(self):
+        b = self.b = bot_sin_arrancar()
+        b.token = "x"
+        b.apuntar = lambda *a, **k: None
+        b.antispam.respuesta = lambda cq: False
+        b.antispam.deshacer = lambda cq: False
+        b.fijar_lengua = lambda uid, de: None
+        b.en_hilo = lambda f, *a: f(*a)
+        b.avisar_juanjo = lambda *a, **k: None
+        b.grupos_de = lambda uid, al_dia=False: {bot.BIBLIOTECA.clave}
+        b.repetido_biblioteca = lambda *a: None
+        b.publicar = lambda p: ("https://t.me/ChatGPTedu/21753/55441", bot.BIBLIOTECA.id, [55440, 55441])
+        b.pendientes[UID] = {"clave": "k1", "ficha": self.FICHA, "compartir": True, "autor": "Juanjo",
+                             "momento": time.time(), "claves": ["x"]}
+
+    def pulsar(self, data):
+        self.b.boton({"id": "1", "from": {"id": UID}, "data": data, "message": {"chat": {"id": UID}, "message_id": 7}})
+
+    def test_ficha_y_publicacion(self):
+        b = self.b
+        b.ensenar_documento(UID, UID)
+        self.pulsar("publicar:k1")
+        notas = b.notas_pendientes(UID)
+        self.assertIn("la ficha de este documento", notas)
+        self.assertIn("https://doi.org/10.54675/EKCU4552", notas)
+        self.assertIn("ha publicado en la Biblioteca digital el documento «MARCO DE COMPETENCIAS", notas)
+        self.assertIn("https://t.me/ChatGPTedu/21753/55441", notas)
+
+    def test_cancelada(self):
+        self.pulsar("cancelar:k1")
+        self.assertIn("ha cancelado la ficha de «MARCO DE COMPETENCIAS", self.b.notas_pendientes(UID))
+
+
 class RehacerElAnuncio(unittest.TestCase):
     def setUp(self):
         # Sin red: el recurso ya está en la web, así que no hay aviso del campus.

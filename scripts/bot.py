@@ -100,7 +100,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.50.1"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.50.2"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2238,6 +2238,8 @@ class Bot:
                 self.guardar_revisiones_bib(d)
             return self.enviar(JUANJO, self.tx(JUANJO, "error_doc"))
         self.apuntar(0.0, publicado=uid)
+        self.nota_programa(uid, f"tras revisarlo una persona, el bot ha publicado en la Biblioteca digital el documento "
+                                f"«{titulo}»: {enlace}. Puede quitarlo con el botón durante 48 horas.")
         self.tg("sendMessage", chat_id=uid, text=self.tx(uid, "revision_bib_si", enlace=enlace),
                 link_preview_options={"is_disabled": True},
                 reply_markup={"inline_keyboard": [[
@@ -2265,6 +2267,9 @@ class Bot:
                     link_preview_options={"is_disabled": True}, reply_markup={"inline_keyboard": botones})
         if m:
             p["mensaje"] = (chat, m["message_id"])
+        # Que Claude sepa de qué documento le hablan si pregunta por él (como en el repositorio, ADR 0052)
+        self.nota_programa(uid, f"el bot le ha enseñado, sin publicar todavía, con «Publicar» y «Cancelar», la ficha "
+                                f"de este documento para la Biblioteca digital: {p['ficha'][:650]}")
 
     def enlace_documento(self, chat: int, uid: int, texto: str, e: dict) -> bool:
         """La dirección del documento que el bot ha pedido porque no la encontró. False si es otra cosa."""
@@ -2366,6 +2371,8 @@ class Bot:
                     except OSError as error:
                         registrar(f"no se ha podido apuntar lo quitado para la web: {error}")
                 registrar("documento quitado de la biblioteca a petición de quien lo aportó")
+                self.nota_programa(uid, "a petición suya, el bot ha quitado de la Biblioteca digital un documento "
+                                        "que había publicado en su nombre.")
                 return self.enviar(uid, self.tx(uid, "quitado_biblioteca"))
             return self.enviar(uid, self.tx(uid, "no_quitar_ya"))
         orden, _, clave = accion.partition(":")
@@ -2382,6 +2389,7 @@ class Bot:
         if not p or time.time() - p["momento"] > CADUCA_FICHA_H * 3600:
             return self.enviar(uid, self.tx(uid, "caducado"))
         if orden != "publicar":
+            self.nota_programa(uid, f"la persona ha cancelado la ficha de «{fichas.titulo(p['ficha'])}»: no se ha publicado.")
             return self.enviar(uid, self.tx(uid, "cancelado"))
         if BIBLIOTECA.clave not in self.grupos_de(uid, al_dia=True):  # por si ha dejado el grupo desde que mandó el documento
             return self.enviar(uid, self.tx(uid, "solo_chatgpt"))
@@ -2396,6 +2404,8 @@ class Bot:
             self.pendientes[uid] = p
             return self.enviar(uid, self.tx(uid, "error_doc"))
         self.apuntar(0.0, publicado=uid)
+        self.nota_programa(uid, f"el bot ha publicado en la Biblioteca digital el documento «{fichas.titulo(p['ficha'])}»: "
+                                f"{enlace}. Puede quitarlo con el botón durante 48 horas.")
         # Como en «¡Comparte tu App!»: 48 horas para quitarlo si se arrepiente (Juanjo, 27-10-2026).
         self.tg("sendMessage", chat_id=uid, text=self.tx(uid, "publicado", enlace=enlace),
                 link_preview_options={"is_disabled": True},

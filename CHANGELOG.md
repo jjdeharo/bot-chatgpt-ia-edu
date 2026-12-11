@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.50.2 — 2026-12-11
+
+- El bot sabe de qué documento le hablan después de enseñar o publicar una ficha de la Biblioteca digital: lo que hace en la biblioteca por su cuenta (la ficha, la publicación, cancelar o quitar) le llega como nota con el siguiente mensaje, igual que en el repositorio (ADR 0052).
+
 ## 1.50.1 — 2026-12-11
 
 - La web de la biblioteca se llama «Sala de lectura», para no confundirla con el tema Biblioteca digital: así lo dicen el enlace de la ficha y el aviso. El aviso dice «en menos de 20 minutos», lo medido, y no «unos 30» (ADR 0068).

@@ -51,6 +51,19 @@ el nombre interno de una herramienta («ho farem amb `cambiar_ficha`»).
    quita «con `x`» y sus variantes en los cinco idiomas y cambia el nombre suelto por palabras normales
    («cambiar la ficha», «la búsqueda»). En los dos bots.
 
+### La Biblioteca digital, también (1.50.2, 11-12-2026)
+
+Las notas del programa se habían puesto solo en el repositorio de VCE. El 11-12-2026, nada más publicar el
+bot el «Marco de competencias para estudiantes en materia de IA» de la UNESCO, Juanjo le preguntó «se habia
+hablado de este documento en las conversaciones?» y el bot contestó «No veo ningún documento en tu mensaje».
+Juanjo: «por que no sabe de que le hablo? no tiene como contexto los 4 ultimos mensajes?».
+
+**Decisión**: la biblioteca deja también su nota al enseñar la ficha de un documento (con el texto de la
+ficha, que lleva el título y el enlace oficial), al publicarlo (con el enlace del grupo, también tras la
+revisión manual del ADR 0050), al cancelar la ficha y al quitar un documento con el botón. Validación:
+`pruebas/test_memoria_programa.py` (`NotasDeLaBiblioteca`) recorre la ficha, «Publicar» y «Cancelar», y las
+412 pruebas pasan.
+
 ## Alternativas descartadas
 
 - **Guardar en el historial las llamadas a las herramientas con sus resultados**: el historial crecería con
