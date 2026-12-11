@@ -27,7 +27,7 @@ while true; do
   python imagenes.py || echo "imágenes: con fallos; se reintenta en la siguiente pasada"
   python indexar.py || ok=0
   # Lo nuevo del tema Biblioteca digital, preparado para su web (ADR 0068): la ficha, con Claude Haiku. Lo sube
-  # el servicio biblioteca pasadas 48 horas. Es un añadido: si falla, la pasada sigue.
+  # el servicio biblioteca en cuanto está. Es un añadido: si falla, la pasada sigue.
   python biblioteca_web.py || echo "biblioteca web: con fallos; se reintenta en la siguiente pasada"
   # La documentación de eXeLearning para Karla bot, tal como la deja memoria-telegram (ADR 0008).
   if [ -n "${DOCS_FUENTES:-}" ]; then

@@ -12,7 +12,7 @@ portada y la búsqueda en el texto. Los PDF que se pueden guardar están en alma
 
 Juanjo pidió que fuera «escalable y lo más desatendida posible»: que lo que se publica en el tema llegue a la web
 sin nadie en medio. El bot ya publica cada documento en el tema con su ficha (ADR de la biblioteca del bot) y solo
-adjunta el archivo si la licencia lo permite. Quien lo aporta tiene 48 horas para quitarlo.
+adjunta el archivo si la licencia lo permite. Quien lo aporta tiene 48 horas para quitarlo con un botón del bot.
 
 ## Decisión
 
@@ -27,10 +27,17 @@ Dos pasos, en dos contenedores, porque el segundo necesita git, node y Pillow, q
    documento (lo que no lo es va a `hechos/` como descartado). Deja `datos/chatgpt/biblioteca-web/pendientes/<id>.json`
    (y `.pdf`). Si el mensaje desaparece del índice (se borró en Telegram), se borra también de pendientes.
 2. **Publicar, en `bot-biblioteca-web`** (`scripts/biblioteca_publicar.py`, imagen `nas/Dockerfile.biblioteca`,
-   cada 15 minutos). Con lo pendiente que lleva más de 48 horas en el grupo: el PDF que se puede guardar va al
+   que mira cada minuto si hay algo que hacer). Con lo pendiente, en cuanto está: el PDF que se puede guardar va al
    almacén abierto y a su `catalogo.json`; la entrada, a `documentos.json`; `construir.py` rehace la web; commit y
    push del almacén y después de la web (así la web nunca apunta a un PDF que no está), y el PDF va a la copia de
-   Hugging Face. Lo publicado pasa a `hechos/`. Los clones viven en `/volume1/docker/bot-chatgpt-ia-edu/biblioteca-web`.
+   Hugging Face. Lo publicado pasa a `hechos/`.
+3. **Quitar, si su autor lo quita.** Al pulsar «Quitar» en el privado del bot (puede durante 48 horas), el bot,
+   además de borrar los mensajes del grupo, apunta sus números en `datos/chatgpt/biblioteca-web/quitar/`. El
+   servicio lo olvida si aún estaba pendiente; si ya estaba en la web, lo saca de la fuente y del almacén y su
+   catálogo (el único caso en que se borra un PDF; queda en el historial de git), `construir.py` borra su portada,
+   su texto y su rastro en la búsqueda, y se sube primero la web y después el almacén; después, fuera de Hugging
+   Face. Solo retira lo que puso el bot (a partir del 55431). Lo que un administrador borre a mano en Telegram se
+   quita de la web a mano. Los clones viven en `/volume1/docker/bot-chatgpt-ia-edu/biblioteca-web`.
 
 **Se guarda copia solo con dos síes**: el del modelo, que lee la licencia de la ficha, y el de las expresiones de
 `fichas.py` con que el bot decide en el grupo si adjunta el archivo. Si la licencia lo permite pero no hay PDF, va
@@ -64,8 +71,9 @@ se abra el siguiente), si falla la copia de Hugging Face y un mes antes de que c
 
 ## Consecuencias
 
-- La web tarda en recoger un documento las 48 horas del plazo más un cuarto de hora, más lo que tarde GitHub
-  Pages (de uno a ocho minutos).
+- Al principio la web esperaba las 48 horas del plazo para quitarlo; Juanjo prefirió que saliera al momento y que
+  el bot lo retirara si su autor lo quita (11-12-2026: «Q lo haga el bot»). Ahora la web lo recoge en el cuarto de
+  hora del índice, más un minuto, más lo que tarde GitHub Pages (de uno a ocho minutos).
 - Quien edite la fuente a mano tiene que hacer `git pull` antes.
 - Lo anterior al 55431 se cargó a mano en la primera versión de la web, también las aportaciones que eran solo un
   enlace (revisadas por agentes el 11-12-2026).

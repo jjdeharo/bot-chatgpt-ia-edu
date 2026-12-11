@@ -2,12 +2,14 @@
 """Sube a la web de la Biblioteca digital lo que deja preparado biblioteca_web.py (ADR 0068).
 
 Corre en su propio contenedor (biblioteca-web, nas/Dockerfile.biblioteca), que trae git, node y Pillow, y
-trabaja en clones de la web del grupo y de los almacenes de PDF (/trabajo). En cada vuelta, lo pendiente que
-lleva más de ESPERA horas publicado en el grupo (las que tiene quien lo aporta para quitarlo):
-  1. si se puede guardar, el PDF va al almacén abierto (biblioteca-pdf, -2…) y a su catalogo.json;
-  2. su entrada va a biblioteca/fuente/documentos.json y herramientas/construir.py rehace la web;
-  3. commit y push del almacén y después de la web, con el token del grupo (solo contenido);
-  4. la copia de Hugging Face recibe el PDF.
+trabaja en clones de la web del grupo y de los almacenes de PDF (/trabajo). Mira cada minuto si hay algo que hacer:
+  · Lo pendiente sale en cuanto está preparado:
+    1. si se puede guardar, el PDF va al almacén abierto (biblioteca-pdf, -2…) y a su catalogo.json;
+    2. su entrada va a biblioteca/fuente/documentos.json y herramientas/construir.py rehace la web;
+    3. commit y push del almacén y después de la web, con el token del grupo (solo contenido);
+    4. la copia de Hugging Face recibe el PDF.
+  · Lo que quien lo aportó quita del grupo con el botón «Quitar» del bot (las 48 horas en que puede hacerlo), que el
+    bot apunta en quitar/<id>, sale de la web, del almacén y de Hugging Face, en el orden contrario.
 Avisa a Juanjo por Telegram, una vez, si algo falla, si el almacén se acerca al tope o si el token caduca pronto.
 
 Uso: biblioteca_publicar.py [--una-vez] [--sin-subir]
@@ -26,7 +28,7 @@ from pathlib import Path
 
 PROYECTO = Path(os.environ.get("PROYECTO", "/proyecto"))
 CARPETA = PROYECTO / "datos/chatgpt/biblioteca-web"
-PENDIENTES, HECHOS = CARPETA / "pendientes", CARPETA / "hechos"
+PENDIENTES, HECHOS, QUITAR = CARPETA / "pendientes", CARPETA / "hechos", CARPETA / "quitar"
 TRABAJO = Path(os.environ.get("TRABAJO", "/trabajo"))
 WEB = TRABAJO / "ChatGPT-IA-edu.github.io"
 ORG = "ChatGPT-IA-edu"
@@ -35,10 +37,10 @@ HF_TOKEN = Path(os.environ.get("HF_TOKEN_FILE", "/credenciales/hf-biblioteca.txt
 HF_REPO = "ChatGPT-IA-edu/biblioteca"
 BOT_CRED = Path(os.environ.get("BOT_CRED", "/credenciales/bot-chatgpt-ia-edu.json"))
 JUANJO = os.environ.get("JUANJO", "")
-ESPERA = timedelta(hours=48)
 TOPE_MB, AVISO_MB = 800, 720          # GitHub Pages no publica sitios de más de 1 GB (ADR 2 de la biblioteca)
-VUELTA = 900                          # segundos entre vueltas
+VUELTA = 60                           # segundos entre vueltas: sin trabajo, solo mira dos carpetas
 AVISOS = CARPETA / "avisos.json"      # qué se ha avisado ya, para no repetirlo
+CORTE = 55431                         # lo anterior lo cargó a mano la primera versión (ADR 0068)
 AUTOR = ("Bot de IA Educativa", "biblioteca@chatgpt-ia-edu.github.io")
 
 
@@ -129,13 +131,80 @@ def subir_hf(pdfs: list[Path], catalogo: Path) -> None:
         avisar("hf", f"no se ha podido poner al día la copia de Hugging Face ({type(e).__name__}).")
 
 
-def vuelta(subir: bool) -> None:
-    ahora = datetime.now(UTC)
-    listos = []
-    for f in sorted(PENDIENTES.glob("*.json")):
-        d = json.loads(f.read_text())
-        if ahora - datetime.fromisoformat(d["publicado"]) >= ESPERA:
-            listos.append(d)
+def construir() -> None:
+    herramientas = WEB / "biblioteca/herramientas"
+    if not (herramientas / "node_modules").exists():
+        subprocess.run(["npm", "ci", "--silent"], cwd=herramientas, check=True)
+    r = subprocess.run([sys.executable, str(herramientas / "construir.py"), "--pdfs", str(PENDIENTES)],
+                       capture_output=True, text=True, check=False)
+    registrar(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "construir.py sin salida")
+    if r.returncode:
+        raise RuntimeError(f"construir.py: {r.stderr.strip()[-400:]}")
+
+
+def hecho(id_: int, **datos) -> None:
+    (HECHOS / f"{id_}.json").write_text(json.dumps({"id": id_, **datos}, ensure_ascii=False))
+
+
+def quitar(subir: bool) -> None:
+    """Lo que quien lo aportó ha quitado del grupo. El bot apunta los mensajes que ha borrado (el documento y su
+    ficha); el que está en la web es el del documento."""
+    marcas = sorted(int(f.name) for f in QUITAR.glob("*") if f.name.isdigit())
+    if not marcas:
+        return
+    for i in marcas:   # aún sin publicar: basta con olvidarlo
+        if (PENDIENTES / f"{i}.json").exists():
+            for ext in ("json", "pdf"):
+                (PENDIENTES / f"{i}.{ext}").unlink(missing_ok=True)
+            hecho(i, quitado="antes de publicarse")
+            registrar(f"{i}: quitado por quien lo aportó antes de publicarse")
+    clon("ChatGPT-IA-edu.github.io")
+    fuente = WEB / "biblioteca/fuente/documentos.json"
+    docs = json.loads(fuente.read_text())
+    fuera = [d for d in docs if d["id"] in marcas and d["id"] > CORTE]   # solo lo que puso el bot
+    almacenes_tocados, pdfs_fuera = {}, []
+    for d in fuera:
+        if d.get("almacen"):
+            almacen = almacenes_tocados.get(d["almacen"]) or clon(d["almacen"])
+            almacenes_tocados[d["almacen"]] = almacen
+            (almacen / f"{d['id']}.pdf").unlink(missing_ok=True)
+            cat = [c for c in json.loads((almacen / "catalogo.json").read_text()) if c["id"] != d["id"]]
+            (almacen / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1))
+            pdfs_fuera.append(d["id"])
+    if fuera:
+        docs = [d for d in docs if d not in fuera]
+        fuente.write_text(json.dumps(docs, ensure_ascii=False, indent=1))
+        construir()   # borra también su portada, su texto y su rastro en la búsqueda
+        mensaje = "Biblioteca: quitado " + "; ".join(f"{d['corto']} ({d['id']})" for d in fuera) + \
+                  ", a petición de quien lo aportó"
+        for repo in [WEB, *almacenes_tocados.values()]:
+            git("add", "-A", cwd=repo)
+            if git("status", "--porcelain", cwd=repo).strip():
+                git("commit", "--quiet", "-m", mensaje, cwd=repo)
+        if not subir:
+            registrar("sin subir (--sin-subir): " + mensaje)
+            return
+        for repo in [WEB, *almacenes_tocados.values()]:   # primero la web, para que no apunte a un PDF que ya no está
+            git("push", "--quiet", cwd=repo)
+        registrar("publicado: " + mensaje)
+        if pdfs_fuera and HF_TOKEN.exists():
+            try:
+                from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
+                ops = [CommitOperationDelete(f"pdf/{i}.pdf") for i in pdfs_fuera]
+                ops += [CommitOperationAdd("catalogo.json", str(a / "catalogo.json")) for a in almacenes_tocados.values()][-1:]
+                HfApi(token=HF_TOKEN.read_text().strip()).create_commit(
+                    HF_REPO, repo_type="dataset", operations=ops, commit_message=f"Quitado(s) {pdfs_fuera}, a petición de quien lo aportó")
+            except Exception as e:  # noqa: BLE001
+                registrar(f"Hugging Face: {e}")
+                avisar("hf", f"no se ha podido quitar de la copia de Hugging Face un documento retirado ({type(e).__name__}).")
+        for d in fuera:
+            hecho(d["id"], quitado="de la web")
+    for i in marcas:
+        (QUITAR / str(i)).unlink(missing_ok=True)
+
+
+def publicar(subir: bool) -> None:
+    listos = [json.loads(f.read_text()) for f in sorted(PENDIENTES.glob("*.json"))]
     if not listos:
         return
     clon("ChatGPT-IA-edu.github.io")
@@ -181,14 +250,7 @@ def vuelta(subir: bool) -> None:
     fuente.write_text(json.dumps(docs, ensure_ascii=False, indent=1))
     if nuevos_pdf:
         (almacen / "catalogo.json").write_text(json.dumps(catalogo, ensure_ascii=False, indent=1))
-    herramientas = WEB / "biblioteca/herramientas"
-    if not (herramientas / "node_modules").exists():
-        subprocess.run(["npm", "ci", "--silent"], cwd=herramientas, check=True)
-    r = subprocess.run([sys.executable, str(herramientas / "construir.py"), "--pdfs", str(PENDIENTES)],
-                       capture_output=True, text=True, check=False)
-    registrar(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "construir.py sin salida")
-    if r.returncode:
-        raise RuntimeError(f"construir.py: {r.stderr.strip()[-400:]}")
+    construir()
     mensaje = "Biblioteca: " + "; ".join(titulos) + " (ficha hecha por el bot con Claude Haiku)"
     for repo in ([almacen] if nuevos_pdf else []) + [WEB]:
         git("add", "-A", cwd=repo)
@@ -213,14 +275,16 @@ def vuelta(subir: bool) -> None:
 def principal(una_vez: bool, subir: bool) -> None:
     PENDIENTES.mkdir(parents=True, exist_ok=True)
     HECHOS.mkdir(parents=True, exist_ok=True)
+    QUITAR.mkdir(parents=True, exist_ok=True)
     TRABAJO.mkdir(parents=True, exist_ok=True)
     Path(os.environ.get("HOME", TRABAJO / ".home")).mkdir(parents=True, exist_ok=True)
     preparar_git()
     while True:
         try:
-            if datetime.now().hour == 9:
+            if datetime.now().strftime("%H:%M") == "09:00":
                 caducidad_token()
-            vuelta(subir)
+            quitar(subir)
+            publicar(subir)
         except Exception as e:  # noqa: BLE001 — se avisa y se reintenta en la siguiente vuelta
             registrar(f"error: {e}")
             avisar("error", f"no se ha podido publicar lo nuevo ({str(e)[:300]}). Se reintenta cada 15 minutos.")

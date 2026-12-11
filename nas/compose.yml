@@ -8,8 +8,8 @@
 #   indice       cada 15 minutos trae los mensajes nuevos de los cuatro grupos y pone al día sus
 #                índices y el de la documentación de eXeLearning; de madrugada los rehace
 #                enteros para retirar lo borrado
-#   biblioteca   cada 15 minutos sube a la web de la Biblioteca digital lo que el índice ha preparado
-#                del tema del grupo, pasadas 48 horas (ADR 0068); imagen propia (nas/Dockerfile.biblioteca)
+#   biblioteca   sube a la web de la Biblioteca digital lo que el índice ha preparado del tema del grupo,
+#                y quita lo que su autor retira (ADR 0068); imagen propia (nas/Dockerfile.biblioteca)
 #
 #   docker compose up -d --build      construir y arrancar
 #   docker compose logs -f bot        ver el bot

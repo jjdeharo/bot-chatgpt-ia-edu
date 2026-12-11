@@ -76,8 +76,9 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
 7. `scripts/karla.py` atiende a Karla bot; `scripts/documentacion.py` trocea por
    apartados la documentación de eXeLearning para que pueda buscar en ella.
 8. `scripts/biblioteca_web.py` prepara para la [web de la Biblioteca digital](https://chatgpt-ia-edu.github.io/biblioteca/)
-   lo nuevo del tema, con su ficha hecha por Claude Haiku 5.5, y `scripts/biblioteca_publicar.py` lo sube 48 horas
-   después: el PDF al almacén, la ficha a la web y la copia a Hugging Face (ADR 0068).
+   lo nuevo del tema, con su ficha hecha por Claude Haiku 5.5, y `scripts/biblioteca_publicar.py` lo sube en cuanto
+   está: el PDF al almacén, la ficha a la web y la copia a Hugging Face. Si quien lo aportó lo quita del grupo con
+   el botón del bot, lo retira de los tres sitios (ADR 0068).
 
 Cada vez que alguien publica algo con un bot, ese bot se lo cuenta a Juanjo
 por privado con el enlace, para que pueda verlo: un documento nuevo en la

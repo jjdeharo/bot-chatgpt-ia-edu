@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.48.0 — 2026-12-11
+
+- Lo que se publica en el tema Biblioteca digital sale en la web en unos minutos, sin esperar las 48 horas. Si quien lo aportó lo quita del grupo con el botón del bot, el bot lo retira también de la web, del almacén de PDF y de Hugging Face (ADR 0068).
+
 ## 1.47.0 — 2026-12-11
 
 - El bot mantiene la web de la Biblioteca digital: lo que se publica en el tema lo prepara con su ficha (Claude Haiku) y, pasadas las 48 horas en que quien lo aporta puede quitarlo, sube el PDF al almacén si la licencia lo permite, añade la ficha a la web y pone al día la copia de Hugging Face. Si algo falla, el almacén se llena o el token va a caducar, avisa a Juanjo (ADR 0068).

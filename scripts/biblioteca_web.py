@@ -7,8 +7,8 @@ Biblioteca digital lo publicado después de CORTE que aún no está en la web: u
 una ficha sola (lo que no se puede compartir). De cada uno baja el PDF (del mensaje o, si la ficha solo trae
 la dirección, de ella), pide a Claude Haiku la ficha de la web a partir de la de Telegram y lo deja en
 datos/chatgpt/biblioteca-web/pendientes/<id>.json (y .pdf). Lo sube a la web el servicio biblioteca-web
-(biblioteca_publicar.py), pasadas las 48 horas en que quien lo aporta puede quitarlo. Si el mensaje
-desaparece del índice (se borró en Telegram), se borra también de pendientes.
+(biblioteca_publicar.py) en cuanto está preparado; si quien lo aportó lo quita del grupo con el botón del bot,
+lo retira de la web. Si el mensaje desaparece del índice (se borró en Telegram), se borra también de pendientes.
 
 Uso: biblioteca_web.py [--sin-claude] [--probar ID]
   --sin-claude  solo dice qué haría
@@ -161,7 +161,9 @@ async def principal(sin_claude: bool, probar: int | None = None) -> None:
     except (OSError, ValueError) as e:
         print(f"biblioteca web: no se ha podido leer la web ({e}); se reintenta en la siguiente pasada")
         return
-    hechos = en_web | {int(f.stem) for f in PENDIENTES.glob("*.json")} | {int(f.stem) for f in HECHOS.glob("*.json")}
+    quitados = {int(f.name) for f in (CARPETA / "quitar").glob("*") if f.name.isdigit()}
+    hechos = (en_web | quitados | {int(f.stem) for f in PENDIENTES.glob("*.json")}
+              | {int(f.stem) for f in HECHOS.glob("*.json")})
     lista = [x for x in candidatos(ms, set()) if x[0]["id"] == probar] if probar else candidatos(ms, hechos)
     if not lista:
         print("biblioteca web: nada nuevo")

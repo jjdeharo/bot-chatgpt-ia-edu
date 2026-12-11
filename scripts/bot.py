@@ -63,6 +63,7 @@ import textos
 ZONA = ZoneInfo("Europe/Madrid")
 BASE = Path(__file__).resolve().parent.parent
 ESTADO = BASE / "datos" / "estado-bot.json"
+QUITAR_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "quitar"   # lo que la web tiene que retirar (ADR 0068)
 REVISIONES_BIB = BASE / "datos" / "revisiones-biblioteca.json"     # lo que se pidió revisar a mano (ADR 0050)
 CORRECCIONES_BIB = BASE / "datos" / "correcciones-biblioteca.jsonl"  # lo que el bot rechazó y se publicó
 SIN_RESOLVER = BASE / "datos" / "sin-resolver.jsonl"
@@ -92,7 +93,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.47.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.48.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2350,6 +2351,13 @@ class Bot:
                             for i in retirados:
                                 publicaciones.pop(i)
                             guardar_estado(estado)
+                    # Fuera también de la web de la biblioteca, si ya estaba (ADR 0068)
+                    try:
+                        QUITAR_WEB.mkdir(parents=True, exist_ok=True)
+                        for i in ids.split("-"):
+                            (QUITAR_WEB / i).touch()
+                    except OSError as error:
+                        registrar(f"no se ha podido apuntar lo quitado para la web: {error}")
                 registrar("documento quitado de la biblioteca a petición de quien lo aportó")
                 return self.enviar(uid, self.tx(uid, "quitado_biblioteca"))
             return self.enviar(uid, self.tx(uid, "no_quitar_ya"))
