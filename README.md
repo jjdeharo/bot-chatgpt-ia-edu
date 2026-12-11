@@ -75,6 +75,9 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
    solo las cifras, para el Diario de IA Educativa (`datos/comunidades/`, ADR 0032).
 7. `scripts/karla.py` atiende a Karla bot; `scripts/documentacion.py` trocea por
    apartados la documentación de eXeLearning para que pueda buscar en ella.
+8. `scripts/biblioteca_web.py` prepara para la [web de la Biblioteca digital](https://chatgpt-ia-edu.github.io/biblioteca/)
+   lo nuevo del tema, con su ficha hecha por Claude Haiku 5.5, y `scripts/biblioteca_publicar.py` lo sube 48 horas
+   después: el PDF al almacén, la ficha a la web y la copia a Hugging Face (ADR 0068).
 
 Cada vez que alguien publica algo con un bot, ese bot se lo cuenta a Juanjo
 por privado con el enlace, para que pueda verlo: un documento nuevo en la
@@ -126,6 +129,11 @@ de cada regla del antispam (`nas/spam.py` y `nas/NORMAS-spam.md`, ADR 0064).
 Las notas de voz las pasa a texto el contenedor `bot-voz` (`scripts/voz.py`, ADR 0022), que corre con
 la imagen, el entorno de Python y el modelo faster-whisper «small» del boletín semanal, montados en solo
 lectura desde `../boletin-semanal`. Si se para, los bots piden la pregunta por escrito.
+
+La web de la Biblioteca digital la pone al día el contenedor `bot-biblioteca-web`, con su propia imagen
+(`nas/Dockerfile.biblioteca`: git, node y Pillow), los clones en `biblioteca-web/` y las credenciales
+`github-biblioteca.txt` (token del grupo, solo contenido; caduca el 12-12-2027) y `hf-biblioteca.txt` (ADR 0068).
+`docker logs bot-biblioteca-web` dice qué ha publicado.
 
 Los dos bots y el índice comparten una sola copia del modelo de significado,
 en el contenedor `bot-significado` (ADR 0012). Si se para, los bots siguen
@@ -181,7 +189,7 @@ avisa a Juanjo por Telegram.
 
 ## Gasto
 
-Cada pregunta cuesta del orden de 0,001–0,003 USD; una ficha de recurso para el repositorio, entre 0,03 y 0,10 USD según el tamaño del recurso (la lee Sonnet entera), y un documento de la Biblioteca, unos 0,06 USD. Tiene un tope mensual en la
+Cada pregunta cuesta del orden de 0,001–0,003 USD; una ficha de recurso para el repositorio, entre 0,03 y 0,10 USD según el tamaño del recurso (la lee Sonnet entera), y un documento de la Biblioteca, unos 0,06 USD, más 0,001 USD de su ficha para la web. Tiene un tope mensual en la
 consola de Claude y otro en el propio bot, que avisa a Juanjo al 80 %; si Anthropic corta por falta de créditos o por el límite de la consola, el bot también le avisa (ADR 0024). No hay cupos a la vista: los cupos por
 persona solo entran el día que se gasta más del doble de lo que toca, y quien
 hace más de 30 consultas en una hora tiene que esperar (ADR 0006).

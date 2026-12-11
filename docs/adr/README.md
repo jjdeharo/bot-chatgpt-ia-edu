@@ -69,5 +69,6 @@
 | [0065](0065-la-verificacion-de-quien-entra.md) | La verificación de quien entra, sin AntiUserbotsBot | aceptado |
 | [0066](0066-los-expulsados-a-mano-vetados-en-los-demas-grupos.md) | Los expulsados a mano, vetados en los demás grupos | aceptado |
 | [0067](0067-el-bot-coloca-cada-recurso-en-el-campus.md) | El bot coloca cada recurso en el campus | aceptado |
+| [0068](0068-el-bot-mantiene-la-web-de-la-biblioteca.md) | El bot mantiene la web de la Biblioteca digital | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

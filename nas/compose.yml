@@ -8,6 +8,8 @@
 #   indice       cada 15 minutos trae los mensajes nuevos de los cuatro grupos y pone al día sus
 #                índices y el de la documentación de eXeLearning; de madrugada los rehace
 #                enteros para retirar lo borrado
+#   biblioteca   cada 15 minutos sube a la web de la Biblioteca digital lo que el índice ha preparado
+#                del tema del grupo, pasadas 48 horas (ADR 0068); imagen propia (nas/Dockerfile.biblioteca)
 #
 #   docker compose up -d --build      construir y arrancar
 #   docker compose logs -f bot        ver el bot
@@ -152,3 +154,26 @@ services:
       - ../memoria-telegram/repo/material/exelearning:/documentacion/material:ro
       - ../memoria-telegram/repo/fuentes:/documentacion/fuentes:ro
     depends_on: [bot, significado]
+
+  # La web de la Biblioteca digital (ADR 0068): clones de la web del grupo y de los almacenes de PDF en
+  # ./biblioteca-web, con el token del grupo (solo contenido) y el de Hugging Face de la organización.
+  biblioteca:
+    build:
+      context: ./repo
+      dockerfile: nas/Dockerfile.biblioteca
+    image: bot-biblioteca-web:local
+    container_name: bot-biblioteca-web
+    restart: unless-stopped
+    user: "1000:10"
+    command: ["python3", "biblioteca_publicar.py"]
+    environment:
+      HOME: /trabajo/.home
+      TRABAJO: /trabajo
+      JUANJO: "218499880"
+      BOT_CRED: /credenciales/bot-chatgpt-ia-edu.json
+      GITHUB_TOKEN_FILE: /credenciales/github-biblioteca.txt
+      HF_TOKEN_FILE: /credenciales/hf-biblioteca.txt
+    volumes:
+      - ./repo:/proyecto
+      - ./credenciales:/credenciales:ro
+      - ./biblioteca-web:/trabajo

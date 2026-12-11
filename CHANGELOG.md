@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.47.0 — 2026-12-11
+
+- El bot mantiene la web de la Biblioteca digital: lo que se publica en el tema lo prepara con su ficha (Claude Haiku) y, pasadas las 48 horas en que quien lo aporta puede quitarlo, sube el PDF al almacén si la licencia lo permite, añade la ficha a la web y pone al día la copia de Hugging Face. Si algo falla, el almacén se llena o el token va a caducar, avisa a Juanjo (ADR 0068).
+
 ## 1.46.0 — 2026-12-09
 
 - El bot admite los recursos con el semáforo de privacidad en rojo, en las altas y en los cambios de enlace: se publican con su color en la ficha, para que quien la mire decida. El aviso nocturno a los autores ya no dice que el enlace se desactiva, porque la web abre las rojas como las demás. La ayuda lo explica en los cinco idiomas (ADR 0053).

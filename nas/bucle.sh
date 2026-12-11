@@ -26,6 +26,9 @@ while true; do
   # marca no se pierde: es un añadido, no la puesta al día.
   python imagenes.py || echo "imágenes: con fallos; se reintenta en la siguiente pasada"
   python indexar.py || ok=0
+  # Lo nuevo del tema Biblioteca digital, preparado para su web (ADR 0068): la ficha, con Claude Haiku. Lo sube
+  # el servicio biblioteca pasadas 48 horas. Es un añadido: si falla, la pasada sigue.
+  python biblioteca_web.py || echo "biblioteca web: con fallos; se reintenta en la siguiente pasada"
   # La documentación de eXeLearning para Karla bot, tal como la deja memoria-telegram (ADR 0008).
   if [ -n "${DOCS_FUENTES:-}" ]; then
     # shellcheck disable=SC2086 — son varias carpetas separadas por espacios

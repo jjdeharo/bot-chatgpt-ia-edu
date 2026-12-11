@@ -1,0 +1,72 @@
+# 68. El bot mantiene la web de la Biblioteca digital
+
+Fecha: 2026-12-11 · Estado: aceptado
+
+## Contexto
+
+La web de la Biblioteca digital (https://chatgpt-ia-edu.github.io/biblioteca/, en el repositorio de la web del
+grupo, carpeta `biblioteca/`, con su ADR 1 a 5) reúne los documentos del tema Biblioteca digital con su ficha, su
+portada y la búsqueda en el texto. Los PDF que se pueden guardar están en almacenes aparte
+(`ChatGPT-IA-edu/biblioteca-pdf`, y `-2`… al pasar de 800 MB) y en una copia en Hugging Face. Todo sale de
+`biblioteca/fuente/documentos.json` con `biblioteca/herramientas/construir.py`.
+
+Juanjo pidió que fuera «escalable y lo más desatendida posible»: que lo que se publica en el tema llegue a la web
+sin nadie en medio. El bot ya publica cada documento en el tema con su ficha (ADR de la biblioteca del bot) y solo
+adjunta el archivo si la licencia lo permite. Quien lo aporta tiene 48 horas para quitarlo.
+
+## Decisión
+
+Dos pasos, en dos contenedores, porque el segundo necesita git, node y Pillow, que la imagen de los bots no tiene:
+
+1. **Preparar, en el índice** (`scripts/biblioteca_web.py`, desde `nas/bucle.sh`, cada 15 minutos). Busca en el
+   tema lo publicado después del mensaje 55431 que no está en la web (lee `documentos.json` publicado), ni
+   preparado, ni hecho: un PDF con su ficha en respuesta, o una ficha sola con «Resumen» y «Licencia» (lo que no
+   se puede compartir). Baja el PDF con la cuenta de Telethon; si la ficha solo trae la dirección, la prueba por si
+   es un PDF. Claude Haiku 5.5 hace la ficha de la web a partir de la del grupo y del arranque del PDF, con salida
+   estructurada: las etiquetas, los temas y las procedencias solo pueden ser los de la web, y dice si es un
+   documento (lo que no lo es va a `hechos/` como descartado). Deja `datos/chatgpt/biblioteca-web/pendientes/<id>.json`
+   (y `.pdf`). Si el mensaje desaparece del índice (se borró en Telegram), se borra también de pendientes.
+2. **Publicar, en `bot-biblioteca-web`** (`scripts/biblioteca_publicar.py`, imagen `nas/Dockerfile.biblioteca`,
+   cada 15 minutos). Con lo pendiente que lleva más de 48 horas en el grupo: el PDF que se puede guardar va al
+   almacén abierto y a su `catalogo.json`; la entrada, a `documentos.json`; `construir.py` rehace la web; commit y
+   push del almacén y después de la web (así la web nunca apunta a un PDF que no está), y el PDF va a la copia de
+   Hugging Face. Lo publicado pasa a `hechos/`. Los clones viven en `/volume1/docker/bot-chatgpt-ia-edu/biblioteca-web`.
+
+**Se guarda copia solo con dos síes**: el del modelo, que lee la licencia de la ficha, y el de las expresiones de
+`fichas.py` con que el bot decide en el grupo si adjunta el archivo. Si la licencia lo permite pero no hay PDF, va
+como enlace con `no_descargable` y la ficha de la web lo explica. El error posible es quedarse corto: se corrige a
+mano en la fuente.
+
+**Credenciales**: un token fine-grained de la organización ChatGPT-IA-edu, «biblioteca-nas», con permiso de escribir
+contenido solo en la web y en los almacenes (`credenciales/github-biblioteca.txt`; caduca el 12-12-2027), y el de
+Hugging Face de la organización (`credenciales/hf-biblioteca.txt`). git lo lee del archivo en cada uso: no va en
+las direcciones ni en la configuración. Los commits van firmados «Bot de IA Educativa».
+
+**Avisos a Juanjo** por el Bot de IA Educativa, uno por asunto y día: si falla la publicación (se reintenta cada
+15 minutos y lo que quedó a medias se deshace), si el almacén pasa de 720 MB o se llena (lo nuevo espera hasta que
+se abra el siguiente), si falla la copia de Hugging Face y un mes antes de que caduque el token.
+
+**Gasto**: unos 0,001 USD por documento con Haiku, con un tope propio de 1 USD al mes
+(`biblioteca-web/gasto.json`) que solo frena un error.
+
+## Evidencia
+
+- Ficha probada el 11-12-2026 con dos documentos ya revisados a mano, desde el NAS (`--probar ID`): en el 55430
+  (Generalitat, CC BY 4.0) coinciden tema, procedencia (`cataluna`), licencia y veredicto; en el 54810 (AEPD)
+  coinciden tema y procedencia (`estado`) y el bot da `solo_enlace`, porque la ficha del grupo dice que no se puede
+  compartir, mientras que el aviso legal de la AEPD sí la da CC BY-NC-SA para sus guías: el error aceptado. La
+  primera versión del esquema confundía la Generalitat con el Estado y cortaba el título corto a media palabra; se
+  corrigió con ejemplos en el esquema y un corte por palabras. 0,0008 USD cada ficha.
+- Publicación probada en el NAS con un documento de prueba y `--sin-subir`: el PDF y el catálogo en un commit del
+  almacén, la entrada, la portada, el texto y la búsqueda en otro de la web. Al principio un documento nuevo
+  reescribía los 1.189 archivos de la búsqueda; desde la 1.1.2 de la biblioteca el índice va por número de
+  documento y toca solo los trozos de sus palabras (134 archivos en la prueba).
+
+## Consecuencias
+
+- La web tarda en recoger un documento las 48 horas del plazo más un cuarto de hora, más lo que tarde GitHub
+  Pages (de uno a ocho minutos).
+- Quien edite la fuente a mano tiene que hacer `git pull` antes.
+- Lo anterior al 55431 se cargó a mano en la primera versión de la web, también las aportaciones que eran solo un
+  enlace (revisadas por agentes el 11-12-2026).
+- Si el token caduca y no se renueva, el bot avisa y lo pendiente se queda en `pendientes/` sin perderse.
