@@ -22,7 +22,7 @@ su ficha y la guarda en el catálogo (`datos/recursos.json` de su repositorio, A
 los quita, y los cambios también se pueden pedir con sus palabras (`scripts/catalogo.py`). Si lo rechaza por su contenido, quien lo
 aporta puede pedir una revisión manual (ADR 0004). Tras el alta, le da sitio en el
 [campus](https://vibe-coding-educativo.github.io/app_edu/campus/) del repositorio, y el semáforo de privacidad le hace
-la captura (`scripts/campus.py`, ADR 0067). Cada aportación es solo para los miembros de su grupo.
+la captura (`scripts/campus.py`, ADR 0067); el anuncio en el grupo lleva su dirección en el campus. Cada aportación es solo para los miembros de su grupo.
 Si le piden ayuda para enseñar (ideas, consejo, una clase, una rúbrica), la
 prepara con lo que se ha compartido en los grupos: cada idea con quién la
 compartió, cuándo y el enlace, y aparte lo que añade el bot (ADR 0011).

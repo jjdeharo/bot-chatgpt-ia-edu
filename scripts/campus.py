@@ -36,6 +36,7 @@ import re
 import time
 import unicodedata
 import urllib.error
+import urllib.request
 from urllib.parse import urlparse
 
 import catalogo_datos as cd
@@ -146,6 +147,30 @@ def vivos() -> dict[str, dict]:
     """Los recursos del repositorio, por su clave."""
     doc, _ = cd.leer()
     return {clave(r.get("fecha")): r for r in doc.get("recursos", []) if clave(r.get("fecha")) and r.get("url")}
+
+
+# --- la dirección de cada recurso en el campus, para el anuncio del bot -------------------------------------------------
+WEB_CAMPUS = "https://vibe-coding-educativo.github.io/app_edu/campus/"
+PUBLICADOS = "https://vibe-coding-educativo.github.io/app_edu/datos/recursos.json"   # lo que ya sirve la web
+
+
+def clave_de(url: str) -> str:
+    """La clave del recurso del repositorio con ese enlace; vacía si no está."""
+    n = cd.normalizar(url)
+    return next((k for k, r in vivos().items() if cd.normalizar(r.get("url")) == n), "")
+
+
+def enlace(k: str) -> str:
+    """La dirección corta del recurso (campus 1.32.0): lleva a su pared esté donde esté, también en «Novedades»."""
+    return f"{WEB_CAMPUS}#{k}"
+
+
+def publicados() -> set[str]:
+    """Las claves de lo que la web ya sirve. Con ellas, la dirección corta enseña el recurso: el campus lee ese mismo
+    archivo, y una alta se publica en uno o dos minutos (medido en diciembre de 2026: de 35 a 61 s)."""
+    with urllib.request.urlopen(f"{PUBLICADOS}?t={int(time.time())}", timeout=15) as r:
+        doc = json.load(r)
+    return {clave(x.get("fecha")) for x in doc.get("recursos", [])} - {""}
 
 
 # --- colocar: lo hace el bot, con Claude ------------------------------------------------------------------------------

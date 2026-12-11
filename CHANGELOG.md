@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.50.0 — 2026-12-11
+
+- El anuncio de «¡Comparte tu App!» lleva, debajo del enlace del recurso, su sitio en el campus de Vibe Coding Educativo. Si la web aún no lo tiene, un aviso debajo dice que estará en uno o dos minutos; el bot lo borra en cuanto ya está (ADR 0067).
+
 ## 1.49.1 — 2026-12-11
 
 - Sin copia de la Biblioteca digital en Hugging Face: el bot ya no la pone al día y se ha borrado (ADR 0068).

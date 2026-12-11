@@ -6,15 +6,19 @@ Sin red, sin Telegram y sin gastar API.
 
     .venv/bin/python -m unittest pruebas/test_memoria_programa.py
 """
+import json
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent / "scripts"))
 sys.path.insert(0, str(AQUI))
 import bot  # noqa: E402
+import campus  # noqa: E402
 import consultar  # noqa: E402
 import karla  # noqa: E402
 import textos  # noqa: E402
@@ -106,6 +110,11 @@ class NotasDelPrograma(unittest.TestCase):
 
 class RehacerElAnuncio(unittest.TestCase):
     def setUp(self):
+        # Sin red: el recurso ya está en la web, así que no hay aviso del campus.
+        for nombre, valor in (("clave_de", lambda url: "20261211100000000"), ("publicados", lambda: {"20261211100000000"})):
+            parche = mock.patch.object(campus, nombre, valor)
+            parche.start()
+            self.addCleanup(parche.stop)
         b = self.b = bot_sin_arrancar()
         b.token = "x"
         b.apuntar = lambda *a, **k: None
@@ -158,8 +167,78 @@ class RehacerElAnuncio(unittest.TestCase):
 
     def test_textos_en_cinco_idiomas(self):
         for lengua in textos.LENGUAS:
-            for clave in ("quitado_grupo", "quitado_grupo_sin_rehacer", "b_rehacer"):
+            for clave in ("quitado_grupo", "quitado_grupo_sin_rehacer", "b_rehacer", "en_campus", "aviso_campus"):
                 self.assertIn(clave, textos.TEXTOS[lengua], f"{clave} en {lengua}")
+
+
+class SitioEnElCampus(unittest.TestCase):
+    """El anuncio lleva la dirección corta del recurso en el campus y, si la web aún no lo sirve, un aviso que se borra
+    cuando ya lo sirve (Juanjo, 11-12-2026)."""
+    CLAVE = "20261211100000000"
+
+    def setUp(self):
+        self.servidos = set()
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        self.avisos = Path(carpeta.name) / "avisos-campus"
+        for objeto, nombre, valor in ((campus, "clave_de", lambda url: self.CLAVE), (campus, "publicados", lambda: self.servidos),
+                                      (bot, "AVISOS_CAMPUS", self.avisos)):
+            parche = mock.patch.object(objeto, nombre, valor)
+            parche.start()
+            self.addCleanup(parche.stop)
+        b = self.b = bot_sin_arrancar()
+        b.token = "x"
+        b.apuntar = lambda *a, **k: None
+        b.compartir[UID] = {"ficha": FICHA, "usuario": "ana", "texto": "Ana Pérez ha compartido su simulador.",
+                            "momento": time.time()}
+
+    def envios(self):
+        return [k for m, k in self.b.llamadas if m == "sendMessage" and k.get("chat_id") == bot.CATALOGO.id]
+
+    def test_el_anuncio_lleva_el_campus(self):
+        texto = self.b.texto_compartir(UID, self.b.compartir[UID])
+        self.assertTrue(texto.endswith(f"{FICHA['url']}\n\n🏫 Su sitio en el campus: {campus.WEB_CAMPUS}#{self.CLAVE}"))
+
+    def test_sin_clave_sale_sin_campus(self):
+        with mock.patch.object(campus, "clave_de", side_effect=OSError("sin red")):
+            texto = self.b.texto_compartir(UID, self.b.compartir[UID])
+        self.assertTrue(texto.endswith(FICHA["url"]))
+
+    def test_ya_publicado_sin_aviso(self):
+        self.servidos.add(self.CLAVE)
+        self.b.boton_compartir(UID, "rcp")
+        self.assertEqual(len(self.envios()), 1)
+        self.assertFalse(self.avisos.exists() and any(self.avisos.iterdir()))
+
+    def test_aviso_que_se_borra_cuando_esta(self):
+        b = self.b
+        b.boton_compartir(UID, "rcp")
+        anuncio, aviso = self.envios()
+        self.assertIn("#" + self.CLAVE, anuncio["text"])
+        self.assertEqual(aviso["text"], textos.texto("es", "aviso_campus"))
+        self.assertEqual(aviso["reply_parameters"], {"message_id": 99})
+        self.assertTrue((self.avisos / "99.json").exists())
+        b.avisos_campus_si_toca()  # todavía no está: el aviso sigue
+        self.assertTrue((self.avisos / "99.json").exists())
+        self.servidos.add(self.CLAVE)
+        b.avisos_campus_mirado = 0
+        b.avisos_campus_si_toca()
+        self.assertIn(("deleteMessage", {"chat_id": bot.CATALOGO.id, "message_id": 99}), b.llamadas)
+        self.assertFalse((self.avisos / "99.json").exists())
+
+    def test_a_las_47_horas_se_borra(self):
+        self.avisos.mkdir()
+        (self.avisos / "70.json").write_text(json.dumps({"mensaje": 71, "clave": self.CLAVE, "momento": time.time() - 47.5 * 3600}))
+        self.b.avisos_campus_si_toca()
+        self.assertIn(("deleteMessage", {"chat_id": bot.CATALOGO.id, "message_id": 71}), self.b.llamadas)
+
+    def test_quitar_el_anuncio_quita_el_aviso(self):
+        self.avisos.mkdir()
+        (self.avisos / "55.json").write_text(json.dumps({"mensaje": 56, "clave": self.CLAVE, "momento": time.time()}))
+        n = "55"
+        self.b.boton_recurso(UID, f"rcq:{n}:{self.b.firma(UID, n)}")
+        self.assertIn(("deleteMessage", {"chat_id": bot.CATALOGO.id, "message_id": 56}), self.b.llamadas)
+        self.assertFalse((self.avisos / "55.json").exists())
 
 
 if __name__ == "__main__":

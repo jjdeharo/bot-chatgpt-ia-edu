@@ -32,6 +32,16 @@ da de alta después. Juanjo lo decidió el 08-12-2026: «que lo haga el bot».
    Sin campus publicado (no existe la clasificación), nada de esto hace nada.
 5. **El bot no cambia la estructura**: no crea edificios, aulas ni paredes, ni mueve lo ya colocado. Eso se hace a
    mano en el archivo.
+6. **El anuncio lleva su sitio en el campus** (1.50.0, lo pidió Juanjo el 11-12-2026, como el enlace de la Biblioteca
+   digital, ADR 0068). Debajo del enlace del recurso, en el anuncio de «¡Comparte tu App!» (también en el texto que
+   se le da a quien lo publica con su cuenta), la dirección corta del campus, `campus/#<clave>` (campus 1.32.0): lleva
+   a su pared esté donde esté, también en «Novedades», así que vale desde el primer momento y aunque un día se cambie
+   de pared. La clave se saca del repositorio por el enlace del recurso; si no se puede, el anuncio sale sin ella.
+   Si, al publicar el anuncio, la web aún no sirve el recurso (`datos/recursos.json` publicado, que es lo que lee el
+   campus), el bot pone debajo un aviso, «Estará en el campus en uno o dos minutos…», lo apunta en
+   `datos/avisos-campus/<anuncio>.json` y, en su bucle, cada 30 s como mucho, lo borra en cuanto la web lo sirve; a
+   las 47 horas, en todo caso, porque a las 48 Telegram ya no le deja. Si su autor quita el anuncio, se quita también
+   el aviso. Casi nunca hace falta: el anuncio sale cuando la persona ya ha aprobado el texto, después del alta.
 
 ## Evidencia
 
@@ -47,6 +57,13 @@ da de alta después. Juanjo lo decidió el 08-12-2026: «que lo haga el bot».
   de Gemini, como «cuenta», todo en un commit. La clave de GitHub del catálogo, que solo puede escribir en ese
   repositorio, vale también para la API de objetos de git.
 - `pruebas/test_campus.py`: 16 pruebas con un GitHub de mentira, sin red, sin Claude y sin navegador.
+- **Cuánto tarda una alta en verse en el campus**, medido el 11-12-2026 con las cinco últimas (del 08 al
+  10-12-2026), desde el commit del alta hasta que termina la publicación de GitHub Pages que ya la lleva colocada: de
+  35 a 61 s. El commit del campus llega de 5 a 7 s después del alta y cancela la publicación del alta; lo publicado se
+  sirvió al momento, sin copias viejas (la versión 1.32.0 del campus, 24 s después de su commit). De ahí «uno o dos
+  minutos» en el aviso.
+- `pruebas/test_memoria_programa.py` (`SitioEnElCampus`): el enlace, el anuncio sin él si falla el repositorio, sin
+  aviso si ya está publicado, el aviso que se borra al publicarse o a las 47 horas y el que se quita con el anuncio.
 
 ## Riesgos
 

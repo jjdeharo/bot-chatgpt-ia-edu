@@ -65,6 +65,7 @@ BASE = Path(__file__).resolve().parent.parent
 ESTADO = BASE / "datos" / "estado-bot.json"
 QUITAR_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "quitar"   # lo que la web tiene que retirar (ADR 0068)
 AVISOS_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "avisos"   # el aviso «estará en la web», hasta que esté
+AVISOS_CAMPUS = BASE / "datos" / "avisos-campus"   # el aviso «estará en el campus», por anuncio, hasta que esté (ADR 0067)
 WEB_BIBLIOTECA = "https://chatgpt-ia-edu.github.io/biblioteca/"
 AVISO_WEB = ("⏳ Este documento estará en la web de la Biblioteca digital en unos 30 minutos. "
              "Cuando esté disponible, este aviso desaparecerá.")
@@ -97,7 +98,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.49.1"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.50.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2997,6 +2998,7 @@ class Bot:
                     return self.enviar(uid, self.tx(uid, "no_tuyo"))
                 if self.tg("deleteMessage", chat_id=CATALOGO.id, message_id=int(n)):
                     registrar("mensaje de «¡Comparte tu App!» quitado a petición de su autor")
+                    self.quitar_aviso_campus(int(n))
                     a = self.anunciados.get((uid, int(n)))
                     if not a:  # publicado antes de reiniciarse el bot: no se puede rehacer
                         return self.enviar(uid, self.tx(uid, "quitado_grupo_sin_rehacer"))
@@ -3258,6 +3260,7 @@ class Bot:
         ahora = time.time()
         self.anunciados = {k: a for k, a in self.anunciados.items() if ahora - a["momento"] <= 48 * 3600}
         self.anunciados[(uid, r["message_id"])] = {**c, "momento": ahora}
+        self.aviso_campus(uid, c, r["message_id"])
         self.nota_programa(uid, f"el bot ha publicado en «¡Comparte tu App!» este anuncio de «{c['ficha'].get('titulo', '')}»: "
                                 f"«{texto}» ({CATALOGO.enlace}/{COMPARTE_TU_APP}/{r['message_id']}).")
         # Telegram deja al bot borrar sus mensajes durante 48 horas: por si se arrepiente (Juanjo, 27-10-2026).
@@ -3274,8 +3277,59 @@ class Bot:
         return autor + (f" (@{c['usuario']})" if c.get("usuario") else "")
 
     def texto_compartir(self, uid: int, c: dict, texto: str | None = None) -> str:
-        """El mensaje tal como saldrá: lo que escribe Claude y el enlace del recurso."""
-        return f"{texto or c['texto']}\n\n{c['ficha']['url']}"
+        """El mensaje tal como saldrá: lo que escribe Claude, el enlace del recurso y su sitio en el campus (ADR 0067),
+        con la dirección corta, que vale aunque todavía no esté colocado."""
+        if "clave" not in c:
+            try:
+                c["clave"] = campus.clave_de(c["ficha"]["url"])
+            except Exception as error:  # noqa: BLE001 — sin el repositorio a mano, el anuncio sale sin el campus
+                registrar(f"campus: sin la clave de {c['ficha']['url']}: {type(error).__name__}: {error}")
+        sitio = f"\n\n{self.tx(uid, 'en_campus', enlace=campus.enlace(c['clave']))}" if c.get("clave") else ""
+        return f"{texto or c['texto']}\n\n{c['ficha']['url']}{sitio}"
+
+    def aviso_campus(self, uid: int, c: dict, anuncio: int) -> None:
+        """Si la web aún no sirve el recurso, un aviso debajo del anuncio, que se borra cuando ya esté en el campus
+        (Juanjo, 11-12-2026, como el de la Biblioteca digital). Casi nunca hace falta: el anuncio sale cuando ya ha
+        aprobado el texto, y una alta tarda uno o dos minutos en publicarse."""
+        if not c.get("clave"):
+            return
+        try:
+            if c["clave"] in campus.publicados():
+                return
+        except Exception as error:  # noqa: BLE001 — sin saberlo, se avisa: se borrará cuando se vea
+            registrar(f"campus: no se ha podido mirar la web: {type(error).__name__}: {error}")
+        r = self.tg("sendMessage", chat_id=CATALOGO.id, message_thread_id=COMPARTE_TU_APP, text=self.tx(uid, "aviso_campus"),
+                    reply_parameters={"message_id": anuncio})
+        if r:
+            AVISOS_CAMPUS.mkdir(parents=True, exist_ok=True)
+            (AVISOS_CAMPUS / f"{anuncio}.json").write_text(json.dumps(
+                {"mensaje": r["message_id"], "clave": c["clave"], "momento": time.time()}))
+
+    def avisos_campus_si_toca(self) -> None:
+        """Borra los avisos «estará en el campus» de lo que la web ya sirve; a las 47 horas, en todo caso, porque a las
+        48 Telegram ya no deja al bot borrar sus mensajes."""
+        if time.time() - getattr(self, "avisos_campus_mirado", 0) < 30 or not AVISOS_CAMPUS.is_dir():
+            return
+        self.avisos_campus_mirado = time.time()
+        pendientes = sorted(AVISOS_CAMPUS.glob("*.json"))
+        if not pendientes:
+            return
+        try:
+            servidos = campus.publicados()
+        except Exception as error:  # noqa: BLE001 — se vuelve a mirar en la próxima vuelta
+            return registrar(f"campus: no se ha podido mirar la web: {type(error).__name__}: {error}")
+        for p in pendientes:
+            a = json.loads(p.read_text())
+            if a["clave"] in servidos or time.time() - a["momento"] > 47 * 3600:
+                self.tg("deleteMessage", chat_id=CATALOGO.id, message_id=a["mensaje"])
+                p.unlink(missing_ok=True)
+
+    def quitar_aviso_campus(self, anuncio: int) -> None:
+        """Al quitar su autor el anuncio, también su aviso."""
+        p = AVISOS_CAMPUS / f"{anuncio}.json"
+        if p.exists():
+            self.tg("deleteMessage", chat_id=CATALOGO.id, message_id=json.loads(p.read_text())["mensaje"])
+            p.unlink(missing_ok=True)
 
     def redactar_compartir(self, uid: int, peticion: str = "") -> None:
         self.espera.pop(uid, None)
@@ -3417,6 +3471,7 @@ class Bot:
                 self.resumen_si_toca("vce")
             self.diario_si_toca()
             self.boletin_si_toca()
+            self.avisos_campus_si_toca()
             self.diario_personas_si_toca()
             self.informe_si_toca()
             self.plazo_si_toca()
