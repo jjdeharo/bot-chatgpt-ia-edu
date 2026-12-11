@@ -77,8 +77,8 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
    apartados la documentación de eXeLearning para que pueda buscar en ella.
 8. `scripts/biblioteca_web.py` prepara para la [web de la Biblioteca digital](https://chatgpt-ia-edu.github.io/biblioteca/)
    lo nuevo del tema, con su ficha hecha por Claude Haiku 5.5, y `scripts/biblioteca_publicar.py` lo sube en cuanto
-   está: el PDF al almacén, la ficha a la web y la copia a Hugging Face. Si quien lo aportó lo quita del grupo con
-   el botón del bot, lo retira de los tres sitios. La ficha del grupo lleva el enlace a la web y, hasta que funciona,
+   está: el PDF al almacén y la ficha a la web. Si quien lo aportó lo quita del grupo con el botón del bot, lo
+   retira de los dos sitios. La ficha del grupo lleva el enlace a la web y, hasta que funciona,
    un aviso aparte que se borra solo (ADR 0068).
 
 Cada vez que alguien publica algo con un bot, ese bot se lo cuenta a Juanjo
@@ -134,7 +134,7 @@ lectura desde `../boletin-semanal`. Si se para, los bots piden la pregunta por e
 
 La web de la Biblioteca digital la pone al día el contenedor `bot-biblioteca-web`, con su propia imagen
 (`nas/Dockerfile.biblioteca`: git, node y Pillow), los clones en `biblioteca-web/` y las credenciales
-`github-biblioteca.txt` (token del grupo, solo contenido; caduca el 12-12-2027) y `hf-biblioteca.txt` (ADR 0068).
+`github-biblioteca.txt` (token del grupo, solo contenido; caduca el 12-12-2027) (ADR 0068).
 `docker logs bot-biblioteca-web` dice qué ha publicado.
 
 Los dos bots y el índice comparten una sola copia del modelo de significado,

@@ -156,7 +156,7 @@ services:
     depends_on: [bot, significado]
 
   # La web de la Biblioteca digital (ADR 0068): clones de la web del grupo y de los almacenes de PDF en
-  # ./biblioteca-web, con el token del grupo (solo contenido) y el de Hugging Face de la organización.
+  # ./biblioteca-web, con el token del grupo (solo contenido).
   biblioteca:
     build:
       context: ./repo
@@ -172,7 +172,6 @@ services:
       JUANJO: "218499880"
       BOT_CRED: /credenciales/bot-chatgpt-ia-edu.json
       GITHUB_TOKEN_FILE: /credenciales/github-biblioteca.txt
-      HF_TOKEN_FILE: /credenciales/hf-biblioteca.txt
     volumes:
       - ./repo:/proyecto
       - ./credenciales:/credenciales:ro

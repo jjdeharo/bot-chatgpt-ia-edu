@@ -7,7 +7,7 @@ Fecha: 2026-12-11 · Estado: aceptado
 La web de la Biblioteca digital (https://chatgpt-ia-edu.github.io/biblioteca/, en el repositorio de la web del
 grupo, carpeta `biblioteca/`, con su ADR 1 a 5) reúne los documentos del tema Biblioteca digital con su ficha, su
 portada y la búsqueda en el texto. Los PDF que se pueden guardar están en almacenes aparte
-(`ChatGPT-IA-edu/biblioteca-pdf`, y `-2`… al pasar de 800 MB) y en una copia en Hugging Face. Todo sale de
+(`ChatGPT-IA-edu/biblioteca-pdf`, y `-2`… al pasar de 800 MB). Todo sale de
 `biblioteca/fuente/documentos.json` con `biblioteca/herramientas/construir.py`.
 
 Juanjo pidió que fuera «escalable y lo más desatendida posible»: que lo que se publica en el tema llegue a la web
@@ -29,8 +29,8 @@ Dos pasos, en dos contenedores, porque el segundo necesita git, node y Pillow, q
 2. **Publicar, en `bot-biblioteca-web`** (`scripts/biblioteca_publicar.py`, imagen `nas/Dockerfile.biblioteca`,
    que mira cada minuto si hay algo que hacer). Con lo pendiente, en cuanto está: el PDF que se puede guardar va al
    almacén abierto y a su `catalogo.json`; la entrada, a `documentos.json`; `construir.py` rehace la web; commit y
-   push del almacén y después de la web (así la web nunca apunta a un PDF que no está), y el PDF va a la copia de
-   Hugging Face. Lo publicado pasa a `hechos/`.
+   push del almacén y después de la web (así la web nunca apunta a un PDF que no está). Lo publicado pasa a
+   `hechos/`.
 3. **El enlace, en la ficha del grupo, y un aviso hasta que funcione.** Al publicar en el tema, el bot añade a la
    ficha «📖 Léelo en la Biblioteca digital» (o «Su ficha», si no se comparte el archivo) con la dirección
    `…/biblioteca/#libro=<id>`, y debajo, aparte, «⏳ Este documento estará en la web de la Biblioteca digital en
@@ -43,8 +43,7 @@ Dos pasos, en dos contenedores, porque el segundo necesita git, node y Pillow, q
    además de borrar los mensajes del grupo, apunta sus números en `datos/chatgpt/biblioteca-web/quitar/`. El
    servicio lo olvida si aún estaba pendiente; si ya estaba en la web, lo saca de la fuente y del almacén y su
    catálogo (el único caso en que se borra un PDF; queda en el historial de git), `construir.py` borra su portada,
-   su texto y su rastro en la búsqueda, y se sube primero la web y después el almacén; después, fuera de Hugging
-   Face. Solo retira lo que puso el bot (a partir del 55431). Lo que un administrador borre a mano en Telegram se
+   su texto y su rastro en la búsqueda, y se sube primero la web y después el almacén. Solo retira lo que puso el bot (a partir del 55431). Lo que un administrador borre a mano en Telegram se
    quita de la web a mano. Los clones viven en `/volume1/docker/bot-chatgpt-ia-edu/biblioteca-web`.
 
 **Se guarda copia solo con dos síes**: el del modelo, que lee la licencia de la ficha, y el de las expresiones de
@@ -53,16 +52,20 @@ como enlace con `no_descargable` y la ficha de la web lo explica. El error posib
 mano en la fuente.
 
 **Credenciales**: un token fine-grained de la organización ChatGPT-IA-edu, «biblioteca-nas», con permiso de escribir
-contenido solo en la web y en los almacenes (`credenciales/github-biblioteca.txt`; caduca el 12-12-2027), y el de
-Hugging Face de la organización (`credenciales/hf-biblioteca.txt`). git lo lee del archivo en cada uso: no va en
+contenido solo en la web y en los almacenes (`credenciales/github-biblioteca.txt`; caduca el 12-12-2027). git lo lee del archivo en cada uso: no va en
 las direcciones ni en la configuración. Los commits van firmados «Bot de IA Educativa».
 
 **Avisos a Juanjo** por el Bot de IA Educativa, uno por asunto y día: si falla la publicación (se reintenta cada
 15 minutos y lo que quedó a medias se deshace), si el almacén pasa de 720 MB o se llena (lo nuevo espera hasta que
-se abra el siguiente), si falla la copia de Hugging Face y un mes antes de que caduque el token.
+se abra el siguiente) y un mes antes de que caduque el token.
 
 **Gasto**: unos 0,001 USD por documento con Haiku, con un tope propio de 1 USD al mes
 (`biblioteca-web/gasto.json`) que solo frena un error.
+
+**Sin copia en Hugging Face.** Al principio el servicio mantenía también una copia de los PDF en Hugging Face
+(`ChatGPT-IA-edu/biblioteca`), que quedó de cuando se pensó guardarlos allí. Juanjo la quitó el 11-12-2026 («Quita
+lo de hugging face»): los PDF ya están en GitHub y en el propio tema de Telegram, y la copia solo añadía una clave y
+un paso más que podía fallar. Se borraron la copia, su clave del NAS y el código que la ponía al día.
 
 ## Evidencia
 

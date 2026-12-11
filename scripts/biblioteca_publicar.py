@@ -6,12 +6,11 @@ trabaja en clones de la web del grupo y de los almacenes de PDF (/trabajo). Mira
   · Lo pendiente sale en cuanto está preparado:
     1. si se puede guardar, el PDF va al almacén abierto (biblioteca-pdf, -2…) y a su catalogo.json;
     2. su entrada va a biblioteca/fuente/documentos.json y herramientas/construir.py rehace la web;
-    3. commit y push del almacén y después de la web, con el token del grupo (solo contenido);
-    4. la copia de Hugging Face recibe el PDF.
+    3. commit y push del almacén y después de la web, con el token del grupo (solo contenido).
   · El aviso que el bot deja en el tema («estará en la web en unos 30 minutos») se borra en cuanto el documento se
     ve en la web publicada, o si se ha quitado o descartado.
   · Lo que quien lo aportó quita del grupo con el botón «Quitar» del bot (las 48 horas en que puede hacerlo), que el
-    bot apunta en quitar/<id>, sale de la web, del almacén y de Hugging Face, en el orden contrario.
+    bot apunta en quitar/<id>, sale de la web y del almacén, en el orden contrario.
 Avisa a Juanjo por Telegram, una vez, si algo falla, si el almacén se acerca al tope o si el token caduca pronto.
 
 Uso: biblioteca_publicar.py [--una-vez] [--sin-subir]
@@ -37,8 +36,6 @@ TRABAJO = Path(os.environ.get("TRABAJO", "/trabajo"))
 WEB = TRABAJO / "ChatGPT-IA-edu.github.io"
 ORG = "ChatGPT-IA-edu"
 TOKEN = Path(os.environ.get("GITHUB_TOKEN_FILE", "/credenciales/github-biblioteca.txt"))
-HF_TOKEN = Path(os.environ.get("HF_TOKEN_FILE", "/credenciales/hf-biblioteca.txt"))
-HF_REPO = "ChatGPT-IA-edu/biblioteca"
 BOT_CRED = Path(os.environ.get("BOT_CRED", "/credenciales/bot-chatgpt-ia-edu.json"))
 JUANJO = os.environ.get("JUANJO", "")
 TOPE_MB, AVISO_MB = 800, 720          # GitHub Pages no publica sitios de más de 1 GB (ADR 2 de la biblioteca)
@@ -121,20 +118,6 @@ def caducidad_token() -> None:
             avisar("token", f"el token de GitHub caduca el {caduca:%d-%m-%Y}. Hay que crear otro (ADR 0068 del bot).")
 
 
-def subir_hf(pdfs: list[Path], catalogo: Path) -> None:
-    if not HF_TOKEN.exists():
-        return
-    try:
-        from huggingface_hub import CommitOperationAdd, HfApi
-        ops = [CommitOperationAdd(f"pdf/{p.name}", str(p)) for p in pdfs]
-        ops.append(CommitOperationAdd("catalogo.json", str(catalogo)))
-        HfApi(token=HF_TOKEN.read_text().strip()).create_commit(
-            HF_REPO, repo_type="dataset", operations=ops, commit_message=f"{len(pdfs)} documento(s) nuevo(s)")
-    except Exception as e:  # noqa: BLE001 — la copia de Hugging Face no para la web
-        registrar(f"Hugging Face: {e}")
-        avisar("hf", f"no se ha podido poner al día la copia de Hugging Face ({type(e).__name__}).")
-
-
 def construir() -> None:
     herramientas = WEB / "biblioteca/herramientas"
     if not (herramientas / "node_modules").exists():
@@ -166,7 +149,7 @@ def quitar(subir: bool) -> None:
     fuente = WEB / "biblioteca/fuente/documentos.json"
     docs = json.loads(fuente.read_text())
     fuera = [d for d in docs if d["id"] in marcas and d["id"] > CORTE]   # solo lo que puso el bot
-    almacenes_tocados, pdfs_fuera = {}, []
+    almacenes_tocados = {}
     for d in fuera:
         if d.get("almacen"):
             almacen = almacenes_tocados.get(d["almacen"]) or clon(d["almacen"])
@@ -174,7 +157,6 @@ def quitar(subir: bool) -> None:
             (almacen / f"{d['id']}.pdf").unlink(missing_ok=True)
             cat = [c for c in json.loads((almacen / "catalogo.json").read_text()) if c["id"] != d["id"]]
             (almacen / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1))
-            pdfs_fuera.append(d["id"])
     if fuera:
         docs = [d for d in docs if d not in fuera]
         fuente.write_text(json.dumps(docs, ensure_ascii=False, indent=1))
@@ -191,16 +173,6 @@ def quitar(subir: bool) -> None:
         for repo in [WEB, *almacenes_tocados.values()]:   # primero la web, para que no apunte a un PDF que ya no está
             git("push", "--quiet", cwd=repo)
         registrar("publicado: " + mensaje)
-        if pdfs_fuera and HF_TOKEN.exists():
-            try:
-                from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
-                ops = [CommitOperationDelete(f"pdf/{i}.pdf") for i in pdfs_fuera]
-                ops += [CommitOperationAdd("catalogo.json", str(a / "catalogo.json")) for a in almacenes_tocados.values()][-1:]
-                HfApi(token=HF_TOKEN.read_text().strip()).create_commit(
-                    HF_REPO, repo_type="dataset", operations=ops, commit_message=f"Quitado(s) {pdfs_fuera}, a petición de quien lo aportó")
-            except Exception as e:  # noqa: BLE001
-                registrar(f"Hugging Face: {e}")
-                avisar("hf", f"no se ha podido quitar de la copia de Hugging Face un documento retirado ({type(e).__name__}).")
         for d in fuera:
             hecho(d["id"], quitado="de la web")
     for i in marcas:
@@ -301,8 +273,6 @@ def publicar(subir: bool) -> None:
             origen = PENDIENTES / f"{d['id']}.{ext}"
             if origen.exists():
                 shutil.move(origen, HECHOS / origen.name)
-    if nuevos_pdf:
-        subir_hf(nuevos_pdf, almacen / "catalogo.json")
 
 
 def principal(una_vez: bool, subir: bool) -> None:

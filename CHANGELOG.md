@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.49.1 — 2026-12-11
+
+- Sin copia de la Biblioteca digital en Hugging Face: el bot ya no la pone al día y se ha borrado (ADR 0068).
+
 ## 1.49.0 — 2026-12-11
 
 - La ficha que el bot publica en la Biblioteca digital lleva el enlace para leer el documento en la web de la biblioteca. Debajo, un aviso dice que estará disponible en unos 30 minutos; el bot lo borra en cuanto el documento ya está en la web (ADR 0068).
