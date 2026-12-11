@@ -67,7 +67,9 @@ QUITAR_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "quitar"   # lo que
 AVISOS_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "avisos"   # el aviso «estará en la web», hasta que esté
 AVISOS_CAMPUS = BASE / "datos" / "avisos-campus"   # el aviso «estará en el campus», por anuncio, hasta que esté (ADR 0067)
 WEB_BIBLIOTECA = "https://chatgpt-ia-edu.github.io/biblioteca/"
-AVISO_WEB = ("⏳ Este documento estará en la web de la Biblioteca digital en unos 30 minutos. "
+# Una pasada cada cuarto de hora, la ficha con Claude, subirla y que GitHub Pages la publique (de 1,5 a 2 min): como
+# mucho unos 19 minutos, unos 11 de media (medido el 11-12-2026, ADR 0068)
+AVISO_WEB = ("⏳ Este documento estará en la Sala de lectura en menos de 20 minutos. "
              "Cuando esté disponible, este aviso desaparecerá.")
 REVISIONES_BIB = BASE / "datos" / "revisiones-biblioteca.json"     # lo que se pidió revisar a mano (ADR 0050)
 CORRECCIONES_BIB = BASE / "datos" / "correcciones-biblioteca.jsonl"  # lo que el bot rechazó y se publicó
@@ -98,7 +100,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.50.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.50.1"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2417,8 +2419,8 @@ class Bot:
 
     @staticmethod
     def enlace_web(mensaje_id: int, copia: bool) -> str:
-        """La línea de la ficha que lleva a la web de la Biblioteca digital (ADR 0068)."""
-        return f"\n\n📖 {'Léelo' if copia else 'Su ficha'} en la Biblioteca digital: {WEB_BIBLIOTECA}#libro={mensaje_id}"
+        """La línea de la ficha que lleva a la Sala de lectura, la web de la biblioteca (ADR 0068)."""
+        return f"\n\n📖 {'Léelo' if copia else 'Su ficha'} en la Sala de lectura: {WEB_BIBLIOTECA}#libro={mensaje_id}"
 
     def publicar(self, p: dict) -> tuple[str, int, list[int]]:
         """Como lo hace Juanjo: el documento con el título en mayúsculas y, en respuesta, la ficha.

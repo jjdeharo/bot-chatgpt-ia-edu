@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.50.1 — 2026-12-11
+
+- La web de la biblioteca se llama «Sala de lectura», para no confundirla con el tema Biblioteca digital: así lo dicen el enlace de la ficha y el aviso. El aviso dice «en menos de 20 minutos», lo medido, y no «unos 30» (ADR 0068).
+
 ## 1.50.0 — 2026-12-11
 
 - El anuncio de «¡Comparte tu App!» lleva, debajo del enlace del recurso, su sitio en el campus de Vibe Coding Educativo. Si la web aún no lo tiene, un aviso debajo dice que estará en uno o dos minutos; el bot lo borra en cuanto ya está (ADR 0067).

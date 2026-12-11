@@ -32,9 +32,10 @@ Dos pasos, en dos contenedores, porque el segundo necesita git, node y Pillow, q
    push del almacén y después de la web (así la web nunca apunta a un PDF que no está). Lo publicado pasa a
    `hechos/`.
 3. **El enlace, en la ficha del grupo, y un aviso hasta que funcione.** Al publicar en el tema, el bot añade a la
-   ficha «📖 Léelo en la Biblioteca digital» (o «Su ficha», si no se comparte el archivo) con la dirección
-   `…/biblioteca/#libro=<id>`, y debajo, aparte, «⏳ Este documento estará en la web de la Biblioteca digital en
-   unos 30 minutos. Cuando esté disponible, este aviso desaparecerá.», como pidió Juanjo el 11-12-2026. Apunta el
+   ficha «📖 Léelo en la Sala de lectura» (o «Su ficha», si no se comparte el archivo) con la dirección
+   `…/biblioteca/#libro=<id>`, y debajo, aparte, «⏳ Este documento estará en la Sala de lectura en menos de 20
+   minutos. Cuando esté disponible, este aviso desaparecerá.», como pidió Juanjo el 11-12-2026. La web se llama
+   «Sala de lectura» desde su 1.2.0, para no confundirla con el tema Biblioteca digital (Juanjo, 11-12-2026). Apunta el
    aviso en `biblioteca-web/avisos/<id>.json`, y el servicio lo borra en cuanto el documento sale en el
    `libros.json` publicado, si se ha quitado o descartado, o a las 47 horas (Telegram deja al bot borrar sus
    mensajes 48). El aviso va también entre lo que borra «Quitar». La dirección de la web no cuenta como enlace
@@ -68,6 +69,12 @@ lo de hugging face»): los PDF ya están en GitHub y en el propio tema de Telegr
 un paso más que podía fallar. Se borraron la copia, su clave del NAS y el código que la ponía al día.
 
 ## Evidencia
+
+- **Cuánto tarda un documento en verse en la web**, medido por partes el 11-12-2026 (aún sin un documento real de
+  punta a punta): la pasada del índice es a las :02, :17, :32 y :47 y dura unos 10 s sin nada nuevo; la ficha con
+  Claude Haiku, unos segundos; el servicio mira cada minuto, y GitHub Pages tarda de 1,5 a 2 minutos en publicar esta
+  web (las siete últimas publicaciones). Como mucho, unos 19 minutos; de media, unos 11. De ahí «menos de 20
+  minutos» en el aviso (antes decía «unos 30», sin medir).
 
 - Ficha probada el 11-12-2026 con dos documentos ya revisados a mano, desde el NAS (`--probar ID`): en el 55430
   (Generalitat, CC BY 4.0) coinciden tema, procedencia (`cataluna`), licencia y veredicto; en el 54810 (AEPD)

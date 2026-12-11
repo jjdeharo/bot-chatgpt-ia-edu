@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Sube a la web de la Biblioteca digital lo que deja preparado biblioteca_web.py (ADR 0068).
+"""Sube a la Sala de lectura (la web de la Biblioteca digital) lo que deja preparado biblioteca_web.py (ADR 0068).
 
 Corre en su propio contenedor (biblioteca-web, nas/Dockerfile.biblioteca), que trae git, node y Pillow, y
 trabaja en clones de la web del grupo y de los almacenes de PDF (/trabajo). Mira cada minuto si hay algo que hacer:
@@ -7,7 +7,7 @@ trabaja en clones de la web del grupo y de los almacenes de PDF (/trabajo). Mira
     1. si se puede guardar, el PDF va al almacén abierto (biblioteca-pdf, -2…) y a su catalogo.json;
     2. su entrada va a biblioteca/fuente/documentos.json y herramientas/construir.py rehace la web;
     3. commit y push del almacén y después de la web, con el token del grupo (solo contenido).
-  · El aviso que el bot deja en el tema («estará en la web en unos 30 minutos») se borra en cuanto el documento se
+  · El aviso que el bot deja en el tema («estará en la Sala de lectura en menos de 20 minutos») se borra en cuanto el documento se
     ve en la web publicada, o si se ha quitado o descartado.
   · Lo que quien lo aportó quita del grupo con el botón «Quitar» del bot (las 48 horas en que puede hacerlo), que el
     bot apunta en quitar/<id>, sale de la web y del almacén, en el orden contrario.
@@ -60,7 +60,7 @@ def avisar(clave: str, texto: str) -> None:
         return
     try:
         token = json.loads(BOT_CRED.read_text())["token"]
-        datos = urllib.parse.urlencode({"chat_id": JUANJO, "text": f"📚 Biblioteca digital (web): {texto}"}).encode()
+        datos = urllib.parse.urlencode({"chat_id": JUANJO, "text": f"📚 Sala de lectura: {texto}"}).encode()
         urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", datos, timeout=30)
         hechos[clave] = hoy
         AVISOS.write_text(json.dumps(hechos))
