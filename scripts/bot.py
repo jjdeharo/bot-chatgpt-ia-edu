@@ -64,6 +64,10 @@ ZONA = ZoneInfo("Europe/Madrid")
 BASE = Path(__file__).resolve().parent.parent
 ESTADO = BASE / "datos" / "estado-bot.json"
 QUITAR_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "quitar"   # lo que la web tiene que retirar (ADR 0068)
+AVISOS_WEB = BASE / "datos" / "chatgpt" / "biblioteca-web" / "avisos"   # el aviso «estará en la web», hasta que esté
+WEB_BIBLIOTECA = "https://chatgpt-ia-edu.github.io/biblioteca/"
+AVISO_WEB = ("⏳ Este documento estará en la web de la Biblioteca digital en unos 30 minutos. "
+             "Cuando esté disponible, este aviso desaparecerá.")
 REVISIONES_BIB = BASE / "datos" / "revisiones-biblioteca.json"     # lo que se pidió revisar a mano (ADR 0050)
 CORRECCIONES_BIB = BASE / "datos" / "correcciones-biblioteca.jsonl"  # lo que el bot rechazó y se publicó
 SIN_RESOLVER = BASE / "datos" / "sin-resolver.jsonl"
@@ -93,7 +97,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.48.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.49.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -2410,6 +2414,11 @@ class Bot:
                 publicaciones[str(mensaje_id)] = {"claves": p["claves"], "momento": time.time(), "enlace": enlace}
                 guardar_estado(estado)
 
+    @staticmethod
+    def enlace_web(mensaje_id: int, copia: bool) -> str:
+        """La línea de la ficha que lleva a la web de la Biblioteca digital (ADR 0068)."""
+        return f"\n\n📖 {'Léelo' if copia else 'Su ficha'} en la Biblioteca digital: {WEB_BIBLIOTECA}#libro={mensaje_id}"
+
     def publicar(self, p: dict) -> tuple[str, int, list[int]]:
         """Como lo hace Juanjo: el documento con el título en mayúsculas y, en respuesta, la ficha.
         Devuelve el enlace, el chat y los mensajes publicados (para poder quitarlos si se arrepiente)."""
@@ -2425,7 +2434,9 @@ class Bot:
                 raise RuntimeError("Telegram no ha aceptado el documento")
             p["doc"] = doc  # si falla la ficha y se reintenta, el documento ya está: no se manda otra vez
             self.registrar_publicacion_biblioteca(p, doc["message_id"])
-            r = p.get("ficha_publicada") or self.tg("sendMessage", chat_id=destino, text=ficha_html, parse_mode="HTML",
+            r = p.get("ficha_publicada") or self.tg("sendMessage", chat_id=destino, parse_mode="HTML",
+                                                    text=(ficha_html + self.enlace_web(doc["message_id"], True))
+                                                    if len(ficha_html) < 3900 else ficha_html,
                                                     reply_parameters={"message_id": doc["message_id"]},
                                                     link_preview_options={"is_disabled": True}, **tema)
             primero = doc
@@ -2438,9 +2449,26 @@ class Bot:
         p["ficha_publicada"] = r
         if not p["compartir"]:
             self.registrar_publicacion_biblioteca(p, primero["message_id"])
+            if not p.get("enlace_web"):   # el número del mensaje no se sabe hasta enviarlo: se añade después
+                p["enlace_web"] = bool(self.tg("editMessageText", chat_id=destino, message_id=r["message_id"],
+                                               parse_mode="HTML", link_preview_options={"is_disabled": True},
+                                               text=f"{ficha_html}{self.enlace_web(r['message_id'], False)}\n\n{aportado}"))
         ids = sorted({primero["message_id"], r["message_id"]})
         if BIBLIOTECA_PRUEBA:
             return "(prueba: publicado en el chat privado)", destino, ids
+        # Aparte, el aviso de que aún no está en la web: lo borra el servicio de la web cuando ya está (ADR 0068).
+        # Va en los mensajes que se borran con «Quitar».
+        aviso = p.get("aviso_web") or self.tg("sendMessage", chat_id=destino, text=AVISO_WEB,
+                                              reply_parameters={"message_id": primero["message_id"]}, **tema)
+        if aviso:
+            p["aviso_web"] = aviso
+            ids = sorted({*ids, aviso["message_id"]})
+            try:
+                AVISOS_WEB.mkdir(parents=True, exist_ok=True)
+                (AVISOS_WEB / f"{primero['message_id']}.json").write_text(json.dumps(
+                    {"chat": destino, "mensaje": aviso["message_id"], "momento": time.time()}))
+            except OSError as error:
+                registrar(f"no se ha podido apuntar el aviso de la web: {error}")
         return f"{BIBLIOTECA.enlace}/{BIBLIOTECA.biblioteca}/{primero['message_id']}", destino, ids
 
     # --- recursos para el catálogo de Vibe Coding Educativo -------------------

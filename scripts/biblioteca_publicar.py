@@ -8,6 +8,8 @@ trabaja en clones de la web del grupo y de los almacenes de PDF (/trabajo). Mira
     2. su entrada va a biblioteca/fuente/documentos.json y herramientas/construir.py rehace la web;
     3. commit y push del almacén y después de la web, con el token del grupo (solo contenido);
     4. la copia de Hugging Face recibe el PDF.
+  · El aviso que el bot deja en el tema («estará en la web en unos 30 minutos») se borra en cuanto el documento se
+    ve en la web publicada, o si se ha quitado o descartado.
   · Lo que quien lo aportó quita del grupo con el botón «Quitar» del bot (las 48 horas en que puede hacerlo), que el
     bot apunta en quitar/<id>, sale de la web, del almacén y de Hugging Face, en el orden contrario.
 Avisa a Juanjo por Telegram, una vez, si algo falla, si el almacén se acerca al tope o si el token caduca pronto.
@@ -29,6 +31,8 @@ from pathlib import Path
 PROYECTO = Path(os.environ.get("PROYECTO", "/proyecto"))
 CARPETA = PROYECTO / "datos/chatgpt/biblioteca-web"
 PENDIENTES, HECHOS, QUITAR = CARPETA / "pendientes", CARPETA / "hechos", CARPETA / "quitar"
+AVISOS_WEB = CARPETA / "avisos"        # el aviso «estará en la web» que deja el bot en el tema, hasta que esté
+LIBROS = "https://chatgpt-ia-edu.github.io/biblioteca/datos/libros.json"
 TRABAJO = Path(os.environ.get("TRABAJO", "/trabajo"))
 WEB = TRABAJO / "ChatGPT-IA-edu.github.io"
 ORG = "ChatGPT-IA-edu"
@@ -203,6 +207,35 @@ def quitar(subir: bool) -> None:
         (QUITAR / str(i)).unlink(missing_ok=True)
 
 
+def borrar_avisos() -> None:
+    """Borra del tema el aviso de que el documento aún no está en la web cuando ya está, o ya no va a estar.
+    Telegram deja al bot borrar sus mensajes durante 48 horas: pasadas 47 se borra de todos modos."""
+    marcas = sorted(AVISOS_WEB.glob("*.json"))
+    if not marcas:
+        return
+    try:
+        with urllib.request.urlopen(f"{LIBROS}?t={int(time.time())}", timeout=30) as r:
+            vivos = {l["id"] for l in json.loads(r.read())}
+        token = json.loads(BOT_CRED.read_text())["token"]
+    except (OSError, ValueError, KeyError) as e:
+        registrar(f"avisos: no se ha podido mirar la web ({e})")
+        return
+    for f in marcas:
+        try:
+            a, i = json.loads(f.read_text()), int(f.stem)
+            h = json.loads((HECHOS / f"{i}.json").read_text()) if (HECHOS / f"{i}.json").exists() else {}
+        except (OSError, ValueError):
+            continue
+        if i in vivos or "quitado" in h or "descartado" in h or time.time() - a["momento"] > 47 * 3600:
+            datos = urllib.parse.urlencode({"chat_id": a["chat"], "message_id": a["mensaje"]}).encode()
+            try:
+                urllib.request.urlopen(f"https://api.telegram.org/bot{token}/deleteMessage", datos, timeout=30)
+            except OSError as e:   # ya borrado (lo quitó su autor) o fuera de plazo: no hay más que hacer
+                registrar(f"avisos: {i}: {e}")
+            f.unlink(missing_ok=True)
+            registrar(f"avisos: {i}: aviso borrado" + (" (ya está en la web)" if i in vivos else ""))
+
+
 def publicar(subir: bool) -> None:
     listos = [json.loads(f.read_text()) for f in sorted(PENDIENTES.glob("*.json"))]
     if not listos:
@@ -276,6 +309,7 @@ def principal(una_vez: bool, subir: bool) -> None:
     PENDIENTES.mkdir(parents=True, exist_ok=True)
     HECHOS.mkdir(parents=True, exist_ok=True)
     QUITAR.mkdir(parents=True, exist_ok=True)
+    AVISOS_WEB.mkdir(parents=True, exist_ok=True)
     TRABAJO.mkdir(parents=True, exist_ok=True)
     Path(os.environ.get("HOME", TRABAJO / ".home")).mkdir(parents=True, exist_ok=True)
     preparar_git()
@@ -285,6 +319,7 @@ def principal(una_vez: bool, subir: bool) -> None:
                 caducidad_token()
             quitar(subir)
             publicar(subir)
+            borrar_avisos()
         except Exception as e:  # noqa: BLE001 — se avisa y se reintenta en la siguiente vuelta
             registrar(f"error: {e}")
             avisar("error", f"no se ha podido publicar lo nuevo ({str(e)[:300]}). Se reintenta cada 15 minutos.")

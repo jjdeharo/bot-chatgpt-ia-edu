@@ -14,7 +14,9 @@ VERSION_ARXIV = re.compile(r"v[1-9]\d*$")
 
 
 def enlaces(texto: str) -> list[str]:
-    return [m.rstrip(".,;)") for m in URL.findall(texto)]
+    # Fuera el enlace a la web de la biblioteca que el bot añade a cada ficha (ADR 0068): sin el «#libro=»,
+    # que se pierde al normalizar, haría pasar por repetidos todos los documentos.
+    return [u for m in URL.findall(texto) if "chatgpt-ia-edu.github.io/biblioteca" not in (u := m.rstrip(".,;)"))]
 
 
 def arxiv(url: str) -> str:

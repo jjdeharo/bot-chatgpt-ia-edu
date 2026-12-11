@@ -31,7 +31,15 @@ Dos pasos, en dos contenedores, porque el segundo necesita git, node y Pillow, q
    almacén abierto y a su `catalogo.json`; la entrada, a `documentos.json`; `construir.py` rehace la web; commit y
    push del almacén y después de la web (así la web nunca apunta a un PDF que no está), y el PDF va a la copia de
    Hugging Face. Lo publicado pasa a `hechos/`.
-3. **Quitar, si su autor lo quita.** Al pulsar «Quitar» en el privado del bot (puede durante 48 horas), el bot,
+3. **El enlace, en la ficha del grupo, y un aviso hasta que funcione.** Al publicar en el tema, el bot añade a la
+   ficha «📖 Léelo en la Biblioteca digital» (o «Su ficha», si no se comparte el archivo) con la dirección
+   `…/biblioteca/#libro=<id>`, y debajo, aparte, «⏳ Este documento estará en la web de la Biblioteca digital en
+   unos 30 minutos. Cuando esté disponible, este aviso desaparecerá.», como pidió Juanjo el 11-12-2026. Apunta el
+   aviso en `biblioteca-web/avisos/<id>.json`, y el servicio lo borra en cuanto el documento sale en el
+   `libros.json` publicado, si se ha quitado o descartado, o a las 47 horas (Telegram deja al bot borrar sus
+   mensajes 48). El aviso va también entre lo que borra «Quitar». La dirección de la web no cuenta como enlace
+   del documento: ni para buscar repetidos (`biblioteca_duplicados.enlaces`) ni para la ficha de la web.
+4. **Quitar, si su autor lo quita.** Al pulsar «Quitar» en el privado del bot (puede durante 48 horas), el bot,
    además de borrar los mensajes del grupo, apunta sus números en `datos/chatgpt/biblioteca-web/quitar/`. El
    servicio lo olvida si aún estaba pendiente; si ya estaba en la web, lo saca de la fuente y del almacén y su
    catálogo (el único caso en que se borra un PDF; queda en el historial de git), `construir.py` borra su portada,

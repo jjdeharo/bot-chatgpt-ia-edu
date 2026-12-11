@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.49.0 — 2026-12-11
+
+- La ficha que el bot publica en la Biblioteca digital lleva el enlace para leer el documento en la web de la biblioteca. Debajo, un aviso dice que estará disponible en unos 30 minutos; el bot lo borra en cuanto el documento ya está en la web (ADR 0068).
+
 ## 1.48.0 — 2026-12-11
 
 - Lo que se publica en el tema Biblioteca digital sale en la web en unos minutos, sin esperar las 48 horas. Si quien lo aportó lo quita del grupo con el botón del bot, el bot lo retira también de la web, del almacén de PDF y de Hugging Face (ADR 0068).

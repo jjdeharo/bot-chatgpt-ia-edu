@@ -78,7 +78,8 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
 8. `scripts/biblioteca_web.py` prepara para la [web de la Biblioteca digital](https://chatgpt-ia-edu.github.io/biblioteca/)
    lo nuevo del tema, con su ficha hecha por Claude Haiku 5.5, y `scripts/biblioteca_publicar.py` lo sube en cuanto
    está: el PDF al almacén, la ficha a la web y la copia a Hugging Face. Si quien lo aportó lo quita del grupo con
-   el botón del bot, lo retira de los tres sitios (ADR 0068).
+   el botón del bot, lo retira de los tres sitios. La ficha del grupo lleva el enlace a la web y, hasta que funciona,
+   un aviso aparte que se borra solo (ADR 0068).
 
 Cada vez que alguien publica algo con un bot, ese bot se lo cuenta a Juanjo
 por privado con el enlace, para que pueda verlo: un documento nuevo en la
