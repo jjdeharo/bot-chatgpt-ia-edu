@@ -314,7 +314,8 @@ class BotonesConClave(unittest.TestCase):
     def test_un_reintento_no_repite_el_documento(self):
         b = bot_sin_arrancar()
         p = {"ficha": "**X**\n\nRef.", "file_id": "f", "autor": "A", "compartir": True, "doc": {"message_id": 7}}
-        b.publicar(p)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bot, "AVISOS_WEB", Path(tmp)):
+            b.publicar(p)
         self.assertNotIn("sendDocument", [m for m, _ in b.llamadas])
 
 

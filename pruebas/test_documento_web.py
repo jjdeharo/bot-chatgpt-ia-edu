@@ -425,6 +425,7 @@ class DuplicadosBiblioteca(unittest.TestCase):
         self.enterContext(mock.patch.object(bot, "BIBLIOTECA", self.grupo))
         self.enterContext(mock.patch.object(bot, "BIBLIOTECA_PRUEBA", None))
         self.enterContext(mock.patch.object(bot, "ESTADO", self.raiz / "estado.json"))
+        self.enterContext(mock.patch.object(bot, "AVISOS_WEB", self.raiz / "avisos"))
 
     def borrador(self):
         return {"ficha": FICHA, "file_id": "f", "autor": "A", "compartir": True, "clave": "abc",
@@ -484,13 +485,17 @@ class DuplicadosBiblioteca(unittest.TestCase):
     def test_si_falla_la_ficha_registra_el_documento_y_el_reintento_lo_reutiliza(self):
         b = nuevo_bot()
         p = self.borrador()
-        b.tg = mock.Mock(side_effect=[{"message_id": 12}, None, {"message_id": 13}])
+        b.tg = mock.Mock(side_effect=[{"message_id": 12}, None, {"message_id": 13}, {"message_id": 14}])
         with self.assertRaises(RuntimeError):
             b.publicar(p)
         self.assertTrue(nuevo_bot().repetido_biblioteca(set(p["claves"])))
         self.assertFalse(b.repetido_biblioteca(set(p["claves"]), omitir=12))
-        b.publicar(p)
-        self.assertEqual([ll.args[0] for ll in b.tg.call_args_list], ["sendDocument", "sendMessage", "sendMessage"])
+        _, _, ids = b.publicar(p)
+        # documento, ficha fallida, ficha y el aviso de que aún no está en la web (ADR 0068)
+        self.assertEqual([ll.args[0] for ll in b.tg.call_args_list], ["sendDocument", "sendMessage", "sendMessage", "sendMessage"])
+        self.assertIn("#libro=12", b.tg.call_args_list[2].kwargs["text"])
+        self.assertEqual(ids, [12, 13, 14])
+        self.assertEqual(json.loads((self.raiz / "avisos" / "12.json").read_text())["mensaje"], 14)
 
     def test_reconoce_la_huella_aunque_cambie_el_enlace(self):
         b = nuevo_bot()
