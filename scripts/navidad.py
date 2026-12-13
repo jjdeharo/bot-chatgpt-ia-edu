@@ -61,7 +61,11 @@ def es_navidad(d: datetime) -> bool:
 
 # Quien lo lleva antes que los demás: desde esa hora hasta que se quita a todos (el 8 de enero siguiente a las 6:50).
 # Karla, desde que Juanjo lo pidió (01-12-2026: «ponle el gorrito ya a karla en telegram»).
-ADELANTOS = {"Karla bot": datetime(2026, 12, 1, 21, 40)}
+# Todos los demás, desde el primer balance del año en el diario (Juanjo, 13-12-2026: «como hoy empiezan los especiales
+# pon el espumillon y los gorros de papa noel en el diario hoy, también en los grupos»).
+_BALANCE_2026 = datetime(2026, 12, 13, 8, 0)
+ADELANTOS = {"Karla bot": datetime(2026, 12, 1, 21, 40), "Bot de IA Educativa": _BALANCE_2026,
+             "ChatGPT-IA-edu": _BALANCE_2026, "Vibe Coding Educativo": _BALANCE_2026, "EduMedia-IAG": _BALANCE_2026}
 
 
 def lleva_gorro(nombre: str, d: datetime) -> bool:

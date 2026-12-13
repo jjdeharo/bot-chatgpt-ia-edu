@@ -49,3 +49,12 @@ vacaciones de Navidad hasta Reyes. Aprobó las imágenes ese día y pidió mejor
 ## Karla, antes que los demás (01-12-2026)
 
 Juanjo pidió a las 21:40 del 1 de diciembre «ponle el gorrito ya a karla en telegram». `ADELANTOS` en `scripts/navidad.py` le da a una foto su propia hora de inicio: Karla bot lleva el gorro desde entonces, y se le quita con todos el 8 de enero a las 6:50. La decisión pasa a ser foto por foto (`lleva_gorro`), así que el resto sigue igual: el Bot de IA Educativa y los grupos, del 21 de diciembre a las 6:50 al 8 de enero a las 6:50. Comprobado con las fechas límite: a las 21:00 del 1 de diciembre, nadie; a las 21:41, solo Karla; el 21 de diciembre a las 6:50, todos; el 8 de enero a las 6:50, nadie.
+
+## Todos, desde el primer balance del diario (13-12-2026)
+
+Juanjo pidió el 13-12-2026, el día del primer balance del año en el diario: «como hoy empiezan los especiales pon el
+espumillon y los gorros de papa noel en el diario hoy, también en los grupos». El Bot de IA Educativa y las fotos de
+ChatGPT-IA-edu, Vibe Coding Educativo y EduMedia-IAG pasan a `ADELANTOS` desde el 13 de diciembre de 2026 a las 8:00,
+y se les quita con todos el 8 de enero a las 6:50. El diario lo adelanta igual (ADR 0097 del diario). Comprobado con
+las fechas límite: el 13-12 a las 7:59, solo Karla; a las 8:10, los cinco; el 8-1-2027 a las 6:51, nadie; en 2027,
+otra vez del 21 de diciembre.
