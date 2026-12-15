@@ -14,3 +14,9 @@ redescubrirlo (ADR 0061). Lo lee cada revisión antes de empezar. Una línea por
   también.
 - 02-12-2026 · Una respuesta corta suelta («La api va de pago por uso») puede contestar a algo escrito horas antes:
   por eso `leer_hilo` da los mensajes anteriores del tema (ADR 0060).
+- 15-12-2026 · Para las preguntas del Bot de IA Educativa basta, casi siempre, con buscar a mano: `grep` en el
+  archivo de los tres grupos (`/volume1/docker/memoria-telegram/repo/salida/*/conversacion-AAAA-MM.md`, sin enlaces)
+  y, para el enlace del mensaje, `~/.claude/skills/telegram/tg.py buscar --texto "…"`. Las apps del repositorio, en
+  https://vibe-coding-educativo.github.io/app_edu/datos/recursos.json (buscar solo en título y descripción).
+- 15-12-2026 · Que el bot no encuentre algo una vez no lo hace un fallo fijo: la pregunta del RAG, repetida, sí dio
+  con el artículo que se le escapó la primera. Repetirla siempre antes de proponer un cambio.
