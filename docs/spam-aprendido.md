@@ -30,6 +30,9 @@ Revisados el 09-12-2026 (registro del 04-12 al 09-12-2026):
   ChatGPT-IA-edu, 04-12-2026), como las de la red que vende créditos de API ese mismo día. La regla `perfil-credito`
   no ha actuado nunca: si esa red vuelve, comprobar si la descripción de su perfil la caza.
 
+Revisados el 16-12-2026 (registro del 09-12 al 16-12-2026): solo dos cuentas, las dos sin texto (casilla C). Ningún
+caso nuevo pendiente. «Rober G» (aigrok.art) y la red de los créditos de API no han vuelto.
+
 ## Cómo se prueba una regla
 
 - `spam.py probar 'REGEX'`, con la regla escrita igual que irá en `antispam.py` (sin distinguir mayúsculas).
