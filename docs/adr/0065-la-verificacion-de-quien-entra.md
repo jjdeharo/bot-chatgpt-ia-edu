@@ -43,7 +43,8 @@ En `scripts/antispam.py`, que comparten el Bot de IA Educativa y Karla:
    cifras) se descartaron: los tienen también muchos miembros de verdad (15 con ese tipo de usuario). El aviso a Juanjo
    cita la descripción, para juzgarla antes de pulsar «Deshacer».
 3. Si no, el bot le quita el permiso de escribir y le pide en el grupo, mencionándole, que pulse uno de doce
-   emoticonos con nombre («pulsa el gato»), entre cuatro botones, antes de dos minutos.
+   emoticonos con nombre («pulsa el gato»), entre cuatro botones, antes de dos minutos. El mensaje
+   dice «Para pertenecer al grupo» (1.50.3): quien no la supera sale, no se queda dentro sin escribir.
 4. Si acierta, se le devuelven los permisos del grupo y se borra la pregunta. Si falla o no contesta, sale del grupo
    35 segundos (cinco de margen sobre el mínimo de Telegram) y puede volver a intentarlo. El plazo se mira en cada
    vuelta del bucle de los bots, que espera hasta 50 segundos a Telegram: en la práctica, entre dos y tres minutos.

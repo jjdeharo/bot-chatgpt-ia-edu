@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.50.3 — 2026-12-19
+
+- El mensaje a quien entra dice «Para pertenecer al grupo, pulsa…» y no «Para poder escribir en el grupo»: quien no supera la prueba sale del grupo, no se queda dentro sin escribir (ADR 0065).
+
 ## 1.50.2 — 2026-12-11
 
 - El bot sabe de qué documento le hablan después de enseñar o publicar una ficha de la Biblioteca digital: lo que hace en la biblioteca por su cuenta (la ficha, la publicación, cancelar o quitar) le llega como nota con el siguiente mensaje, igual que en el repositorio (ADR 0052).

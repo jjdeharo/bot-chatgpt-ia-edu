@@ -426,7 +426,7 @@ class Antispam:
         opciones = random.sample(range(len(EMOJIS)), 4)
         bueno = random.choice(opciones)
         nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x) or "hola"
-        texto = (f'Hola, <a href="tg://user?id={de["id"]}">{html.escape(nombre)}</a>. Para poder escribir en el '
+        texto = (f'Hola, <a href="tg://user?id={de["id"]}">{html.escape(nombre)}</a>. Para pertenecer al '
                  f"grupo, pulsa {EMOJIS[bueno][1]} antes de dos minutos.")
         botones = {"inline_keyboard": [[{"text": EMOJIS[n][0], "callback_data": f"vf:{chat}:{de['id']}:{n}"}
                                         for n in opciones]]}
