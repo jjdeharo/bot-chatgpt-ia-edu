@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.51.0 — 2026-12-22
+
+- La Biblioteca digital admite también libros EPUB: el bot los lee, hace su ficha y los publica como los PDF, y la Sala de lectura los abre en su lector. Los que llevan protección anticopia no se pueden leer y se dice (ADR 0069).
+
 ## 1.50.3 — 2026-12-19
 
 - El mensaje a quien entra dice «Para pertenecer al grupo, pulsa…» y no «Para poder escribir en el grupo»: quien no supera la prueba sale del grupo, no se queda dentro sin escribir (ADR 0065).

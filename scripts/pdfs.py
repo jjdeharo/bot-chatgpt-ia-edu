@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Saca el texto de las primeras páginas de los PDF de la Biblioteca digital.
+"""Saca el texto de las primeras páginas de los PDF y los EPUB de la Biblioteca digital.
 
 Muchos documentos se compartieron solo con el nombre del archivo; sin su
 texto no se pueden encontrar por el tema que tratan. Se guarda solo el
@@ -13,13 +13,13 @@ el artículo de cada documento de la Biblioteca cuando su web oficial no se
 encuentra o no deja leer (ADR 0006 del diario, ADR 0026 de este bot).
 """
 import asyncio
-import subprocess
 import tempfile
 from pathlib import Path
 
 import corpus
 import exportar
 import grupos
+import libros
 
 PAGINAS = 4
 MAXIMO = 60 * 1024 * 1024  # bytes: lo que pase de aquí no se descarga
@@ -55,7 +55,7 @@ async def textos(g: grupos.Grupo):
         return m.get("fecha", "") >= COMPLETO_DESDE and not (completo / f"{m['id']}.txt").exists()
 
     pdfs = [m for m in ms.values()
-            if m["tema"] == g.biblioteca and m.get("mime") == "application/pdf" and (m.get("tamano") or 0) <= MAXIMO]
+            if m["tema"] == g.biblioteca and m.get("mime") in libros.MIMES and (m.get("tamano") or 0) <= MAXIMO]
     pendientes = [m for m in pdfs if falta(m)]
     atrasados = sorted((m for m in pdfs if m not in pendientes and not (completo / f"{m['id']}.txt").exists()),
                        key=lambda m: m.get("fecha", ""), reverse=True)
@@ -72,16 +72,14 @@ async def textos(g: grupos.Grupo):
                 msg = await cliente.get_messages(chat, ids=m["id"])
                 if not msg or not msg.file:
                     continue
-                ruta = Path(tmp) / f"{m['id']}.pdf"
+                ruta = Path(tmp) / f"{m['id']}.documento"
                 await msg.download_media(file=str(ruta))
-                r = subprocess.run(["pdftotext", "-l", str(PAGINAS), "-enc", "UTF-8", str(ruta), "-"],
-                                   capture_output=True, text=True)
-                (salida / f"{m['id']}.txt").write_text(limpiar(r.stdout))
+                inicio = libros.texto(ruta, PAGINAS)
+                (salida / f"{m['id']}.txt").write_text(limpiar(inicio))
                 if True:   # el texto entero, también de lo anterior a COMPLETO_DESDE (poco a poco)
-                    entero = subprocess.run(["pdftotext", "-enc", "UTF-8", str(ruta), "-"], capture_output=True, text=True)
-                    (completo / f"{m['id']}.txt").write_text(entero.stdout[:COMPLETO_MAX])
+                    (completo / f"{m['id']}.txt").write_text(libros.texto(ruta)[:COMPLETO_MAX])
                 ruta.unlink(missing_ok=True)
-                print(f"  {m['id']} {m.get('archivo')}: {len(r.stdout)} caracteres", flush=True)
+                print(f"  {m['id']} {m.get('archivo')}: {len(inicio)} caracteres", flush=True)
     finally:
         await cliente.disconnect()
 

@@ -38,7 +38,7 @@ class RevisionBiblioteca(unittest.TestCase):
     def mandar(self, revision=None, texto="texto " * 100):
         if revision:
             self.b.fichero.revisar.return_value = (revision, [{"enlace": "https://t.me/ChatGPTedu/21753/5"}], 0.0)
-        with mock.patch.object(fichas, "leer_pdf", return_value=(texto, "Pages: 3")):
+        with mock.patch.object(fichas, "leer", return_value=(texto, "Pages: 3")):
             self.b.preparar_ficha(AUTOR, AUTOR, DE, "guia.pdf", lambda: (texto, "Pages: 3", "h"), pdf=PDF, enlace=DOC)
 
     def botones(self, chat):

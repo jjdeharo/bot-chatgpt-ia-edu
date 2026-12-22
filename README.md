@@ -11,7 +11,7 @@ tratan un tema y qué recursos hay en el repositorio de Vibe Coding Educativo
 cinco idiomas y con el enlace de cada apartado: en qué nivel está un uso de la IA, qué licencia poner, cómo
 evaluar con la VCER (`scripts/marcos.py`, ADR 0031). Basta con ser miembro de uno de los grupos para buscar en
 todos.
-También añade documentos a la biblioteca: el miembro le manda el PDF, o el enlace de la página que lo
+También añade documentos a la biblioteca: el miembro le manda el PDF o el EPUB, o el enlace de la página que lo
 presenta, y el bot comprueba que encaje, hace su ficha y lo publica (`scripts/fichas.py`). Con el enlace, el bot
 descarga el documento; si su web no deja descargarlo a un programa, da su enlace directo para que lo descargue la
 persona (`scripts/documento_web.py`, ADR 0035). Si no lo acepta por un motivo en que puede equivocarse, la persona puede pedir una revisión manual, y Juanjo decide con botones (ADR 0050). Y
@@ -60,7 +60,7 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
    grupo guarda sus datos en `datos/<grupo>/` (`chatgpt`, `vce`, `edumedia`, `exelearning`).
 1. `scripts/exportar.py` descarga los mensajes de cada grupo con la cuenta de
    Juanjo (`--todo` rehace el historial y retira lo borrado).
-2. `scripts/pdfs.py` saca el texto de las primeras páginas de los PDF de la
+2. `scripts/pdfs.py` saca el texto de las primeras páginas de los PDF y los EPUB de la
    biblioteca.
    `scripts/imagenes.py` describe con Claude Haiku 5.5 las imágenes nuevas
    (`datos/<grupo>/imagenes/`, ADR 0028).
@@ -77,7 +77,7 @@ El porqué de cada decisión está en [docs/adr](docs/adr/).
    apartados la documentación de eXeLearning para que pueda buscar en ella.
 8. `scripts/biblioteca_web.py` prepara para la [web de la Biblioteca digital](https://chatgpt-ia-edu.github.io/biblioteca/)
    lo nuevo del tema, con su ficha hecha por Claude Haiku 5.5, y `scripts/biblioteca_publicar.py` lo sube en cuanto
-   está: el PDF al almacén y la ficha a la web. Si quien lo aportó lo quita del grupo con el botón del bot, lo
+   está: el PDF o el EPUB al almacén y la ficha a la web. Si quien lo aportó lo quita del grupo con el botón del bot, lo
    retira de los dos sitios. La ficha del grupo lleva el enlace a la web y, hasta que funciona,
    un aviso aparte que se borra solo (ADR 0068).
 

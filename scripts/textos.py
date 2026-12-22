@@ -65,7 +65,7 @@ ES = {
         "«¿hay alguna aplicación para practicar probabilidad?» o "
         "«¿qué se ha dicho en Vibe Coding Educativo sobre publicar en GitHub Pages?». También puedes preguntar con una nota de voz o una captura. También te explico el MIAE y la guía Vibe coding responsable: en qué nivel del MIAE está un uso de la IA, qué licencia poner a una aplicación o cómo evaluarla con la VCER."),
     "ayuda_biblioteca": (
-        "📄 Añadir un documento a la Biblioteca digital de ChatGPT-IA-edu. Envíame aquí el archivo en PDF "
+        "📄 Añadir un documento a la Biblioteca digital de ChatGPT-IA-edu. Envíame aquí el archivo en PDF o EPUB "
         "(hasta 20 MB) o el enlace de la página donde se publica, y yo me encargo de todo: compruebo que trate de IA en educación y que no esté ya en "
         "la biblioteca, preparo su ficha y te la enseño. Si te parece bien, lo publico con tu nombre. Si su "
         "licencia no permite compartirlo, publico solo la ficha."),
@@ -88,7 +88,7 @@ ES = {
     "b_destino_consulta": "Consultarlo",
     "b_destino_cancelar": "Cancelar",
     "destino_caducado": "Esta elección ya no está disponible. Vuelve a enviarme el enlace.",
-    "biblioteca": "Envíame el documento en PDF (hasta 20 MB), o el enlace de la página donde se publica, y preparo su ficha.",
+    "biblioteca": "Envíame el documento en PDF o EPUB (hasta 20 MB), o el enlace de la página donde se publica, y preparo su ficha.",
     "solo_chatgpt": "Añadir documentos a la Biblioteca digital es cosa de los miembros de ChatGPT-IA-edu. Entrar es libre: únete al grupo y vuelve a enviármelo. Este es el grupo: https://t.me/ChatGPTedu",
     "solo_vce": ("El repositorio de recursos es de la comunidad Vibe Coding Educativo; para añadir los tuyos, "
                  "únete al grupo: https://t.me/vceduca"),
@@ -103,21 +103,21 @@ ES = {
                  "TOPE_MES_USD en el compose del NAS y el límite del espacio de trabajo en la Console."),
     "solo_privado": "Hola, {nombre}. Soy el Bot de IA Educativa. En el grupo no puedo contestarte, pero por privado sí. Escríbeme aquí: https://t.me/{usuario}",
     "solo_privado_comando": "Hola, {nombre}. Soy el Bot de IA Educativa. Esto no funciona en el grupo, pero por privado sí. Ábrelo aquí: https://t.me/{usuario}?start={comando}",
-    "no_pdf": "Para añadir un documento a la Biblioteca digital, envíamelo en PDF.",
+    "no_pdf": "Para añadir un documento a la Biblioteca digital, envíamelo en PDF o en EPUB.",
     "grande": "Este archivo pesa {mb:.0f} MB y Telegram solo deja a los bots descargar archivos de hasta 20 MB, así que no puedo leerlo.",
     "cupo_docs": "Ya me has enviado {docs} documentos hoy. Mañana podrás enviar más.",
     "leyendo": "Recibido. Lo leo, compruebo si encaja en la biblioteca y preparo la ficha. Tardo un minuto.",
     "buscando_doc": "Recibido. Busco el documento en esa dirección y, si puedo descargarlo, compruebo si encaja en la biblioteca y preparo la ficha. Tardo un minuto.",
     "doc_no_descargable": ("He encontrado el documento, «{titulo}», pero su web no deja que lo descargue un programa. "
                            "Descárgalo tú desde aquí y mándamelo en PDF: {enlace}"),
-    "doc_bloqueado": "Esa web no deja que un programa descargue el documento. Descárgalo tú desde ella y mándamelo en PDF.",
+    "doc_bloqueado": "Esa web no deja que un programa descargue el documento. Descárgalo tú desde ella y mándamelo en PDF o en EPUB.",
     "doc_red_social": ("Ese enlace es una publicación en una red social, no el documento. Mándame el PDF o el enlace "
                        "oficial del documento, en la web de quien lo publica."),
     "sin_documento_web": ("No he encontrado ningún documento para descargar en esa página. La Biblioteca digital recoge "
                           "documentos: si tienes el PDF, mándamelo aquí."),
     "web_no_abre": "No he podido abrir esa dirección. Comprueba el enlace o mándame el documento en PDF.",
     "web_grande": "El documento pesa {mb:.0f} MB y solo puedo publicar archivos de hasta 50 MB.",
-    "sin_texto": "No puedo leer el texto de este PDF: parece escaneado como imagen.",
+    "sin_texto": "No puedo leer el texto de este documento: parece escaneado como imagen o lleva protección anticopia.",
     "ajeno": "No puedo añadirlo: la Biblioteca digital es para documentos sobre inteligencia artificial en educación, y este trata de otra cosa ({tema}).",
     "repetido": "Este documento ya está en la Biblioteca digital: {enlace}",
     "vista": ("Esta es la ficha. Si te parece bien, publicaré en la Biblioteca digital el documento con "
@@ -307,7 +307,7 @@ ES = {
     "revision_bib_si": "Revisado a mano: ya está publicado en la Biblioteca digital: {enlace}\nSi cambias de idea, puedes quitarlo con el botón de abajo durante las próximas 48 horas.",
     "revision_bib_no": "Revisado a mano: «{titulo}» no entra en la Biblioteca digital.",
     "revision_bib_mano": "Revisado a mano: la publicación de este documento se hará a mano. No hace falta que hagas nada más.",
-    "motivo_bib_sin_texto": "no puede leer el texto del PDF (parece escaneado)",
+    "motivo_bib_sin_texto": "no puede leer el texto del documento (parece escaneado o lleva protección anticopia)",
     "motivo_bib_ajeno": "cree que no trata de IA en educación ({tema})",
     "motivo_bib_repetido": "cree que ya está en la Biblioteca: {enlace}",
     "motivo_bib_licencia": "cree que su licencia no deja compartir el archivo, y quien lo manda cree que sí",
@@ -376,7 +376,7 @@ CA = {
         "«hi ha alguna aplicació per practicar probabilitat?» o "
         "«què s'ha dit a Vibe Coding Educativo sobre publicar a GitHub Pages?». També pots preguntar amb una nota de veu o una captura. També t'explico el MIAE i la guia Vibe coding responsable: en quin nivell del MIAE és un ús de la IA, quina llicència posar a una aplicació o com avaluar-la amb la VCER."),
     "ayuda_biblioteca": (
-        "📄 Afegir un document a la Biblioteca digital de ChatGPT-IA-edu. Envia'm aquí el fitxer en PDF "
+        "📄 Afegir un document a la Biblioteca digital de ChatGPT-IA-edu. Envia'm aquí el fitxer en PDF o EPUB "
         "(fins a 20 MB) o l'enllaç de la pàgina on es publica, i jo m'encarrego de tot: comprovo que tracti d'IA en educació i que no sigui ja a "
         "la biblioteca, en preparo la fitxa i te l'ensenyo. Si et sembla bé, el publico amb el teu nom. Si la "
         "seva llicència no permet compartir-lo, publico només la fitxa."),
@@ -399,7 +399,7 @@ CA = {
     "b_destino_consulta": "Consultar-lo",
     "b_destino_cancelar": "Cancel·lar",
     "destino_caducado": "Aquesta tria ja no està disponible. Torna'm a enviar l’enllaç.",
-    "biblioteca": "Envia'm el document en PDF (fins a 20 MB), o l'enllaç de la pàgina on es publica, i en preparo la fitxa.",
+    "biblioteca": "Envia'm el document en PDF o EPUB (fins a 20 MB), o l'enllaç de la pàgina on es publica, i en preparo la fitxa.",
     "solo_chatgpt": "Afegir documents a la Biblioteca digital és cosa dels membres de ChatGPT-IA-edu. Entrar-hi és lliure: uneix-te al grup i torna-me'l a enviar. Aquest és el grup: https://t.me/ChatGPTedu",
     "solo_vce": ("El repositori de recursos és de la comunitat Vibe Coding Educativo; per afegir-hi els teus, "
                  "uneix-te al grup: https://t.me/vceduca"),
@@ -411,21 +411,21 @@ CA = {
     "solo_texto": "De moment només entenc missatges escrits, captures de pantalla i notes de veu. Escriu-me la pregunta, si us plau.",
     "solo_privado": "Hola, {nombre}. Soc el Bot de IA Educativa. Al grup no et puc respondre, però en privat sí. Escriu-me aquí: https://t.me/{usuario}",
     "solo_privado_comando": "Hola, {nombre}. Soc el Bot de IA Educativa. Això no funciona al grup, però en privat sí. Obre-ho aquí: https://t.me/{usuario}?start={comando}",
-    "no_pdf": "Per afegir un document a la Biblioteca digital, envia-me'l en PDF.",
+    "no_pdf": "Per afegir un document a la Biblioteca digital, envia-me'l en PDF o en EPUB.",
     "grande": "Aquest fitxer pesa {mb:.0f} MB i Telegram només deixa als bots baixar fitxers de fins a 20 MB, així que no el puc llegir.",
     "cupo_docs": "Avui ja m'has enviat {docs} documents. Demà en podràs enviar més.",
     "leyendo": "Rebut. El llegeixo, comprovo si encaixa a la biblioteca i en preparo la fitxa. Trigo un minut.",
     "buscando_doc": "Rebut. Busco el document en aquesta adreça i, si el puc baixar, comprovo si encaixa a la biblioteca i en preparo la fitxa. Trigo un minut.",
     "doc_no_descargable": ("He trobat el document, «{titulo}», però el seu web no deixa que el baixi un programa. "
                            "Baixa'l tu des d'aquí i envia-me'l en PDF: {enlace}"),
-    "doc_bloqueado": "Aquest web no deixa que un programa en baixi el document. Baixa'l tu i envia-me'l en PDF.",
+    "doc_bloqueado": "Aquest web no deixa que un programa en baixi el document. Baixa'l tu i envia-me'l en PDF o en EPUB.",
     "doc_red_social": ("Aquest enllaç és una publicació en una xarxa social, no el document. Envia'm el PDF o l'enllaç "
                        "oficial del document, al web de qui el publica."),
     "sin_documento_web": ("No he trobat cap document per baixar en aquesta pàgina. La Biblioteca digital recull "
                           "documents: si tens el PDF, envia-me'l aquí."),
     "web_no_abre": "No he pogut obrir aquesta adreça. Comprova l'enllaç o envia'm el document en PDF.",
     "web_grande": "El document pesa {mb:.0f} MB i només puc publicar fitxers de fins a 50 MB.",
-    "sin_texto": "No puc llegir el text d'aquest PDF: sembla escanejat com a imatge.",
+    "sin_texto": "No puc llegir el text d'aquest document: sembla escanejat com a imatge o porta protecció anticòpia.",
     "ajeno": "No el puc afegir: la Biblioteca digital és per a documents sobre intel·ligència artificial en educació, i aquest tracta d'una altra cosa ({tema}).",
     "repetido": "Aquest document ja és a la Biblioteca digital: {enlace}",
     "vista": ("Aquesta és la fitxa, en castellà com tota la biblioteca. Si et sembla bé, publicaré a la "
@@ -632,7 +632,7 @@ GL = {
         "«hai algunha aplicación para practicar probabilidade?» ou "
         "«que se dixo en Vibe Coding Educativo sobre publicar en GitHub Pages?». Tamén podes preguntar cunha nota de voz ou unha captura. Tamén che explico o MIAE e a guía Vibe coding responsable: en que nivel do MIAE está un uso da IA, que licenza poñerlle a unha aplicación ou como avaliala coa VCER."),
     "ayuda_biblioteca": (
-        "📄 Engadir un documento á Biblioteca dixital de ChatGPT-IA-edu. Envíame aquí o ficheiro en PDF "
+        "📄 Engadir un documento á Biblioteca dixital de ChatGPT-IA-edu. Envíame aquí o ficheiro en PDF ou EPUB "
         "(ata 20 MB) ou a ligazón da páxina onde se publica, e eu encárgome de todo: comprobo que trate de IA en educación e que non estea xa na "
         "biblioteca, preparo a súa ficha e ensínocha. Se che parece ben, publícoo co teu nome. Se a súa "
         "licenza non permite compartilo, publico só a ficha."),
@@ -655,7 +655,7 @@ GL = {
     "b_destino_consulta": "Consultala",
     "b_destino_cancelar": "Cancelar",
     "destino_caducado": "Esta opción xa non está dispoñible. Volve enviarme a ligazón.",
-    "biblioteca": "Envíame o documento en PDF (ata 20 MB), ou a ligazón da páxina onde se publica, e preparo a súa ficha.",
+    "biblioteca": "Envíame o documento en PDF ou EPUB (ata 20 MB), ou a ligazón da páxina onde se publica, e preparo a súa ficha.",
     "solo_chatgpt": "Engadir documentos á Biblioteca dixital é cousa dos membros de ChatGPT-IA-edu. Entrar é libre: únete ao grupo e volve envialo. Este é o grupo: https://t.me/ChatGPTedu",
     "solo_vce": ("O repositorio de recursos é da comunidade Vibe Coding Educativo; para engadir os teus, "
                  "únete ao grupo: https://t.me/vceduca"),
@@ -667,21 +667,21 @@ GL = {
     "solo_texto": "Polo de agora só entendo mensaxes escritas, capturas de pantalla e notas de voz. Escríbeme a pregunta, por favor.",
     "solo_privado": "Ola, {nombre}. Son o Bot de IA Educativa. No grupo non podo contestarche, pero en privado si. Escríbeme aquí: https://t.me/{usuario}",
     "solo_privado_comando": "Ola, {nombre}. Son o Bot de IA Educativa. Isto non funciona no grupo, pero en privado si. Ábreo aquí: https://t.me/{usuario}?start={comando}",
-    "no_pdf": "Para engadir un documento á Biblioteca dixital, envíamo en PDF.",
+    "no_pdf": "Para engadir un documento á Biblioteca dixital, envíamo en PDF ou en EPUB.",
     "grande": "Este ficheiro pesa {mb:.0f} MB e Telegram só deixa aos bots descargar ficheiros de ata 20 MB, así que non podo lelo.",
     "cupo_docs": "Hoxe xa me enviaches {docs} documentos. Mañá poderás enviar máis.",
     "leyendo": "Recibido. Léoo, comprobo se encaixa na biblioteca e preparo a ficha. Tardo un minuto.",
     "buscando_doc": "Recibido. Busco o documento nese enderezo e, se podo descargalo, comprobo se encaixa na biblioteca e preparo a ficha. Tardo un minuto.",
     "doc_no_descargable": ("Atopei o documento, «{titulo}», pero a súa web non deixa que o descargue un programa. "
                            "Descárgao ti desde aquí e mándamo en PDF: {enlace}"),
-    "doc_bloqueado": "Esa web non deixa que un programa descargue o documento. Descárgao ti desde ela e mándamo en PDF.",
+    "doc_bloqueado": "Esa web non deixa que un programa descargue o documento. Descárgao ti desde ela e mándamo en PDF ou en EPUB.",
     "doc_red_social": ("Esa ligazón é unha publicación nunha rede social, non o documento. Mándame o PDF ou a ligazón "
                        "oficial do documento, na web de quen o publica."),
     "sin_documento_web": ("Non atopei ningún documento para descargar nesa páxina. A Biblioteca dixital recolle "
                           "documentos: se tes o PDF, mándamo aquí."),
     "web_no_abre": "Non puiden abrir ese enderezo. Comproba a ligazón ou mándame o documento en PDF.",
     "web_grande": "O documento pesa {mb:.0f} MB e só podo publicar ficheiros de ata 50 MB.",
-    "sin_texto": "Non podo ler o texto deste PDF: parece escaneado como imaxe.",
+    "sin_texto": "Non podo ler o texto deste documento: parece escaneado como imaxe ou leva protección anticopia.",
     "ajeno": "Non podo engadilo: a Biblioteca dixital é para documentos sobre intelixencia artificial en educación, e este trata doutra cousa ({tema}).",
     "repetido": "Este documento xa está na Biblioteca dixital: {enlace}",
     "vista": ("Esta é a ficha, en castelán como toda a biblioteca. Se che parece ben, publicarei na "
@@ -888,7 +888,7 @@ EU = {
         "«ba al dago probabilitatea lantzeko aplikaziorik?» "
         "edo «zer esan da Vibe Coding Educativo taldean GitHub Pages-en argitaratzeaz?». Ahots-ohar batekin edo pantaila-argazki batekin ere galdetu dezakezu. MIAE eta Vibe coding responsable gida ere azaltzen dizkizut: IAren erabilera bat MIAEren zein mailatan dagoen, aplikazio bati zein lizentzia jarri edo nola ebaluatu VCERrekin."),
     "ayuda_biblioteca": (
-        "📄 Dokumentu bat gehitu ChatGPT-IA-edu taldeko Liburutegi digitalera. Bidali hona PDF fitxategia "
+        "📄 Dokumentu bat gehitu ChatGPT-IA-edu taldeko Liburutegi digitalera. Bidali hona PDF edo EPUB fitxategia "
         "(20 MB arte) edo argitaratzen den orriaren esteka, eta nik egingo dut dena: egiaztatuko dut hezkuntzako IAri buruzkoa dela eta "
         "liburutegian ez dagoela, haren fitxa prestatuko dut eta erakutsiko dizut. Ados bazaude, zure "
         "izenarekin argitaratuko dut. Haren lizentziak partekatzen uzten ez badu, fitxa bakarrik argitaratuko dut."),
@@ -912,7 +912,7 @@ EU = {
     "b_destino_consulta": "Kontsultatu",
     "b_destino_cancelar": "Utzi",
     "destino_caducado": "Aukera hau ez dago erabilgarri. Bidali berriro esteka.",
-    "biblioteca": "Bidali dokumentua PDFn (20 MB arte), edo argitaratzen den orriaren esteka, eta haren fitxa prestatuko dut.",
+    "biblioteca": "Bidali dokumentua PDFn edo EPUBen (20 MB arte), edo argitaratzen den orriaren esteka, eta haren fitxa prestatuko dut.",
     "solo_chatgpt": "Liburutegi digitalera dokumentuak gehitzea ChatGPT-IA-edu taldeko kideen kontua da. Sartzea librea da: batu zaitez taldera eta bidali berriro. Hau da taldea: https://t.me/ChatGPTedu",
     "solo_vce": ("Baliabideen biltegia Vibe Coding Educativo komunitatearena da; zureak gehitzeko, "
                  "batu taldera: https://t.me/vceduca"),
@@ -924,21 +924,21 @@ EU = {
     "solo_texto": "Oraingoz idatzizko mezuak, pantaila-argazkiak eta ahots-oharrak bakarrik ulertzen ditut. Idatzi galdera, mesedez.",
     "solo_privado": "Kaixo, {nombre}. IA Educativa bota naiz. Taldean ezin dizut erantzun, baina pribatuan bai. Idatzi hemen: https://t.me/{usuario}",
     "solo_privado_comando": "Kaixo, {nombre}. IA Educativa bota naiz. Hau ez dabil taldean, baina pribatuan bai. Ireki hemen: https://t.me/{usuario}?start={comando}",
-    "no_pdf": "Liburutegi digitalera dokumentu bat gehitzeko, bidali PDFn.",
+    "no_pdf": "Liburutegi digitalera dokumentu bat gehitzeko, bidali PDFn edo EPUBen.",
     "grande": "Fitxategi honek {mb:.0f} MB ditu, eta Telegramek 20 MB arteko fitxategiak bakarrik uzten die botei deskargatzen; beraz, ezin dut irakurri.",
     "cupo_docs": "Gaur {docs} dokumentu bidali dizkidazu jada. Bihar gehiago bidali ahal izango dituzu.",
     "leyendo": "Jasota. Irakurri, liburutegian sartzen den egiaztatu eta fitxa prestatuko dut. Minutu bat behar dut.",
     "buscando_doc": "Jasota. Dokumentua helbide horretan bilatuko dut eta, deskargatu ahal badut, liburutegian sartzen den egiaztatu eta fitxa prestatuko dut. Minutu bat behar dut.",
     "doc_no_descargable": ("Dokumentua aurkitu dut, «{titulo}», baina bere webguneak ez dio programa bati deskargatzen uzten. "
                            "Deskargatu zuk hemendik eta bidali PDFn: {enlace}"),
-    "doc_bloqueado": "Webgune horrek ez dio programa bati dokumentua deskargatzen uzten. Deskargatu zuk handik eta bidali PDFn.",
+    "doc_bloqueado": "Webgune horrek ez dio programa bati dokumentua deskargatzen uzten. Deskargatu zuk handik eta bidali PDFn edo EPUBen.",
     "doc_red_social": ("Esteka hori sare sozial bateko argitalpena da, ez dokumentua. Bidali PDFa edo dokumentuaren "
                        "esteka ofiziala, argitaratzen duenaren webgunean."),
     "sin_documento_web": ("Ez dut deskargatzeko dokumenturik aurkitu orri horretan. Liburutegi digitalak dokumentuak "
                           "biltzen ditu: PDFa baduzu, bidali hona."),
     "web_no_abre": "Ezin izan dut helbide hori ireki. Egiaztatu esteka edo bidali dokumentua PDFn.",
     "web_grande": "Dokumentuak {mb:.0f} MB ditu eta 50 MB arteko fitxategiak bakarrik argitara ditzaket.",
-    "sin_texto": "Ezin dut PDF honen testua irakurri: irudi gisa eskaneatuta dagoela dirudi.",
+    "sin_texto": "Ezin dut dokumentu honen testua irakurri: irudi gisa eskaneatuta dagoela edo kopien aurkako babesa duela dirudi.",
     "ajeno": "Ezin dut gehitu: Liburutegi digitala hezkuntzako adimen artifizialari buruzko dokumentuetarako da, eta honek beste gai bat jorratzen du ({tema}).",
     "repetido": "Dokumentu hau Liburutegi digitalean dago jada: {enlace}",
     "vista": ("Hau da fitxa, gaztelaniaz liburutegi osoa bezala. Ados bazaude, dokumentua «Aportado por "
@@ -1144,7 +1144,7 @@ EN = {
         "guides on AI in early years?\", \"is there an app to practise probability?\" or \"what has "
         "been said in Vibe Coding Educativo about publishing on GitHub Pages?\" You can also ask with a voice note or a screenshot. I can also explain the MIAE and the Vibe coding responsable guide: which MIAE level a use of AI falls into, which licence to give an app or how to evaluate it with the VCER."),
     "ayuda_biblioteca": (
-        "📄 Add a document to the ChatGPT-IA-edu Digital Library. Send me the PDF file here (up to 20 MB) "
+        "📄 Add a document to the ChatGPT-IA-edu Digital Library. Send me the PDF or EPUB file here (up to 20 MB) "
         "or the link to the page where it is published, and I'll take care of everything: I check that it is about AI in education and not already in the "
         "library, prepare its record and show it to you. If you agree, I publish it under your name. If its "
         "licence doesn't allow sharing it, I publish only the record."),
@@ -1167,7 +1167,7 @@ EN = {
     "b_destino_consulta": "Ask about it",
     "b_destino_cancelar": "Cancel",
     "destino_caducado": "This choice is no longer available. Send me the link again.",
-    "biblioteca": "Send me the document as a PDF (up to 20 MB), or the link to the page where it is published, and I'll prepare its record.",
+    "biblioteca": "Send me the document as a PDF or EPUB (up to 20 MB), or the link to the page where it is published, and I'll prepare its record.",
     "solo_chatgpt": "Adding documents to the Digital Library is for members of ChatGPT-IA-edu. Joining is free: join the group and send it to me again. This is the group: https://t.me/ChatGPTedu",
     "solo_vce": ("The resource repository belongs to the Vibe Coding Educativo community; to add yours, "
                  "join the group: https://t.me/vceduca"),
@@ -1179,21 +1179,21 @@ EN = {
     "solo_texto": "For now I only understand written messages, screenshots and voice notes. Please write your question.",
     "solo_privado": "Hi, {nombre}. I'm the IA Educativa Bot. I can't answer you in the group, but I can in private. Write to me here: https://t.me/{usuario}",
     "solo_privado_comando": "Hi, {nombre}. I'm the IA Educativa Bot. This doesn't work in the group, but it does in private. Open it here: https://t.me/{usuario}?start={comando}",
-    "no_pdf": "To add a document to the Digital Library, send it to me as a PDF.",
+    "no_pdf": "To add a document to the Digital Library, send it to me as a PDF or EPUB.",
     "grande": "This file is {mb:.0f} MB and Telegram only lets bots download files of up to 20 MB, so I can't read it.",
     "cupo_docs": "You've already sent me {docs} documents today. You can send more tomorrow.",
     "leyendo": "Received. I'm reading it, checking whether it fits the library and preparing the record. It takes a minute.",
     "buscando_doc": "Received. I'm looking for the document at that address and, if I can download it, checking whether it fits the library and preparing the record. It takes a minute.",
     "doc_no_descargable": ("I found the document, \"{titulo}\", but its website doesn't let a program download it. "
                            "Download it yourself from here and send it to me as a PDF: {enlace}"),
-    "doc_bloqueado": "That website doesn't let a program download the document. Download it yourself and send it to me as a PDF.",
+    "doc_bloqueado": "That website doesn't let a program download the document. Download it yourself and send it to me as a PDF or EPUB.",
     "doc_red_social": ("That link is a social media post, not the document. Send me the PDF or the document's official "
                        "link, on the publisher's website."),
     "sin_documento_web": ("I couldn't find any document to download on that page. The Digital Library collects "
                           "documents: if you have the PDF, send it to me here."),
     "web_no_abre": "I couldn't open that address. Check the link or send me the document as a PDF.",
     "web_grande": "The document is {mb:.0f} MB and I can only publish files of up to 50 MB.",
-    "sin_texto": "I can't read the text of this PDF: it seems to be scanned as an image.",
+    "sin_texto": "I can't read the text of this document: it seems to be scanned as an image or copy-protected.",
     "ajeno": "I can't add it: the Digital Library is for documents about artificial intelligence in education, and this one is about something else ({tema}).",
     "repetido": "This document is already in the Digital Library: {enlace}",
     "vista": ("This is the record, in Spanish like the whole library. If you agree, I'll publish the document "

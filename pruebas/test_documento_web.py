@@ -341,7 +341,7 @@ def nuevo_bot(compartir=True):
 class Bot(unittest.TestCase):
     def llamar(self, b, r):
         with mock.patch.object(dw, "buscar", return_value={"usd": 0.0, **r}), \
-             mock.patch.object(fichas, "leer_pdf", return_value=("texto " * 100, "Pages: 3")):
+             mock.patch.object(fichas, "leer", return_value=("texto " * 100, "Pages: 3")):
             b.documento_web(AUTOR, AUTOR, DE, ANUNCIO)
         return [k.get("text", "") for m, k in b.llamadas if m in ("enviar", "sendMessage")]
 
@@ -456,7 +456,7 @@ class DuplicadosBiblioteca(unittest.TestCase):
         enlace, _, _ = b.publicar(self.borrador())
         otro = nuevo_bot()
         r = {"estado": "pdf", "datos": PDF, "nombre": "", "enlace": ARXIV_PDF, "usd": 0.0}
-        with mock.patch.object(dw, "buscar", return_value=r), mock.patch.object(fichas, "leer_pdf") as leer:
+        with mock.patch.object(dw, "buscar", return_value=r), mock.patch.object(fichas, "leer") as leer:
             otro.documento_web(AUTOR, AUTOR, DE, ARXIV)
         leer.assert_not_called()
         otro.fichero.revisar.assert_not_called()

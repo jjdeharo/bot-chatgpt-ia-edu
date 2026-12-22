@@ -4,7 +4,7 @@
 
 Contesta en privado, a quien sea miembro de alguno de ellos, preguntas en
 lenguaje natural sobre lo dicho en los grupos y sobre la Biblioteca digital
-de ChatGPT-IA-edu. Si le mandan un PDF,
+de ChatGPT-IA-edu. Si le mandan un PDF o un EPUB,
 comprueba que trate de IA en educación y que no esté ya en la biblioteca, hace
 su ficha (fichas.py) y, si la persona da el visto bueno, lo publica en la
 Biblioteca digital con «Aportado por» su nombre. Queda en marcha en
@@ -57,6 +57,7 @@ import consultar
 import documento_web
 import fichas
 import grupos
+import libros
 import plazos
 import textos
 
@@ -100,7 +101,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.50.3"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.51.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -1931,8 +1932,9 @@ class Bot:
 
     def documento(self, chat: int, uid: int, msg: dict) -> None:
         d = msg["document"]
-        nombre = d.get("file_name") or "documento.pdf"
-        if d.get("mime_type") != "application/pdf" and not nombre.lower().endswith(".pdf"):
+        cual = libros.tipo_anunciado(d.get("file_name"), d.get("mime_type"))
+        nombre = d.get("file_name") or f"documento.{cual or 'pdf'}"
+        if not cual:
             return self.enviar(chat, self.tx(uid, "no_pdf"))
         if (d.get("file_size") or 0) > MAX_BYTES:  # no se puede leer, pero una persona sí puede mirarlo (ADR 0050)
             doc = {"de": msg["from"], "nombre": nombre, "file_id": d["file_id"], "pdf": None, "enlace": "",
@@ -1950,7 +1952,7 @@ class Bot:
                     f"https://api.telegram.org/file/bot{self.token}/{info['file_path']}", ruta)
                 with ruta.open("rb") as fichero:
                     huella = hashlib.file_digest(fichero, "sha256").hexdigest()
-                return (*fichas.leer_pdf(ruta), huella)
+                return (*fichas.leer(ruta), huella)
         self.preparar_ficha(chat, uid, msg["from"], nombre, leer, file_id=d["file_id"])
 
     def documento_web(self, chat: int, uid: int, de: dict, url: str) -> None:
@@ -1982,7 +1984,7 @@ class Bot:
             with tempfile.TemporaryDirectory() as tmp:
                 ruta = Path(tmp) / "documento.pdf"
                 ruta.write_bytes(r["datos"])
-                return (*fichas.leer_pdf(ruta), hashlib.sha256(r["datos"]).hexdigest())
+                return (*fichas.leer(ruta), hashlib.sha256(r["datos"]).hexdigest())
         self.preparar_ficha(chat, uid, de, r["nombre"] or "documento.pdf", leer, pdf=r["datos"],
                             enlace=r["enlace"], usd_previo=r["usd"], por_titulo=not r["nombre"],
                             licencia_verificada=r.get("licencia", ""),

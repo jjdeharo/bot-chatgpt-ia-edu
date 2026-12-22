@@ -82,6 +82,9 @@ def preparar_git() -> None:
         subprocess.run(["git", "config", "--global", clave, valor], check=True)
 
 
+COPIAS = ("pdf", "epub")   # lo que se guarda de un documento (ADR 0069)
+
+
 def clon(nombre: str) -> Path:
     destino = TRABAJO / nombre
     if not (destino / ".git").exists():
@@ -99,7 +102,7 @@ def almacenes() -> list[str]:
 
 
 def peso_mb(carpeta: Path) -> float:
-    return sum(f.stat().st_size for f in carpeta.glob("*.pdf")) / 1048576
+    return sum(f.stat().st_size for f in carpeta.iterdir() if f.suffix[1:] in COPIAS) / 1048576
 
 
 def caducidad_token() -> None:
@@ -141,7 +144,7 @@ def quitar(subir: bool) -> None:
         return
     for i in marcas:   # aún sin publicar: basta con olvidarlo
         if (PENDIENTES / f"{i}.json").exists():
-            for ext in ("json", "pdf"):
+            for ext in ("json", *COPIAS):
                 (PENDIENTES / f"{i}.{ext}").unlink(missing_ok=True)
             hecho(i, quitado="antes de publicarse")
             registrar(f"{i}: quitado por quien lo aportó antes de publicarse")
@@ -154,7 +157,8 @@ def quitar(subir: bool) -> None:
         if d.get("almacen"):
             almacen = almacenes_tocados.get(d["almacen"]) or clon(d["almacen"])
             almacenes_tocados[d["almacen"]] = almacen
-            (almacen / f"{d['id']}.pdf").unlink(missing_ok=True)
+            for ext in COPIAS:
+                (almacen / f"{d['id']}.{ext}").unlink(missing_ok=True)
             cat = [c for c in json.loads((almacen / "catalogo.json").read_text()) if c["id"] != d["id"]]
             (almacen / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1))
     if fuera:
@@ -223,9 +227,10 @@ def publicar(subir: bool) -> None:
     for d in listos:
         tiene_pdf = d.pop("pdf", False)
         d.pop("publicado", None)
-        pdf = PENDIENTES / f"{d['id']}.pdf"
+        ext = "epub" if (d.get("archivo") or "").lower().endswith(".epub") else "pdf"   # como construir.py, de la web
+        pdf = PENDIENTES / f"{d['id']}.{ext}"
         if d["id"] in ya:   # ya lo subió alguien a mano: no se toca
-            for ext in ("json", "pdf"):
+            for ext in ("json", *COPIAS):
                 if (PENDIENTES / f"{d['id']}.{ext}").exists():
                     shutil.move(PENDIENTES / f"{d['id']}.{ext}", HECHOS / f"{d['id']}.{ext}")
             continue
@@ -237,14 +242,14 @@ def publicar(subir: bool) -> None:
                 return
             if mb > AVISO_MB:
                 avisar("casi", f"el almacén {nombre} va por {mb:.0f} MB de {TOPE_MB}: pronto habrá que abrir el siguiente.")
-            shutil.copy(pdf, almacen / f"{d['id']}.pdf")
+            shutil.copy(pdf, almacen / f"{d['id']}.{ext}")
             catalogo = [c for c in catalogo if c["id"] != d["id"]]   # por si una vuelta anterior se quedó a medias
             catalogo.append({"id": d["id"], "titulo": d["titulo"], "autor": d["autor"], "anyo": d.get("anyo"),
                              "tema": d["tema"], "procedencia": d.get("procedencia", []), "licencia": d["licencia"],
                              "fuente": d.get("url_oficial"), "telegram": f"https://t.me/ChatGPTedu/21753/{d['id']}",
-                             "archivo": f"{d['id']}.pdf"})
+                             "archivo": f"{d['id']}.{ext}"})
             d["almacen"] = nombre
-            nuevos_pdf.append(almacen / f"{d['id']}.pdf")
+            nuevos_pdf.append(almacen / f"{d['id']}.{ext}")
         elif d["veredicto"] == "guardar":   # la licencia deja, pero no hay PDF: se enlaza y la ficha lo explica
             d["veredicto"], d["no_descargable"] = "solo_enlace", True
         docs.append(d)
@@ -269,7 +274,7 @@ def publicar(subir: bool) -> None:
     git("push", "--quiet", cwd=WEB)
     registrar("publicado: " + mensaje)
     for d in listos:
-        for ext in ("json", "pdf"):
+        for ext in ("json", *COPIAS):
             origen = PENDIENTES / f"{d['id']}.{ext}"
             if origen.exists():
                 shutil.move(origen, HECHOS / origen.name)

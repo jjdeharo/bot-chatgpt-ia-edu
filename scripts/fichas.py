@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Fichas de la Biblioteca digital a partir de un PDF.
+"""Fichas de la Biblioteca digital a partir de un PDF o un EPUB.
 
 La ficha la hace Claude con las mismas instrucciones que la página de
 resúmenes del grupo (https://chatgpt-ia-edu.github.io/resumen/), leídas de la
@@ -12,7 +12,6 @@ Uso de prueba: fichas.py documento.pdf
 import html
 import json
 import re
-import subprocess
 import sys
 import unicodedata
 import urllib.request
@@ -20,6 +19,7 @@ from pathlib import Path
 
 import consultar
 import corpus
+import libros
 
 PAGINA = "https://chatgpt-ia-edu.github.io/resumen/"
 COPIA = corpus.DATOS / "instrucciones-ficha.md"  # por si la página no responde
@@ -70,14 +70,9 @@ def instrucciones() -> str:
     return COPIA.read_text()
 
 
-def leer_pdf(ruta: Path) -> tuple[str, str]:
-    """Texto de las primeras páginas y metadatos del PDF."""
-    texto = subprocess.run(["pdftotext", "-l", str(PAGINAS), "-enc", "UTF-8", str(ruta), "-"],
-                           capture_output=True, text=True, timeout=120).stdout  # un PDF malicioso no cuelga el bot
-    info = subprocess.run(["pdfinfo", str(ruta)], capture_output=True, text=True, timeout=60).stdout
-    meta = "\n".join(l for l in info.splitlines()
-                     if l.split(":")[0] in ("Title", "Author", "Subject", "Keywords", "Creator", "CreationDate", "Pages"))
-    return re.sub(r"\n{3,}", "\n\n", texto)[:MAX_TEXTO], meta
+def leer(ruta: Path) -> tuple[str, str]:
+    """Texto de las primeras páginas y metadatos del documento, un PDF o un EPUB."""
+    return re.sub(r"\n{3,}", "\n\n", libros.texto(ruta, PAGINAS))[:MAX_TEXTO], libros.metadatos(ruta)
 
 
 def coste(uso, precio) -> float:
@@ -334,7 +329,7 @@ def a_html(texto: str) -> str:
 if __name__ == "__main__":
     f = Fichero(consultar.Consultor())
     ruta = Path(sys.argv[1])
-    texto, meta = leer_pdf(ruta)
+    texto, meta = leer(ruta)
     datos, cand, usd1 = f.revisar(texto, ruta.name)
     print(datos, f"{usd1:.4f} USD")
     if datos["repetido"]:
