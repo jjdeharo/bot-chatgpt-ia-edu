@@ -1,6 +1,6 @@
 # 66. Los expulsados a mano, vetados en los demás grupos
 
-Fecha: 2026-12-07 · Estado: aceptado
+Fecha: 2026-12-07 · Estado: aceptado · Ampliado el 2026-12-23 (las fotos de cuentas dormidas)
 
 ## Contexto
 
@@ -13,7 +13,8 @@ grupos», y puso una condición: «No quiero que la lista crezca indefinidamente
 ## Decisión
 
 1. **Solo lo que se expulsa a mano.** Cuenta la expulsión para siempre que hace una persona de la administración, la de
-   cualquiera de los cuatro grupos. No cuentan las de los bots (el antispam y la prueba de entrada), las temporales ni
+   cualquiera de los cuatro grupos. No cuentan las de los bots (el antispam, salvo
+   las fotos de cuentas dormidas, y la prueba de entrada), las temporales ni
    las de cuentas eliminadas. El bot lo ve en los cambios de miembros que ya recibe (`chat_member`): quien administra
    expulsa como siempre.
 2. **Seis meses.** Pasado ese tiempo, la cuenta se borra sola de la lista, y Telegram la readmite solo en los grupos de
@@ -32,6 +33,8 @@ grupos», y puso una condición: «No quiero que la lista crezca indefinidamente
 
 - **Apuntar también lo que expulsa el antispam**: del 03 al 07-12-2026 echó a 51 cuentas y a ninguna tuvo que echarla de
   un segundo grupo. Llenarían la lista (unas 13 al día) sin servir de nada, y las mismas reglas las quitarían igual.
+  La excepción, desde el 23-12-2026, son las fotos sin texto de cuentas dormidas (ADR 0033): son pocas, y la del
+  16-12-2026 mandó las suyas a los cuatro grupos en 35 segundos.
 - **Expulsar de antemano de los cuatro grupos, sin mirar si están**: llenaría la lista de expulsados de cada grupo con
   cuentas que no han entrado nunca.
 - **Sin caducidad**: la lista solo crecería.

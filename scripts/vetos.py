@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""La lista de cuentas expulsadas a mano de un grupo, que no pueden estar en los demás durante seis meses (ADR 0066).
+"""La lista de cuentas expulsadas de un grupo a mano o por las fotos de una cuenta robada (ADR 0033), que no pueden estar en los demás durante seis meses (ADR 0066).
 
 datos/vetados.json, que comparten el Bot de IA Educativa y Karla: id de la cuenta -> {"fecha", "hasta" (segundos),
-"origen" (grupos de los que la expulsó una persona), "por" (id de quien la expulsó), "revisado" (grupos en que ya se ha
+"origen" (grupos de los que se la expulsó), "por" (id de quien la expulsó, o «fotos»), "revisado" (grupos en que ya se ha
 hecho lo que toca), "libres" (grupos en que un administrador la ha readmitido), "deshecho" (hay que readmitirla)}.
 Sin nombres. Lo caducado se borra solo.
 """

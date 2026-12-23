@@ -33,6 +33,18 @@ Revisados el 09-12-2026 (registro del 04-12 al 09-12-2026):
 Revisados el 16-12-2026 (registro del 09-12 al 16-12-2026): solo dos cuentas, las dos sin texto (casilla C). Ningún
 caso nuevo pendiente. «Rober G» (aigrok.art) y la red de los créditos de API no han vuelto.
 
+Visto por el agente del portátil con Juanjo el 23-12-2026, antes de la revisión de ese día. Los casos de fotos («AntVargRey»,
+«Helena Garcia», «José Manuel Robles» y la cuenta de eXeLearning del 23-12) y el sticker chino repetido ya tienen
+regla desde la versión 1.52.0 (ADR 0033): no hay que volver a proponerla. Siguen como casos sueltos:
+
+- **Un enlace `t.me/boost/…` a un canal ajeno** («Maxoumillions», eXeLearning, 16-12-2026), su único mensaje.
+- **Venta de hackeo de cuentas y tarjetas clonadas** («Jay cracker», nombre en letras decorativas, EduMedia-IAG,
+  21-12-2026), en castellano, nada más entrar.
+- **Una sola foto sin texto** de una cuenta dormida: no se distingue de lo que hace la gente; no hay regla.
+
+El registro del NAS no guarda las imágenes, pero Telegram sí durante dos días: con la cuenta de Juanjo se pueden ver las
+borradas (`iter_admin_log` de Telethon, `download_media`).
+
 ## Cómo se prueba una regla
 
 - `spam.py probar 'REGEX'`, con la regla escrita igual que irá en `antispam.py` (sin distinguir mayúsculas).

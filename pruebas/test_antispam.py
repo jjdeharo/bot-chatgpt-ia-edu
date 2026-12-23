@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -32,6 +33,8 @@ class TelegramFalso:
             return {"status": self.estado}
         if metodo == "getChat":  # la descripción del perfil de quien entra
             return {"id": params["chat_id"], "bio": getattr(self, "bio", "")}
+        if metodo == "getStickerSet":
+            return {"title": getattr(self, "paquete", "Baby Yoda")}
         if metodo == "sendMessage" and getattr(self, "mensaje", None):
             return self.mensaje
         return True
@@ -43,6 +46,17 @@ class TelegramFalso:
 def mensaje(uid, texto, nombre="Persona", n=1):
     return {"message_id": n, "chat": {"id": GRUPO.id, "type": "supergroup"},
             "from": {"id": uid, "first_name": nombre, "is_bot": False}, "text": texto}
+
+
+def foto(uid, n, hace=0, chat=None, **mas):
+    return {"message_id": n, "chat": {"id": chat or GRUPO.id, "type": "supergroup"}, "date": int(time.time()) - hace,
+            "from": {"id": uid, "first_name": "Persona", "is_bot": False}, "photo": [{"file_unique_id": f"f{n}"}], **mas}
+
+
+def sticker(uid, n, hace=0):
+    m = foto(uid, n, hace, sticker={"file_unique_id": "s1", "set_name": "paquete"})
+    del m["photo"]
+    return m
 
 
 def entra(uid, nombre, antes="left", ahora="member", chat=None):
@@ -141,6 +155,80 @@ class Antispam(unittest.TestCase):
         for n in range(5, 8):
             self.assertFalse(self.a.revisar(mensaje(444, "", n=n)))
         self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def indice(self, uid, *dias):
+        """Pone en el índice mensajes de esa persona de hace tantos días."""
+        with open(Path(self.dir.name) / "vce" / "mensajes.jsonl", "a") as f:
+            for d in dias:
+                fecha = datetime.fromtimestamp(time.time() - d * 86400).astimezone().isoformat(timespec="minutes")
+                f.write(json.dumps({"id": 2, "autor_id": uid, "fecha": fecha}) + "\n")
+        self.a.cargar()
+
+    def borrados(self):
+        return {p["message_id"] for m, p in self.tg.llamadas if m == "deleteMessage"}
+
+    def test_sticker_con_el_anuncio_en_el_titulo(self):
+        """«Grace Dahlia» (eXeLearning, 23-12-2026): nombre latino, sin texto, y el anuncio en el título del paquete."""
+        self.tg.paquete = "加.入.足.球.群👉 @zuqiu200"
+        self.assertTrue(self.a.revisar(sticker(333, 1)))
+        self.assertIn("banChatMember", self.tg.metodos())
+        self.assertFalse(self.a.revisar(sticker(VETERANO, 2)))
+
+    def test_mismo_sticker_cada_13_minutos(self):
+        """A la tercera, aunque el índice ya haya recogido los dos primeros (antes dejaba de contar como nueva)."""
+        self.assertFalse(self.a.revisar(sticker(333, 1, 26 * 60)))
+        self.assertFalse(self.a.revisar(sticker(333, 2, 13 * 60)))
+        self.indice(333, 26 / 1440, 13 / 1440)
+        self.assertTrue(self.a.revisar(sticker(333, 3)))
+        self.assertEqual(self.borrados(), {1, 2, 3})
+
+    def test_sticker_corriente(self):
+        self.assertFalse(any(self.a.revisar(sticker(333, n)) for n in (1, 2)))
+        self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_dos_fotos_de_una_cuenta_dormida(self):
+        """«Iván Oporto» (eXeLearning, 23-12-2026): un «Gracias» en 2023 y dos fotos de un casino falso en 13 segundos.
+        Se borran las fotos y no lo que escribió antes; queda vetada en los demás grupos, y la tercera foto también cae."""
+        self.indice(333, 1000)
+        self.assertFalse(self.a.revisar(foto(333, 1, 13)))
+        self.assertTrue(self.a.revisar(foto(333, 2)))
+        self.assertTrue(self.a.revisar(foto(333, 3)))
+        self.assertEqual(self.borrados(), {1, 2, 3})
+        ban = [p for m, p in self.tg.llamadas if m == "banChatMember"][0]
+        self.assertNotIn("revoke_messages", ban)
+        lista = json.loads((Path(self.dir.name) / "vetados.json").read_text())
+        self.assertEqual(lista["333"]["origen"], ["vce"])
+
+    def test_dos_fotos_de_quien_nunca_habia_escrito(self):
+        """«Helena Garcia» (ChatGPT-IA-edu, 19-12-2026), también si el índice ya ha recogido la primera."""
+        self.assertFalse(self.a.revisar(foto(333, 1, 1)))
+        self.indice(333, 1 / 86400)
+        self.assertTrue(self.a.revisar(foto(333, 2)))
+
+    def test_fotos_corrientes(self):
+        """Quien escribió hace menos de 90 días, quien explica las fotos, quien las manda separadas y la foto suelta."""
+        self.indice(333, 400, 30)
+        self.assertFalse(any(self.a.revisar(foto(333, n)) for n in (1, 2, 3)))
+        self.assertFalse(self.a.revisar(mensaje(444, "Me sale este error", n=4)))
+        self.assertFalse(any(self.a.revisar(foto(444, n)) for n in range(5, 12)))
+        self.assertFalse(self.a.revisar(foto(555, 12, caption="Mirad")))
+        self.assertFalse(self.a.revisar(foto(555, 13)))
+        self.assertFalse(self.a.revisar(foto(666, 14, 600)))
+        self.assertFalse(self.a.revisar(foto(666, 15)))
+        self.assertNotIn("banChatMember", self.tg.metodos())
+
+    def test_deshacer_las_fotos_quita_tambien_el_veto(self):
+        self.a.revisar(foto(333, 1))
+        self.assertTrue(self.a.revisar(foto(333, 2)))
+        datos = f"as:{GRUPO.id}:333:{self.a.firma(GRUPO.id, 333)}"
+        self.a.deshacer({"from": {"id": JUANJO}, "data": datos, "message": {}})
+        self.assertTrue(json.loads((Path(self.dir.name) / "vetados.json").read_text())["333"]["deshecho"])
+        self.a.cargar()  # ni al volver a leer el índice se la toma otra vez por nueva
+        self.assertFalse(any(self.a.revisar(foto(333, n)) for n in (3, 4)))
+
+    def test_quien_escribe_mas_de_tres_mensajes_deja_de_ser_nuevo(self):
+        self.indice(333, 0.1, 0.1, 0.1, 0.1)
+        self.assertFalse(self.a.revisar(mensaje(333, "DD")))
 
     def test_veterano_que_repite(self):
         self.assertFalse(any(self.a.revisar(mensaje(VETERANO, "ok", n=n)) for n in range(1, 4)))
@@ -544,6 +632,20 @@ class Vetados(unittest.TestCase):
         self.assertFalse(self.k.revisar({"message_id": 8, "chat": {"id": self.exe}, "text": "hola",
                                          "from": {"id": 333, "first_name": "Rober", "is_bot": False}}))
         self.assertNotIn("banChatMember", self.tgk.metodos())
+
+    def test_las_fotos_de_una_cuenta_robada_valen_en_los_demas(self):
+        """«AntVargRey» (16-12-2026), en los cuatro grupos en 35 segundos: la foto que ya había mandado en otro grupo y
+        la que llega después de sacarle también se borran."""
+        self.tg.estado = self.tgk.estado = "member"
+        self.assertFalse(self.k.revisar(foto(333, 9, chat=self.exe)))
+        self.a.revisar(foto(333, 1))
+        self.assertTrue(self.a.revisar(foto(333, 2)))
+        self.k.vetados()
+        self.assertEqual([p["message_id"] for p in self.llamadas("deleteMessage", self.tgk)], [9])
+        self.assertEqual([p["chat_id"] for p in self.llamadas("banChatMember", self.tgk)], [self.exe])
+        self.tgk.estado = "kicked"
+        self.assertTrue(self.k.revisar(foto(333, 10, chat=self.exe)))
+        self.assertIn(10, [p["message_id"] for p in self.llamadas("deleteMessage", self.tgk)])
 
     def test_si_se_cuela_sale_al_escribir(self):
         self.a.entrada(mano(333, self.vce))

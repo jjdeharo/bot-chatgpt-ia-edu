@@ -1,6 +1,6 @@
 # 33. Antispam de los grupos, sin IA
 
-Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido
+Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido · Ampliado el 2026-12-23 (stickers y fotos sin texto)
 
 ## Contexto
 
@@ -22,12 +22,17 @@ ChatGPT-IA-edu, Vibe Coding Educativo y EduMedia-IAG, y Karla bot en eXeLearning
 permiso de borrar mensajes y expulsar en los tres grupos donde no lo tenían (en EduMedia-IAG ya lo
 tenía), sin cambiar el resto de sus permisos.
 
-- **Mensajes.** Se quitan los de alguien nuevo (nunca había escrito en el grupo, según
-  `datos/<grupo>/mensajes.jsonl`, y el bot le ha visto como mucho 3 mensajes) si el texto o su
+- **Mensajes.** Se quitan los de alguien nuevo (escribió por primera vez en el grupo hace menos de un día, según
+  `datos/<grupo>/mensajes.jsonl`, y como mucho 3 mensajes) si el texto o su
   nombre van en chino, japonés, coreano o cirílico, si menciona dos bots o más, o si es solo la letra
   d («DD», «dd»), o si pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en
-  inglés a su perfil («check my profile», «see my bio»), o si manda tres veces el mismo texto. Hasta el 04-12-2026, también una ráfaga de más de 5 mensajes en un minuto de
+  inglés a su perfil («check my profile», «see my bio»), o si manda tres veces el mismo texto, sticker
+  o archivo, o un sticker de un paquete cuyo título va en esas escrituras. Hasta el 04-12-2026, también una ráfaga de más de 5 mensajes en un minuto de
   alguien que nunca había escrito (retirada: ver «Evidencia»).
+- **Fotos de cuentas dormidas** (23-12-2026). Se quitan dos fotos o más sin texto en un minuto, si es lo único que ha
+  mandado ese día quien nunca había escrito en el grupo o llevaba más de 90 días callado. Como suele ser la cuenta
+  robada de una persona de verdad, solo se borran las fotos, no lo que escribió antes, y queda vetada en los demás
+  grupos como si la hubieran expulsado a mano (ADR 0066); «Deshacer» quita también el veto.
 - **Entradas.** Quien entra con el nombre en esas escrituras sale en el momento, aunque no haya
   escrito, salvo que ya hubiera escrito antes en el grupo. Es lo que hacía Juanjo a mano: «los que
   tienen nombres en chino o cirílico los borro directamente y los marco como spam, aunque no hayan
@@ -102,12 +107,29 @@ tenía), sin cambiar el resto de sus permisos.
   primeros mensajes de cada autor de toda la historia de los grupos, nadie repite el mismo texto tres veces
   (comparado sin mayúsculas ni espacios de más); las flechas de «J G» (02-11-2026) y el enlace de Facebook de «Mente
   productiva» (11-11-2026), quitados a mano, sí. Los mensajes sin texto (fotos) no cuentan.
+- **Stickers y fotos sin texto** (añadido el 23-12-2026, aprobado por Juanjo ese día). Esa madrugada se colaron dos
+  cuentas en eXeLearning que no escribieron ni una palabra. Una, de nombre latino y recién entrada, mandó 16 veces el
+  mismo sticker, cada 13 minutos: un anuncio en chino de apuestas, con el reclamo también en el título del paquete
+  («加.入.足.球.群👉 @…»), que la API de bots da con `getStickerSet`. La otra, dentro desde 2023 y con un solo mensaje, mandó
+  dos fotos en 13 segundos: un falso casino de criptomonedas con la cara de MrBeast. Dos fotos o tres, sin texto y seguidas,
+  mandaron también cuentas antiguas el 26-11 (ChatGPT-IA-edu), el 16-12 (la misma en los cuatro grupos en 35 segundos)
+  y el 19-12-2026 (ChatGPT-IA-edu); de esas no se conservan las imágenes.
+  Medido en la historia de los cuatro grupos (80.749 mensajes, unos 2.900 autores): de los 33 stickers mandados entre los
+  cuatro primeros mensajes de alguien, ninguno de los 31 cuyo paquete aún existe tiene el título en esas escrituras; nadie
+  ha mandado tres veces el mismo archivo en sus diez primeros mensajes; y dos fotos seguidas sin texto de quien nunca
+  había escrito o llevaba 90 días callado, una persona (eXeLearning, 08-06-2019). Con 30 días serían dos.
+- **Quién es nuevo** (corregido el 23-12-2026). El índice recoge lo escrito en 15 minutos y el bot lo lee cada hora: al
+  mirar solo si la persona estaba en él, dejaba de ser nueva alrededor de una hora después de su primer mensaje, y la
+  regla del mismo texto no alcanzaba a quien espacia los envíos. Ahora lo es durante un día y hasta tres mensajes.
 - `pruebas/test_antispam.py`, con esos casos.
 
 ## Riesgos y limitaciones
 
 - Quien escribe en un idioma con esas escrituras sin haber escrito antes sale del grupo. No ha
   pasado en la historia de los grupos.
+- Una sola foto sin texto de una cuenta dormida no se quita: también lo hace gente de verdad.
+- Un paquete de stickers legítimo con el título en japonés o chino, mandado por alguien nuevo, lo haría salir. No ha
+  pasado en la historia de los grupos; «Deshacer» lo corrige.
 - Si falta `mensajes.jsonl`, el bot no actúa: sin saber quién ha escrito, no puede saber quién es
   nuevo.
 - Lo que no sea chino, japonés, coreano, cirílico, varios bots, el tanteo «DD», la reventa de

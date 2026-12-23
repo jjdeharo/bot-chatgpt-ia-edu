@@ -13,7 +13,12 @@ EduMedia-IAG; Karla bot en eXeLearning) borra el mensaje y expulsa a quien lo es
   o pone dos precios o más en forma de multiplicador («GPT x0.03») o remite en inglés a su perfil
   («check my profile»): la reventa de créditos de API de IA, en inglés y con nombres latinos (04-12-2026).
 
-- o manda tres veces el mismo texto (las flechas de «J G», el mismo enlace de «Mente productiva»).
+- o manda tres veces el mismo texto, sticker o archivo (las flechas de «J G», el mismo enlace de «Mente productiva»), o
+- manda un sticker cuyo paquete lleva el título en esas escrituras: el anuncio va en el título (23-12-2026).
+
+Y a quien nunca había escrito, o lleva más de 90 días callado, y manda dos fotos seguidas sin texto: el anuncio de un
+casino falso desde cuentas antiguas, seguramente robadas (23-12-2026). De esas cuentas solo se borran las fotos, no lo
+que hubieran escrito antes, y quedan vetadas en los demás grupos (ADR 0066).
 
 La regla de la ráfaga (más de 5 mensajes en un minuto) se retiró el 04-12-2026: no actuó nunca, y las flechas que la
 motivaron llegaban a dos por minuto; la sustituye la del mismo texto repetido (ADR 0033).
@@ -48,7 +53,11 @@ from datetime import datetime
 
 import vetos
 
-REPETIDO = 3           # el mismo texto tantas veces, de alguien nuevo, es spam
+REPETIDO = 3           # el mismo texto, sticker o archivo tantas veces, de alguien nuevo, es spam
+NUEVO_S = 24 * 3600    # y sigue siendo nuevo un día desde su primer mensaje, aunque ya esté en el índice (23-12-2026)
+RECUERDA = 50          # mensajes que se guardan de cada persona, durante un día
+FOTOS_S = 60           # dos fotos sin texto en este tiempo…
+DORMIDA_S = 90 * 24 * 3600   # …de quien nunca había escrito o lleva este tiempo callado
 NUEVO_MAX = 3          # mensajes que el bot puede haberle visto antes y seguir contando como nuevo
 RECARGA_S = 3600       # cada cuánto se vuelve a leer quién ha escrito alguna vez en cada grupo
 # Chino, japonés y coreano (también los signos de puntuación de esas lenguas) y cirílico
@@ -68,6 +77,8 @@ REGLAS = {
     "credito": "vende créditos de API de IA o remite a su perfil",
     "bots": "menciona varios bots",
     "repetido": "manda tres veces el mismo mensaje",
+    "sticker": "manda un sticker de un paquete titulado en chino, japonés, coreano o cirílico",
+    "fotos": "manda dos fotos seguidas sin texto y nunca había escrito, o llevaba más de 90 días sin hacerlo",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
     "perfil-escritura": "ha entrado con la descripción del perfil en chino, japonés, coreano o cirílico",
     "perfil-credito": "ha entrado con la descripción del perfil vendiendo créditos de API de IA",
@@ -132,10 +143,13 @@ class Antispam:
         """«lista»: los grupos que administra este bot (Karla, solo eXeLearning)."""
         self.tg, self.token, self.juanjo, self.registrar = tg, token, juanjo, registrar
         self.grupos = {g.id: g for g in lista}
-        self.autores: dict[int, set[int]] = {}   # grupo -> quién ha escrito alguna vez (del índice)
+        # grupo -> {persona: cuándo ha escrito, en orden}, del índice
+        self.autores: dict[int, dict[int, list[float]]] = {}
+        self.perdonados: set[tuple[int, int]] = set()   # (grupo, persona) con la expulsión deshecha por Juanjo
+        self.paquetes: dict[str, str] = {}              # paquete de stickers -> su título
         self.cargado = 0.0
-        # (grupo, persona) -> (momento, mensaje, texto normalizado) de lo que el bot le ha visto
-        self.vistos: dict[tuple[int, int], list[tuple[float, int, str]]] = {}
+        # (grupo, persona) -> (momento, mensaje, huella, si es una foto sin texto) de lo que el bot le ha visto
+        self.vistos: dict[tuple[int, int], list[tuple[float, int, str, bool]]] = {}
         self.expulsados: set[tuple[int, int]] = set()
         # (grupo, persona) -> {"mensaje", "hasta", "bueno"}: quien está pasando la verificación (ADR 0065)
         self.pendientes: dict[tuple[int, int], dict] = {}
@@ -156,29 +170,78 @@ class Antispam:
     def cargar(self) -> None:
         """Quién ha escrito alguna vez en cada grupo, del índice que se pone al día cada 15 minutos."""
         for g in self.grupos.values():
-            ids = set()
+            ids: dict[int, list[float]] = {}
             try:
                 with open(g.datos / "mensajes.jsonl", encoding="utf-8") as f:
                     for linea in f:
                         try:
-                            a = json.loads(linea).get("autor_id")
+                            m = json.loads(linea)
                         except ValueError:
                             continue
-                        if a:
-                            ids.add(int(a))
+                        if m.get("autor_id"):
+                            try:
+                                t = datetime.fromisoformat(m["fecha"]).timestamp()
+                            except (KeyError, TypeError, ValueError):
+                                t = 0.0
+                            ids.setdefault(int(m["autor_id"]), []).append(t)
             except OSError:
                 pass
+            for fechas in ids.values():
+                fechas.sort()
             if ids or g.id not in self.autores:
                 self.autores[g.id] = ids
         self.cargado = time.time()
 
     def nuevo(self, chat: int, uid: int, tope: int = NUEVO_MAX) -> bool:
-        """Nunca había escrito en el grupo y el bot le ha visto como mucho «tope» mensajes."""
+        """Escribió por primera vez en el grupo hace menos de un día, y como mucho «tope» mensajes. El índice recoge lo
+        escrito en menos de una hora: mirar solo si estaba en él dejaba de tomar por nuevo a quien espacia sus envíos
+        (un sticker cada 13 minutos, 23-12-2026)."""
         if time.time() - self.cargado > RECARGA_S:
             self.cargar()
         if not self.autores.get(chat):
             return False  # sin la lista de quién ha escrito, no se puede saber quién es nuevo: no se actúa
-        return uid not in self.autores[chat] and len(self.vistos.get((chat, uid), [])) <= tope
+        if (chat, uid) in self.perdonados:
+            return False
+        antes = self.autores[chat].get(uid, [])
+        return (not antes or (time.time() - antes[0] < NUEVO_S and len(antes) <= tope)) and \
+            len(self.vistos.get((chat, uid), [])) <= tope
+
+    def fotos(self, chat: int, uid: int, vistos: list) -> list[int]:
+        """Las fotos sin texto que acaba de mandar seguidas quien nunca había escrito o llevaba DORMIDA_S callado; vacía
+        si no es el caso. Lo demás que haya escrito en el último día cuenta como actividad."""
+        if not self.autores.get(chat) or (chat, uid) in self.perdonados or len(vistos) < 2:
+            return []
+        if not all(foto for *_, foto in vistos) or vistos[-1][0] - vistos[0][0] > FOTOS_S:
+            return []
+        primera = vistos[0][0]
+        # El índice redondea al minuto y puede traer ya estas mismas fotos
+        antes = [t for t in self.autores[chat].get(uid, []) if t < primera - 60]
+        if antes and primera - antes[-1] < DORMIDA_S:
+            return []
+        return [m for _, m, *_ in vistos]
+
+    def paquete(self, msg: dict) -> str:
+        """El título del paquete del sticker, o vacío."""
+        nombre = (msg.get("sticker") or {}).get("set_name")
+        if not nombre:
+            return ""
+        if nombre not in self.paquetes:
+            r = self.tg("getStickerSet", name=nombre)
+            if not isinstance(r, dict):
+                return ""  # sin respuesta: se vuelve a preguntar con el siguiente
+            self.paquetes[nombre] = r.get("title") or ""
+        return self.paquetes[nombre]
+
+    @staticmethod
+    def huella(msg: dict) -> str:
+        """Lo que tienen igual dos mensajes repetidos: el texto o, si no hay, el sticker o el archivo."""
+        texto = " ".join((msg.get("text") or msg.get("caption") or "").lower().split())
+        if texto:
+            return texto
+        for tipo in ("sticker", "animation", "video", "document", "audio", "voice", "video_note"):
+            if ref := (msg.get(tipo) or {}).get("file_unique_id"):
+                return f"[archivo {ref}]"
+        return f"[archivo {msg['photo'][-1].get('file_unique_id')}]" if msg.get("photo") else ""
 
     def firma(self, chat: int, uid: int) -> str:
         return hmac.new(self.token.encode(), f"as:{chat}:{uid}".encode(), hashlib.sha256).hexdigest()[:10]
@@ -201,24 +264,33 @@ class Antispam:
                 self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
                 self.expulsar_vetado(chat, de)
                 return True
+            if estado == "kicked":  # lo que mandó justo antes de que le sacara el veto
+                self.tg("deleteMessage", chat_id=chat, message_id=msg["message_id"])
+                return True
         ahora = time.time()
         vistos = [v for v in self.vistos.get((chat, uid), []) if ahora - v[0] < 24 * 3600]
-        texto = " ".join((msg.get("text") or msg.get("caption") or "").lower().split())
-        vistos.append((ahora, msg["message_id"], texto))
-        self.vistos[(chat, uid)] = vistos[-(NUEVO_MAX + 1):]
+        texto = self.huella(msg)
+        foto = bool(msg.get("photo")) and not (msg.get("text") or msg.get("caption"))
+        # La hora del mensaje, no la de llegada: tras una parada del bot llegan todos juntos
+        vistos.append((msg.get("date") or ahora, msg["message_id"], texto, foto))
+        self.vistos[(chat, uid)] = vistos[-RECUERDA:]
         nuevo = self.nuevo(chat, uid)
         porque = motivo(msg) if nuevo else None
         # El mismo texto tres veces (04-12-2026): en los cuatro primeros mensajes de cada autor de toda la historia de los
         # grupos no lo ha hecho nadie; las flechas de «J G» y el enlace de «Mente productiva» sí (ADR 0033)
-        iguales = [m for _, m, x in vistos if texto and x == texto]
+        iguales = [m for _, m, x, _ in vistos if texto and x == texto]
+        if not porque and nuevo and len(ESCRITURA.findall(self.paquete(msg))) >= 2:
+            porque = REGLAS["sticker"]
         if not porque and nuevo and len(iguales) >= REPETIDO:
             porque = REGLAS["repetido"]
+        if not porque and (fotos := self.fotos(chat, uid, vistos)):
+            porque, iguales = REGLAS["fotos"], fotos
         if not porque:
             return False
         estado = (self.tg("getChatMember", chat_id=chat, user_id=uid) or {}).get("status")
         if estado not in ("member", "restricted"):
             return False  # administradores, creador o quien ya no está: no se toca
-        for m in set(iguales if porque == REGLAS["repetido"] else []) | {msg["message_id"]}:
+        for m in set(iguales if porque in (REGLAS["repetido"], REGLAS["fotos"]) else []) | {msg["message_id"]}:
             self.tg("deleteMessage", chat_id=chat, message_id=m)
         self.expulsar(chat, de, porque, msg)
         return True
@@ -252,10 +324,14 @@ class Antispam:
             self.sin_aviso[(chat, uid)] = time.time()
 
     def expulsar(self, chat: int, de: dict, porque: str, msg: dict | None = None, detalle: str = "") -> None:
-        echado = self.tg("banChatMember", chat_id=chat, user_id=de["id"], revoke_messages="true")
+        robada = porque == REGLAS["fotos"]  # de una cuenta antigua no se borra lo que escribió antes
+        echado = self.tg("banChatMember", chat_id=chat, user_id=de["id"],
+                         **({} if robada else {"revoke_messages": "true"}))
         self.expulsados.add((chat, de["id"]))
         self.quitar_aviso(chat, de["id"])
         g = self.grupos.get(chat)
+        if robada and echado:  # «AntVargRey» mandó las suyas a los cuatro grupos en 35 segundos (16-12-2026)
+            self.vetar(g, de["id"], "fotos")
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} ({porque})")
         self.apuntar(g, porque)
         self.avisar(g, de, msg, porque, bool(echado), detalle)
@@ -292,7 +368,7 @@ class Antispam:
             return
         if time.time() - self.cargado > RECARGA_S:
             self.cargar()
-        if de["id"] in self.autores.get(chat, set()):
+        if de["id"] in self.autores.get(chat, {}):
             return  # ya había escrito en el grupo: es de la casa
         nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
         if len(ESCRITURA.findall(nombre)) >= 2 and self.autores.get(chat):
@@ -312,32 +388,40 @@ class Antispam:
             return
         g, uid = self.grupos[cambio["chat"]["id"]], str(de["id"])
         if ahora == "kicked" and not nuevo.get("until_date") and de.get("first_name"):  # sin nombre: cuenta eliminada
-            with self.vetos.cambiar() as lista:
-                p = lista.get(uid)
-                estreno = not p or bool(p.get("deshecho"))
-                if estreno:
-                    p = lista[uid] = {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"),
-                                      "por": quien["id"], "origen": [], "revisado": [], "libres": []}
-                p["hasta"] = int(time.time()) + vetos.VETO_S
-                p["libres"] = [c for c in p["libres"] if c != g.clave]
-                for campo in ("origen", "revisado"):
-                    p[campo] = sorted({*p[campo], g.clave})
-            if estreno:
+            if self.vetar(g, uid, quien["id"]):
                 self.registrar(f"antispam: {g.clave}, {uid} vetado en los demás grupos")
                 autor = "la administración" if quien["id"] == ANONIMO else quien.get("first_name") or "la administración"
                 self.avisar_veto(de, "Cuenta vetada", f"expulsada de {g.nombre} por {autor}. No podrá estar en los "
                                                       "otros grupos durante seis meses.")
         elif antes == "kicked" and ahora != "kicked" and uid in self.vetos.leer():
-            with self.vetos.cambiar() as lista:
-                if p := lista.get(uid):
-                    p["origen"] = [c for c in p["origen"] if c != g.clave]
-                    p["libres"] = sorted({*p["libres"], g.clave})
-                    if not p["origen"]:
-                        self.levantar(p)
+            self.desvetar(g, uid)
             self.expulsados.discard((g.id, de["id"]))
 
+    def vetar(self, g, uid, por) -> bool:
+        """La apunta como expulsada de este grupo, para que no pueda estar en los demás. True si no estaba en la lista."""
+        with self.vetos.cambiar() as lista:
+            p = lista.get(str(uid))
+            estreno = not p or bool(p.get("deshecho"))
+            if estreno:
+                p = lista[str(uid)] = {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                       "por": por, "origen": [], "revisado": [], "libres": []}
+            p["hasta"] = int(time.time()) + vetos.VETO_S
+            p["libres"] = [c for c in p["libres"] if c != g.clave]
+            for campo in ("origen", "revisado"):
+                p[campo] = sorted({*p[campo], g.clave})
+        return estreno
+
+    def desvetar(self, g, uid) -> None:
+        """Readmitida en este grupo: si no la expulsaron de ningún otro, el veto se acaba en todos."""
+        with self.vetos.cambiar() as lista:
+            if p := lista.get(str(uid)):
+                p["origen"] = [c for c in p["origen"] if c != g.clave]
+                p["libres"] = sorted({*p["libres"], g.clave})
+                if not p["origen"]:
+                    self.levantar(p)
+
     def vetado(self, chat: int, uid: int) -> dict | None:
-        """Si no puede estar en este grupo por haber sido expulsada a mano de otro. En el de origen manda Telegram."""
+        """Si no puede estar en este grupo por haber sido expulsada de otro. En el de origen manda Telegram."""
         p, clave = self.vetos.leer().get(str(uid)), self.grupos[chat].clave
         return p if p and not p.get("deshecho") and clave not in p["origen"] and clave not in p["libres"] else None
 
@@ -346,9 +430,13 @@ class Antispam:
         p, g = self.vetado(chat, de["id"]), self.grupos[chat]
         if not p or not self.tg("banChatMember", chat_id=chat, user_id=de["id"], until_date=p["hasta"]):
             return
+        if p.get("por") == "fotos":  # si aquí le dio tiempo a mandar una, también se borra
+            for _, m, _, foto in self.vistos.get((chat, de["id"]), []):
+                if foto:
+                    self.tg("deleteMessage", chat_id=chat, message_id=m)
         self.quitar_aviso(chat, de["id"])
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} (vetado)")
-        self.avisar_veto(de, f"Cuenta vetada, fuera de {g.nombre}", "expulsada antes a mano de otro de los grupos.")
+        self.avisar_veto(de, f"Cuenta vetada, fuera de {g.nombre}", "expulsada antes de otro de los grupos.")
 
     def vetados(self) -> None:
         """En cada vuelta del bot: saca de sus grupos a quien se acaba de vetar y readmite a quien se ha perdonado,
@@ -517,6 +605,9 @@ class Antispam:
             hecho = "Expulsada al entrar, sin haber escrito." if echado else "No se ha podido expulsar."
             # lo que la ha delatado (la descripción del perfil), para poder juzgarlo antes de pulsar «Deshacer»
             cita = f"\n\n<blockquote>{html.escape(detalle[:600])}</blockquote>" if detalle else ""
+        if porque == REGLAS["fotos"] and echado:
+            hecho = ("Fotos borradas y persona expulsada. Puede ser una cuenta robada: lo que escribió antes se queda. "
+                     "No podrá estar en los otros grupos durante seis meses.")
         cuerpo = (f"<b>Spam quitado en {html.escape(g.nombre)}</b>\n"
                   f"{html.escape(nombre + usuario)}, id {de['id']}: {html.escape(porque)}.\n{hecho}{cita}")
         boton = {"inline_keyboard": [[{"text": "Deshacer", "callback_data":
@@ -544,7 +635,9 @@ class Antispam:
         self.expulsados.discard((chat, uid))
         self.vistos.pop((chat, uid), None)
         if hecho:
-            self.autores.setdefault(chat, set()).add(uid)  # no se le vuelve a tomar por nuevo
+            self.perdonados.add((chat, uid))  # no se le vuelve a tomar por nuevo ni por cuenta dormida
+            if chat in self.grupos and str(uid) in self.vetos.leer():
+                self.desvetar(self.grupos[chat], uid)
         self.registrar(f"antispam: deshecho {chat} {uid} ({'readmitido' if hecho else 'no se pudo'})")
         if m:
             self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],

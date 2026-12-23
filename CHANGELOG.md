@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.52.0 — 2026-12-23
+
+- Antispam: los bots quitan también a quien, siendo nuevo, manda un sticker de un paquete titulado en chino, japonés, coreano o cirílico, o tres veces el mismo sticker o archivo; y a quien nunca había escrito o llevaba más de 90 días callado y manda dos fotos seguidas sin texto, que sale también de los demás grupos (ADR 0033 y 0066).
+- Una cuenta cuenta como nueva durante un día desde su primer mensaje; antes dejaba de serlo al cabo de una hora, más o menos.
+
 ## 1.51.0 — 2026-12-22
 
 - La Biblioteca digital admite también libros EPUB: el bot los lee, hace su ficha y los publica como los PDF, y la Sala de lectura los abre en su lector. Los que llevan protección anticopia no se pueden leer y se dice (ADR 0069).

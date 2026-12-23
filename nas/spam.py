@@ -209,6 +209,11 @@ def ya_lo_quita(c: dict) -> str | None:
         porque = antispam.motivo({"text": m["texto"], "from": {"first_name": nombre}})
         if porque:
             return porque
+    # De las fotos, el registro no guarda cuánto llevaba callada la cuenta: se supone dormida (ADR 0033)
+    fotos = sorted(datetime.fromisoformat(m["fecha"]).timestamp() for m in c["mensajes"]
+                   if m["adjunto"] == "MessageMediaPhoto" and not m["texto"])
+    if any(b - a <= antispam.FOTOS_S for a, b in zip(fotos, fotos[1:])):
+        return antispam.REGLAS["fotos"] + " (compruébalo con la fecha de lo último que escribió)"
     if len(antispam.ESCRITURA.findall(nombre)) >= 2:
         return "su nombre está en chino, japonés, coreano o cirílico"
     return None
