@@ -45,6 +45,20 @@ regla desde la versión 1.52.0 (ADR 0033): no hay que volver a proponerla. Sigue
 El registro del NAS no guarda las imágenes, pero Telegram sí durante dos días: con la cuenta de Juanjo se pueden ver las
 borradas (`iter_admin_log` de Telethon, `download_media`).
 
+Revisados el 23-12-2026 (registro del 16-12 al 23-12-2026): 9 cuentas en la lista, que son 6 personas («AntVargRey» sale en los
+cuatro grupos). «Maxoumillions» y «Jay cracker» no se repiten en el registro entero (desde el 29-10-2026); siguen esperando.
+
+- **Si vuelve la venta de hackeos**: `(hackeo|hacking|hackear).{0,80}(whatsapp|facebook|instagram|telegram|gmail)` caza el
+  anuncio de «Jay cracker» y da cero falsos positivos en la historia. Las letras decorativas del nombre no sirven de señal
+  por sí solas: en los textos las usó una persona legítima en su primer mensaje (eXeLearning, 2022).
+- **Un enlace `t.me/boost/`** da un falso positivo (VCE, 07-06-2026, alguien que anunciaba su canal con más texto). Si
+  vuelve, probar con el mensaje que sea solo ese enlace.
+- **Tanda de cuentas con nombre de mujer en español y usuario «nombre + tres cifras»** («Mía Aguilar» @miaily348,
+  «Esmeralda Ramos» @la_esm348, «Camila Navarro» @lacami596…): unas 25 desde el 17-12-2026, en ChatGPT-IA-edu y eXeLearning,
+  sobre todo de tarde y de madrugada. **Ninguna ha superado la verificación** (ADR 0065) ni ha escrito nada; Juanjo quitó a mano dos que
+  estaban a medio verificar. No hace falta regla mientras la verificación las pare. Además, «nombre + tres cifras» lo cumplen
+  13 personas legítimas que han escrito en los grupos. Si alguna llega a pasar y escribe, mirar qué escribe.
+
 ## Cómo se prueba una regla
 
 - `spam.py probar 'REGEX'`, con la regla escrita igual que irá en `antispam.py` (sin distinguir mayúsculas).
