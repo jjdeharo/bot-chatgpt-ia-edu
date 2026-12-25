@@ -647,6 +647,19 @@ class Vetados(unittest.TestCase):
         self.assertTrue(self.k.revisar(foto(333, 10, chat=self.exe)))
         self.assertIn(10, [p["message_id"] for p in self.llamadas("deleteMessage", self.tgk)])
 
+    def test_el_veto_borra_lo_de_la_ultima_hora_y_no_lo_anterior(self):
+        """Una estafa en dos grupos (25-12-2026): expulsada a mano de uno, en el otro el mensaje se quedaba."""
+        self.tgk.estado = "member"
+        de, ahora = {"id": VETERANO, "first_name": "Rober", "is_bot": False}, int(time.time())
+        for n, hace in ((7, 2 * 3600), (8, 50)):
+            self.assertFalse(self.k.revisar({"message_id": n, "chat": {"id": self.exe}, "date": ahora - hace,
+                                             "text": f"mensaje {n}", "from": de}))
+        self.a.entrada(mano(VETERANO, self.vce))
+        self.k.vetados()
+        self.assertEqual([p["message_id"] for p in self.llamadas("deleteMessage", self.tgk)], [8])
+        self.assertNotIn("revoke_messages", self.llamadas("banChatMember", self.tgk)[0])
+        self.assertIn("borrados aquí: 1", self.llamadas("sendMessage", self.tgk)[-1]["text"])
+
     def test_si_se_cuela_sale_al_escribir(self):
         self.a.entrada(mano(333, self.vce))
         self.k.vetados()

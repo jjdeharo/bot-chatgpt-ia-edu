@@ -1,6 +1,7 @@
 # 66. Los expulsados a mano, vetados en los demás grupos
 
-Fecha: 2026-12-07 · Estado: aceptado · Ampliado el 2026-12-23 (las fotos de cuentas dormidas)
+Fecha: 2026-12-07 · Estado: aceptado · Ampliado el 2026-12-23 (las fotos de cuentas dormidas) y el
+2026-12-25 (se borra lo de la última hora)
 
 ## Contexto
 
@@ -28,9 +29,16 @@ grupos», y puso una condición: «No quiero que la lista crezca indefinidamente
    otro, deja de valer solo en ese.
 5. **Sin nombres.** `datos/vetados.json` guarda el id de la cuenta, la fecha, el grupo y el id de quien la expulsó. Lo
    comparten el Bot de IA Educativa y Karla, con un cerrojo para no pisarse (`scripts/vetos.py`).
+6. **Se borra lo de la última hora** (25-12-2026). Al sacarla de otro grupo por el veto, el bot borra lo que escribió allí
+   en la última hora, y el aviso a Juanjo dice cuántos mensajes han sido. Ese día una cuenta que llevaba meses en los
+   grupos publicó en dos de ellos una estafa («el grupo se muda», con un botón a un bot ajeno). La expulsaron a mano de
+   uno, el veto la sacó del otro a los diez segundos, pero allí el mensaje siguió a la vista cuatro minutos, hasta que
+   Juanjo lo borró. Lo anterior a esa hora se queda: en una cuenta robada, son mensajes normales de su dueño.
 
 ## Alternativas descartadas
 
+- **Borrar todo lo suyo (`revoke_messages`)**: se perdería lo que escribió antes una persona de verdad a la que han
+  robado la cuenta.
 - **Apuntar también lo que expulsa el antispam**: del 03 al 07-12-2026 echó a 51 cuentas y a ninguna tuvo que echarla de
   un segundo grupo. Llenarían la lista (unas 13 al día) sin servir de nada, y las mismas reglas las quitarían igual.
   La excepción, desde el 23-12-2026, son las fotos sin texto de cuentas dormidas (ADR 0033): son pocas, y la del
@@ -41,6 +49,9 @@ grupos», y puso una condición: «No quiero que la lista crezca indefinidamente
 
 ## Consecuencias
 
+- A quien se expulsa de un grupo por otro motivo se le borra también lo de la última hora en los demás, y «Deshacer» no lo
+  recupera.
+- Los mensajes recientes los recuerda el bot en memoria: si se reinicia entre el mensaje y la expulsión, ese no se borra.
 - No gasta IA ni API, solo las llamadas normales a Telegram.
 - Una expulsión de EduMedia-IAG, que administra Raül Torres, vale también en los otros tres, y al revés.
 - Quien se cree otra cuenta tiene otro id y puede volver a entrar.

@@ -56,6 +56,7 @@ import vetos
 REPETIDO = 3           # el mismo texto, sticker o archivo tantas veces, de alguien nuevo, es spam
 NUEVO_S = 24 * 3600    # y sigue siendo nuevo un día desde su primer mensaje, aunque ya esté en el índice (23-12-2026)
 RECUERDA = 50          # mensajes que se guardan de cada persona, durante un día
+VETO_BORRA_S = 3600    # al sacar a una cuenta vetada se borra lo que escribió en este tiempo (25-12-2026)
 FOTOS_S = 60           # dos fotos sin texto en este tiempo…
 DORMIDA_S = 90 * 24 * 3600   # …de quien nunca había escrito o lleva este tiempo callado
 NUEVO_MAX = 3          # mensajes que el bot puede haberle visto antes y seguir contando como nuevo
@@ -426,17 +427,20 @@ class Antispam:
         return p if p and not p.get("deshecho") and clave not in p["origen"] and clave not in p["libres"] else None
 
     def expulsar_vetado(self, chat: int, de: dict) -> None:
-        """Hasta que caduque el veto: Telegram la readmite solo ese día."""
+        """Hasta que caduque el veto: Telegram la readmite solo ese día. Lo que escribió en la última hora se borra: suele
+        ser el mismo mensaje por el que la han echado del otro grupo. Lo anterior se queda, porque una cuenta robada es de
+        una persona de verdad."""
         p, g = self.vetado(chat, de["id"]), self.grupos[chat]
         if not p or not self.tg("banChatMember", chat_id=chat, user_id=de["id"], until_date=p["hasta"]):
             return
-        if p.get("por") == "fotos":  # si aquí le dio tiempo a mandar una, también se borra
-            for _, m, _, foto in self.vistos.get((chat, de["id"]), []):
-                if foto:
-                    self.tg("deleteMessage", chat_id=chat, message_id=m)
+        desde, borrados = time.time() - VETO_BORRA_S, 0
+        for cuando, m, _, foto in self.vistos.get((chat, de["id"]), []):
+            if cuando >= desde or (foto and p.get("por") == "fotos"):
+                borrados += bool(self.tg("deleteMessage", chat_id=chat, message_id=m))
         self.quitar_aviso(chat, de["id"])
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} (vetado)")
-        self.avisar_veto(de, f"Cuenta vetada, fuera de {g.nombre}", "expulsada antes de otro de los grupos.")
+        self.avisar_veto(de, f"Cuenta vetada, fuera de {g.nombre}", "expulsada antes de otro de los grupos."
+                        + (f" Mensajes suyos de la última hora borrados aquí: {borrados}." if borrados else ""))
 
     def vetados(self) -> None:
         """En cada vuelta del bot: saca de sus grupos a quien se acaba de vetar y readmite a quien se ha perdonado,

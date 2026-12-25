@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.53.0 — 2026-12-25
+
+- Al sacar de un grupo a una cuenta expulsada a mano de otro, los bots borran también lo que haya escrito allí en la última hora; antes solo la expulsaban y el mensaje se quedaba (ADR 0066).
+
 ## 1.52.0 — 2026-12-23
 
 - Antispam: los bots quitan también a quien, siendo nuevo, manda un sticker de un paquete titulado en chino, japonés, coreano o cirílico, o tres veces el mismo sticker o archivo; y a quien nunca había escrito o llevaba más de 90 días callado y manda dos fotos seguidas sin texto, que sale también de los demás grupos (ADR 0033 y 0066).
