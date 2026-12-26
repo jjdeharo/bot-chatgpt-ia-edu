@@ -649,6 +649,7 @@ class Vera:
             self.privados[uid] = time.time()
             self.tg("sendMessage", chat_id=uid, link_preview_options={"is_disabled": True},
                     text=f"Hola. Por privado no contesto: escríbeme en el grupo, {GRUPO.enlace}, y así la respuesta le sirve a más gente. "
+                         "Basta con que pongas «Vera» en el mensaje, sin arroba, y te respondo.\n\n"
                          f"La guía que cuido está en {WEB}\n\nPara buscar lo que se ha hablado en los grupos, @IAEducativa_bot.")
 
     def corregir(self, m: dict, t: str) -> None:
