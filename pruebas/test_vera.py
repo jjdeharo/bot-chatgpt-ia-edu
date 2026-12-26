@@ -117,6 +117,32 @@ class Vera(unittest.TestCase):
             self.assertEqual((len(veces), v.al_grupo()), (vera.INTENTOS, []))
         finally: vera.ahora = real
 
+    def test_pregunta_lo_que_no_sabe_y_recoge_lo_que_contestan(self):
+        real, antes, dia = vera.ahora, vera.CURIOSIDADES, [4]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); vera.CURIOSIDADES = v.cuentas.ruta.with_name("curiosidades.json")
+            c = lambda i: {"id": i, "duda": f"duda {i}", "pagina": "publicar", "para_que": "x"}; vera.CURIOSIDADES.write_text(vera.json.dumps([c(1), c(2), c(3)]))
+            v.pensar = lambda e, t: ("" if "duda 1" in t else "¿Cómo lo hacéis?" if "<duda>" in t else "Mirad esto.")
+            v.algo_propio(); self.assertEqual([k["text"] for k in v.al_grupo()], ["Mirad esto."])          # la 1 ya estaba contestada: publica otra cosa
+            dia[0] = 5; v.algo_propio(); q = v.n; self.assertEqual(v.al_grupo()[-1]["text"], "¿Cómo lo hacéis?")
+            dia[0] = 6; v.algo_propio(); self.assertEqual(v.al_grupo()[-1]["text"], "Mirad esto.")          # la 3 espera a que pasen cuatro días
+            self.assertFalse(v.experiencias.exists()); v.recoger(); l = lambda: vera.json.loads(v.experiencias.read_text())
+            self.assertEqual([(x["id"], x["personas"], x["preguntada"]) for x in l()], [(q, 0, "2027-01-05")])
+            m = lambda i, uid, f="2027-01-05T21:00", r=None, tema=1: {"id": i, "autor_id": uid, "fecha": f, "texto": "Con Archivos", "responde_a": r, "tema": tema}
+            v._grupo.ms = {x["id"]: x for x in (m(q, 7), m(q + 1, 1, r=q), m(q + 2, 1), m(q + 3, 2), m(q + 4, 3, tema=9), m(q + 5, 3, f="2027-01-08T21:00"), m(q + 6, 4, f="2027-01-08T21:00", r=q + 1), m(q + 7, 7))}
+            self.assertEqual([x["id"] - q for x in v.contestado(q)], [1, 2, 3, 6]); veces = []
+            v.en_json = lambda *a: veces.append(a[1]) or {"contestan": [q + 1, q + 2, q + 3, 999], "resumen": "Usan Archivos"}
+            v.recoger(); self.assertEqual(veces, [])                                                        # una vez al día
+            dia[0] = 7; v.recoger(); dia[0] = 8; v.recoger(); self.assertEqual(len(veces), 1)                # sin nada nuevo no se vuelve a preguntar
+            self.assertEqual([(x["personas"], x["respuesta"]) for x in l()], [(2, "Usan Archivos")]); self.assertEqual(set(l()[0]), {"id", "fecha", "duda", "pagina", "respuesta", "personas", "preguntada"})
+            dia[0] = 9; self.assertTrue(v.puede_preguntar()); self.assertIn("Usan Archivos", v.mis_datos())
+        finally: vera.ahora, vera.CURIOSIDADES = real, antes
+
+    def test_quien_le_contesta_no_acaba_en_silencio(self):
+        v = Falsa(); v.filtrar = lambda *a: {"clase": "experiencia", "reaccion": "", "respuesta": ""}
+        for n in (1, 2, 3): v.llega(n, texto="con Archivos", responde=50)
+        self.assertEqual((v.cuentas.d["calladas"], v.al_grupo(), sum(m == "setMessageReaction" for m, _ in v.dicho)), ([], [], 3))
+
     def test_una_sugerencia_se_apunta_sin_nombre_y_solo_si_ella_quiere(self):
         v = Falsa("sugerencia"); notas = []; v.llega(1); self.assertFalse(v.sugerencias.exists()); self.assertEqual(len(v.al_grupo()), 1)
         s = {"sugerencia": "Añadir un ejemplo de música", "pagina": "ideas.html", "motivo": "No hay ninguno"}

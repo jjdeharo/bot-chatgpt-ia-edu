@@ -36,6 +36,10 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
   usuarios», y eso se perdía. Si al contestar ve que la guía no lo dice, no se entiende, no coincide con lo que pasa o cuesta de encontrar, lo
   apunta en `datos/sugerencias/dificultades.json`, sin quién ni enlaces, y no lo dice en el grupo. El sábado lo tiene delante (ADR 11 de
   `guia-vibe`). Va aparte de las propuestas porque nadie ha pedido nada y no hay que contárselo a nadie cuando se arregla.
+- **Pregunta al grupo lo que no sabe** (Juanjo, 26-12-2026; ADR 12 de `guia-vibe`). Las dudas las deja la revisión del sábado, con lo que
+  cambiaría en la guía. Pregunta una en lugar de su mensaje propio, como mucho cada cuatro días y solo si el grupo no lo ha contado ya.
+  Cada mañana, durante siete días, recoge lo que contestan, sin nombres, en `datos/sugerencias/experiencias.json`. A quien le contesta le
+  pone un emoticono o le pide el dato que falte, y eso nunca cuenta como hablar por hablar.
 - **Lo que hace el Bot de IA Educativa no lo hace ella** (quién dijo algo, cuándo, qué se ha dicho de un tema): lo sugiere. Lo que está
   en la guía, lo enlaza; lo que ya se contestó bien en el grupo, también.
 - **Salvaguardas** contra quien la haga hablar por hablar o la use de IA gratuita.
@@ -54,8 +58,8 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
 - **Las preguntas sin respuesta** se miran cada 20 minutos, de 8 a 22 h, y las horas de noche no cuentan. Las busca Haiku en los tres
   últimos días, lleven o no signo de interrogación. No tienen cupo, solo el tope de gasto. Si una no le sale en tres intentos, avisa a
   Juanjo. Lo que se pregunta a una persona concreta, o a quien organiza el grupo, espera doce horas, y no habla en su nombre.
-- **El mensaje propio** sale entre las 11 y las 19 h, a una hora distinta cada día, y solo si ese día no ha escrito. El tipo rota: una
-  novedad, un recurso de fuera, una pregunta al grupo o una idea de la guía. Lleva a la vista lo último del grupo y sus mensajes
+- **El mensaje propio** sale entre las 11 y las 19 h, a una hora distinta cada día, y solo si ese día no ha escrito. Si tiene una duda
+  para el grupo, la pregunta; si no, el tipo rota: una novedad, un recurso de fuera o una idea de la guía. Lleva a la vista lo último del grupo y sus mensajes
   anteriores, para no repetirse. Si en tres intentos no le sale nada publicable, ese día no escribe.
 - **Comprobación sin IA de lo que se publica** (`comprobar`): largo, sin bloques de código, sin mencionar a nadie más que a los otros
   dos bots y solo con enlaces que haya leído en esa consulta.
