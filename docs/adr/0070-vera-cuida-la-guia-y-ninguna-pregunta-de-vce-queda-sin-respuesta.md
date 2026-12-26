@@ -18,6 +18,10 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
 - **Publica sin aprobación previa**: Juanjo lo va mirando en el grupo.
 - **Habla como una persona, no como una máquina, y escribe al menos una vez al día**: si no ha tenido que intervenir, publica algo de
   interés general, de la guía o de otro tipo.
+- **Un emoticono sobre el mensaje de otra persona**, cuando basta con eso, como hace cualquiera. A quien le habla: conformidad, un saludo o
+  una broma amable. A los demás, si viene a cuento: una aplicación con trabajo detrás, una buena respuesta, un logro; nunca en debates,
+  quejas o temas delicados. Juanjo: «cuando haga falta», sin cupo. Lo mira cada hora con Sonnet y deja de hacerlo si el gasto va justo.
+  Con los mensajes de nueve días habría puesto 20 entre 120.
 - **Si le proponen un cambio en la guía, lo valora ella** y decide según el interés que tenga (Juanjo). En el grupo mira qué dice ya
   la guía y contesta: si lo ve útil, lo apunta en `datos/sugerencias/guia.json`, sin quién lo dijo; si no, dice por qué. La decisión
   final es la del sábado, con la guía entera delante (ADR 9 de `guia-vibe`), y por eso no promete que saldrá. Cuando sale, se lo

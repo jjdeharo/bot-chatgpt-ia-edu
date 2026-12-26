@@ -137,6 +137,19 @@ class Vera(unittest.TestCase):
             v.ya_esta(); v.ya_esta(); self.assertEqual([k["reply_parameters"]["message_id"] for k in v.al_grupo()], [5])
         finally: vera.ahora, vera.PUBLICADAS = real, antes
 
+    def test_emoticonos(self):
+        pone = lambda v: [(k["message_id"], k["reaction"][0]["emoji"]) for m, k in v.dicho if m == "setMessageReaction"]
+        v = Falsa(); v.filtrar = lambda *a: {"clase": "charla", "reaccion": "😁", "respuesta": ""}
+        for n in (1, 2, 3): v.llega(n)
+        self.assertEqual((pone(v), v.al_grupo(), v.cuentas.d["calladas"]), ([(1, "😁"), (2, "😁"), (3, "😁")], [], []))      # una broma amable no cuenta como insistir
+        real, vera.ahora = vera.ahora, lambda: datetime(2026, 12, 26, 12, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); m = lambda i, **k: {"id": i, "fecha": "2026-12-26T11:00", "autor_id": 1, "usuario": "ana", "responde_a": None, "texto": "Mirad mi app", **k}
+            v._grupo = type("G", (), {"ms": {x["id"]: x for x in (m(1), m(2, usuario="OtroBot"), m(3, autor_id=7), m(4, texto="Vera, mira"), m(5, fecha="2026-12-24T11:00"), m(6))}, "al_dia": lambda s: None})()
+            vistos = []; v.elegir_emoticonos = lambda ms, nuevos: vistos.append(set(nuevos)) or {1: "👏"}
+            v.emoticonos(); v.emoticonos(); v.mirado = 0; v.emoticonos(); self.assertEqual((vistos, pone(v)), ([{1, 6}], [(1, "👏")]))
+        finally: vera.ahora = real
+
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])
         self.assertEqual(vera.comprobar("Está en https://bueno.example/a. O en @IAEducativa_bot", "https://bueno.example/a"), "")
