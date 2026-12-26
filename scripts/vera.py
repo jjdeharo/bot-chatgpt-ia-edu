@@ -69,6 +69,7 @@ PORQUES = PUBLICADAS.with_name("porques.json")   # lo que no entendió al leer l
 CADA, CADA_SIN_ECO, RECOGE_DIAS, SUELTAS = 2, 5, 7, 48                 # días entre dos preguntas suyas (más, si a las dos últimas no contestó nadie), días que recoge respuestas y horas en que valen las sueltas
 TOPE_CURIOSIDAD = 6.0                                # $ al mes para investigar, dentro del tope general; se reparte por días
 INVESTIGA_DESDE, TOPE_LIBRETA = 9, 500                # hora de la investigación diaria; palabras de la libreta de lecciones, que lee siempre
+MENU = (("cuaderno", "Lo que me pregunto y lo que he averiguado"), ("lecciones", "Lo que me has corregido"), ("estado", "Respuestas y gasto"))   # solo en el chat de Juanjo
 SALUDOS = 3                                          # al día, con palabras; los demás, con un corazón
 EMOJIS = ("👍", "❤", "👏", "🔥", "🎉", "😁", "🙏")          # los que pone sobre mensajes de otras personas
 CLASES = ("duda", "sugerencia", "experiencia", "saludo", "otro_bot", "charla", "encargo", "fuera", "gracias", "nada")
@@ -1327,6 +1328,7 @@ def marcha() -> None:
     while not yo:
         yo = tg("getMe") or time.sleep(20)
     v = Vera(saldo.cliente(CLAVE), Cuentas(), tg, yo["username"], yo["id"])
+    tg("setMyCommands", commands=[{"command": o, "description": d} for o, d in MENU], scope={"type": "chat", "chat_id": JUANJO})
     registrar(f"en marcha: @{v.usuario}")
     sigue, mirada = 0, 0.0
     while True:
