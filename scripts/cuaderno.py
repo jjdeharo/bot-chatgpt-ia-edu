@@ -15,7 +15,7 @@ import buscador
 DUDAS, FICHAS, INDICE = 30, 250, 40        # dudas abiertas, fichas guardadas y títulos que lee siempre
 CADUCA, INTENTOS = 60, 2                   # días que espera una duda y veces que se investiga antes de dejarla
 REVISAR = {"comprobado": 120, "experiencia": 240, "suposicion": 45}   # días hasta volver a mirarla: las herramientas cambian
-LARGO_DUDA, LARGO_TITULO, LARGO_FICHA = 300, 140, 900                 # caracteres
+LARGO_DUDA, LARGO_TITULO, LARGO_FICHA = 300, 200, 1400                # caracteres; al pedirlas se dice menos, porque se suele pasar
 
 
 def limpia(t, largo: int) -> str:

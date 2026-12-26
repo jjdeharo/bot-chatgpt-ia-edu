@@ -148,10 +148,11 @@ class Vera(unittest.TestCase):
             v = Falsa(); q = v.cuaderno; vera.PORQUES = v.cuentas.ruta.with_name("porques.json"); vera.PORQUES.write_text(vera.json.dumps([{"id": 1, "duda": "¿Por qué funciona mejor pedir un solo archivo?"}]))
             v.herramienta("apuntar_duda", {"duda": "¿Por qué se pierde lo hecho en una conversación larga?", "interes": 2}); v.herramienta("apuntar_duda", {"duda": "¿Qué pasa con Safari?", "interes": 1})
             with self.assertRaises(ValueError): v.herramienta("apuntar_duda", {"duda": "otra", "interes": 1})
-            r = {"resuelta": True, "titulo": "Por qué un solo archivo", "texto": "No hay rutas que se rompan.", "seguridad": "comprobado", "fuentes": ["https://a.example/x", "https://inventada.example"], "preguntar": "", "nueva_duda": ""}
+            r = {"resuelta": True, "titulo": "Por qué un solo archivo", "texto": "No hay rutas que se rompan (https://a.example/x), según @media." + " Más." * 200, "seguridad": "comprobado", "fuentes": ["https://a.example/x", "https://inventada.example"], "preguntar": "", "nueva_duda": ""}
             pedidas = []
             def pensar(e, t, **k): pedidas.append(t); v.vistos = "https://a.example/x"; return "```json\n" + vera.json.dumps(r) + "\n```"
             v.pensar = pensar; v.investigar(); v.investigar(); self.assertEqual(len(pedidas), 1); self.assertIn("un solo archivo", pedidas[0])      # una al día, primero la más interesante
+            self.assertIn("se rompan , según media.", q.d["fichas"][0]["texto"])
             self.assertEqual([(x["seguridad"], x["fuentes"]) for x in q.d["fichas"]], [("comprobado", ["https://a.example/x"])]); self.assertEqual(len(q.d["dudas"]), 2)
             dia[0] = 5; r.update(resuelta=False, titulo="", texto="", nota="No está en la ayuda", preguntar="¿Os pasa en conversaciones largas?", para_que="Avisar", fuentes=[]); v.investigar()
             self.assertEqual([x["duda"] for x in v.curiosidades()], ["¿Os pasa en conversaciones largas?"]); self.assertEqual(len(q.d["dudas"]), 1); self.assertEqual(v.dicho, [])

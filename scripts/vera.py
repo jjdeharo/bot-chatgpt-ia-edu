@@ -1113,6 +1113,8 @@ class Vera:
             v = json.loads(t[t.index("{"):t.rindex("}") + 1])
         except (AttributeError, ValueError):
             return None
+        for k in ("titulo", "texto", "nota", "preguntar", "para_que", "nueva_duda"):      # un enlace o una arroba sueltos no tiran lo investigado
+            v[k] = re.sub(r"\(?(?:https?:|www\.)[^\s)]+\)?|@(?=\w)", "", str(v.get(k) or ""))
         v["fuentes"] = [u for u in v.get("fuentes") or [] if isinstance(u, str) and u.startswith("https://") and u in self.vistos][:3]
         return v
 
