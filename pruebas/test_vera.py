@@ -122,10 +122,10 @@ class Vera(unittest.TestCase):
         try:
             v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); vera.CURIOSIDADES = v.cuentas.ruta.with_name("curiosidades.json")
             c = lambda i: {"id": i, "duda": f"duda {i}", "pagina": "publicar", "para_que": "x"}; vera.CURIOSIDADES.write_text(vera.json.dumps([c(1), c(2), c(3)]))
-            v.pensar = lambda e, t: ("" if "duda 1" in t else "¿Cómo lo hacéis?" if "<duda>" in t else "Mirad esto.")
+            v.pensar = lambda e, t, *a: ("" if "duda 1" in t else "¿Cómo lo hacéis?" if "<duda>" in t else "Mirad esto.")
             v.algo_propio(); self.assertEqual([k["text"] for k in v.al_grupo()], ["Mirad esto."])          # la 1 ya estaba contestada: publica otra cosa
             dia[0] = 5; v.algo_propio(); q = v.n; self.assertEqual(v.al_grupo()[-1]["text"], "¿Cómo lo hacéis?")
-            dia[0] = 6; v.algo_propio(); self.assertEqual(v.al_grupo()[-1]["text"], "Mirad esto.")          # la 3 espera a que pasen cuatro días
+            dia[0] = 6; v.algo_propio(); self.assertEqual(v.al_grupo()[-1]["text"], "Mirad esto.")          # la 3 espera dos días
             self.assertFalse(v.experiencias.exists()); v.recoger(); l = lambda: vera.json.loads(v.experiencias.read_text())
             self.assertEqual([(x["id"], x["personas"], x["preguntada"]) for x in l()], [(q, 0, "2027-01-05")])
             m = lambda i, uid, f="2027-01-05T21:00", r=None, tema=1: {"id": i, "autor_id": uid, "fecha": f, "texto": "Con Archivos", "responde_a": r, "tema": tema}
@@ -135,8 +135,64 @@ class Vera(unittest.TestCase):
             v.recoger(); self.assertEqual(veces, [])                                                        # una vez al día
             dia[0] = 7; v.recoger(); dia[0] = 8; v.recoger(); self.assertEqual(len(veces), 1)                # sin nada nuevo no se vuelve a preguntar
             self.assertEqual([(x["personas"], x["respuesta"]) for x in l()], [(2, "Usan Archivos")]); self.assertEqual(set(l()[0]), {"id", "fecha", "duda", "pagina", "respuesta", "personas", "preguntada"})
-            dia[0] = 9; self.assertTrue(v.puede_preguntar()); self.assertIn("Usan Archivos", v.mis_datos())
+            self.assertTrue(v.puede_preguntar()); self.assertIn("Usan Archivos", v.mis_datos()); f = v.cuaderno.d["fichas"]
+            self.assertEqual([(x["seguridad"], x["texto"]) for x in f], [("experiencia", "Lo que contaron 2 personas del grupo: Usan Archivos")])      # y lo aprende
+            n = len(v.al_grupo()); v.cuentas.d["hoy"] = 3; v.algo_propio(); self.assertEqual((len(v.al_grupo()), v.al_grupo()[-1]["text"]), (n + 1, "¿Cómo lo hacéis?"))      # pregunta aunque ya haya contestado
+            for c in v.cuentas.d["curiosas"]: c["personas"] = 0
+            dia[0] = 11; self.assertFalse(v.puede_preguntar()); dia[0] = 13; self.assertTrue(v.puede_preguntar())      # si nadie contesta, espera más
         finally: vera.ahora, vera.CURIOSIDADES = real, antes
+
+    def test_investiga_lo_que_no_entiende_y_lo_guarda(self):
+        real, antes, dia = vera.ahora, vera.PORQUES, [4]; vera.ahora = lambda: datetime(2027, 1, dia[0], 10, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); q = v.cuaderno; vera.PORQUES = v.cuentas.ruta.with_name("porques.json"); vera.PORQUES.write_text(vera.json.dumps([{"id": 1, "duda": "¿Por qué funciona mejor pedir un solo archivo?"}]))
+            v.herramienta("apuntar_duda", {"duda": "¿Por qué se pierde lo hecho en una conversación larga?", "interes": 2}); v.herramienta("apuntar_duda", {"duda": "¿Qué pasa con Safari?", "interes": 1})
+            with self.assertRaises(ValueError): v.herramienta("apuntar_duda", {"duda": "otra", "interes": 1})
+            r = {"resuelta": True, "titulo": "Por qué un solo archivo", "texto": "No hay rutas que se rompan.", "seguridad": "comprobado", "fuentes": ["https://a.example/x", "https://inventada.example"], "preguntar": "", "nueva_duda": ""}
+            pedidas = []
+            def pensar(e, t, **k): pedidas.append(t); v.vistos = "https://a.example/x"; return "```json\n" + vera.json.dumps(r) + "\n```"
+            v.pensar = pensar; v.investigar(); v.investigar(); self.assertEqual(len(pedidas), 1); self.assertIn("un solo archivo", pedidas[0])      # una al día, primero la más interesante
+            self.assertEqual([(x["seguridad"], x["fuentes"]) for x in q.d["fichas"]], [("comprobado", ["https://a.example/x"])]); self.assertEqual(len(q.d["dudas"]), 2)
+            dia[0] = 5; r.update(resuelta=False, titulo="", texto="", nota="No está en la ayuda", preguntar="¿Os pasa en conversaciones largas?", para_que="Avisar", fuentes=[]); v.investigar()
+            self.assertEqual([x["duda"] for x in v.curiosidades()], ["¿Os pasa en conversaciones largas?"]); self.assertEqual(len(q.d["dudas"]), 1); self.assertEqual(v.dicho, [])
+            r.update(preguntar="")
+            for n in (6, 7): dia[0] = n; v.investigar()
+            self.assertEqual(q.d["dudas"], []); self.assertIn("No está en la ayuda", pedidas[-1])      # dos intentos y la deja
+            v.pensar = lambda *a, **k: "no sé"; vera.ahora = lambda: datetime(2027, 9, 1, 10, tzinfo=vera.ZONA); v.investigar(); self.assertEqual(q.d["fichas"][0]["seguridad"], "suposicion")      # no pudo volver a comprobarla
+            self.assertIn("Por qué un solo archivo", v.ver_cuaderno())
+        finally: vera.ahora, vera.PORQUES = real, antes
+
+    def test_la_curiosidad_tiene_presupuesto(self):
+        real, dia = vera.ahora, [1]; vera.ahora = lambda: datetime(2027, 1, dia[0], 10, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); hechas = []
+            for n in range(20): v.cuaderno.d["dudas"].append({"id": n, "fecha": "2027-01-01", "duda": f"d{n}", "interes": 1, "intentos": 0, "notas": []})
+            def averigua(duda): hechas.append(dia[0]); v.cuentas.d["usd_mes"] += .5; return None
+            v.averiguar = averigua
+            for dia[0] in range(1, 32): v.cuentas.al_dia(); v.investigar()
+            self.assertLessEqual(v.cuentas.d["usd_curiosidad"], vera.TOPE_CURIOSIDAD + .5); self.assertGreater(len(hechas), 10); self.assertGreater(hechas[-1], 27)      # llega a fin de mes
+        finally: vera.ahora = real
+
+    def test_el_cuaderno_no_crece_sin_limite(self):
+        from datetime import date, timedelta
+        c = vera.cuaderno; hoy = [date(2027, 1, 1)]; q = c.Cuaderno(Path(tempfile.mkdtemp()) / "c.json", lambda: hoy[0]); nombre = lambda n: "".join(chr(97 + int(x)) * 3 for x in f"{n:03}")
+        for n in range(300): hoy[0] += timedelta(days=n % 2); q.ficha(f"Sobre {nombre(n)}", f"Cosa {nombre(n)}", "suposicion"); q.apuntar(f"¿Por qué {nombre(n)}?")
+        self.assertEqual((len(q.d["fichas"]), len(q.d["dudas"]), len(q.indice().splitlines())), (c.FICHAS, c.DUDAS, c.INDICE)); self.assertEqual(q.d["fichas"][-1]["texto"], f"Cosa {nombre(299)}")
+        self.assertEqual(q.buscar(nombre(299))[0]["titulo"], f"Sobre {nombre(299)}"); self.assertEqual(q.buscar("zzz"), [])
+        n = len(q.d["fichas"]); q.ficha(f"Sobre {nombre(299)}", "Otra cosa", "comprobado", ["https://a.example"]); self.assertEqual(len(q.d["fichas"]), n)      # la sustituye
+        self.assertEqual(c.Cuaderno(q.ruta).d["fichas"][-1]["texto"], "Otra cosa")
+        for mal in ("lo dice @pepe", "mira https://x.example", ""):
+            with self.assertRaises(ValueError): q.ficha("Un título", mal, "suposicion")
+
+    def test_la_libreta_se_aligera_sin_perder_ninguna(self):
+        antes = vera.LECCIONES; vera.LECCIONES = Path(tempfile.mkdtemp()) / "l.json"
+        try:
+            v = Falsa(); l = [{"id": n, "fecha": "2027-01-01", "texto": "palabra " * 200, "dicho": f"d{n}"} for n in (1, 2, 3)]; self.assertEqual(v.aligerar(l[:2]), l[:2])
+            v.en_json = lambda *a: {"lecciones": [{"texto": "corta", "de": [1, 2]}]}; self.assertEqual(v.aligerar(l), l); self.assertEqual(v.dicho, [])      # perdía la 3
+            v.en_json = lambda *a: {"lecciones": [{"texto": "corta", "de": [1, 3]}, {"texto": "otra", "de": [2]}]}
+            self.assertEqual([(x["id"], x["texto"]) for x in v.aligerar(l)], [(3, "corta"), (2, "otra")]); self.assertEqual(len(v.dicho), 1)
+            self.assertEqual(len(vera.json.loads(vera.LECCIONES.with_name("l-archivo.json").read_text())[0]["lecciones"]), 3)
+        finally: vera.LECCIONES = antes
 
     def test_quien_le_contesta_no_acaba_en_silencio(self):
         v = Falsa(); v.filtrar = lambda *a: {"clase": "experiencia", "reaccion": "", "respuesta": ""}
