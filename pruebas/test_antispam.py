@@ -253,6 +253,7 @@ class Antispam(unittest.TestCase):
                          ({"id": 444, "first_name": "Ana"}, '<a href="tg://user?id=444">Ana</a>, se ha')):
             self.a.avisar_robada(GRUPO.id, de)
             self.assertTrue([p for m, p in self.tg.llamadas if m == "sendMessage"][-1]["text"].startswith(cita))
+            self.assertIn("No podrás escribir hasta", self.tg.llamadas[-1][1]["text"])
 
     def test_el_chat_se_muda_de_quien_acaba_de_entrar(self):
         """Una cuenta que ha entrado hoy para mandarlo no es de un miembro: sale."""

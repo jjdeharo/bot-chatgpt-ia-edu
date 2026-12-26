@@ -45,7 +45,9 @@ tenía), sin cambiar el resto de sus permisos.
   enlace a <https://chatgpt-ia-edu.github.io/recuperar-telegram/>. Desde la 1.63.1 cita a la persona (por su @usuario o, si no
   tiene, con una mención en su nombre): sigue en el grupo, así que Telegram le avisa, y sin citarla no sabía que iba por
   ella. Cada persona conserva su aviso; solo se sustituye el anterior de la misma. Se acepta que el grupo vea de quién es
-  la cuenta: el mensaje retirado ya había salido con su nombre. Vale para el
+  la cuenta: el mensaje retirado ya había salido con su nombre. Desde la 1.63.2 dice
+  también que no podrá escribir hasta que siga los pasos de la página y escriba al administrador (con enlace a Juanjo, sin
+  mencionarlo, para que no le llegue una notificación por cada aviso). Vale para el
   botón, salvo que la cuenta haya entrado en el último día, y para las fotos, si había escrito antes; las demás salen, como
   hasta ahora. No se exige haber escrito para el botón porque varias de las cuentas del 25 y 26-12-2026 eran de miembros que
   no lo habían hecho. Riesgo aceptado: mientras no se recupera, quien la ha robado sigue viendo el grupo, que es público, y

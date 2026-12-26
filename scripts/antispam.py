@@ -107,8 +107,9 @@ PERMISOS = ("can_send_messages", "can_send_audios", "can_send_documents", "can_s
             "can_send_video_notes", "can_send_voice_notes", "can_send_polls", "can_send_other_messages",
             "can_add_web_page_previews", "can_change_info", "can_invite_users", "can_pin_messages", "can_manage_topics")
 # Lo que se dice en el grupo al dejar sin escribir a una cuenta robada, citándola para que le llegue (Juanjo, 26-12-2026)
-AVISO_ROBADA = ("{quien}, se ha retirado un mensaje enviado desde tu cuenta, que parece robada. Cómo recuperarla: "
-                "https://chatgpt-ia-edu.github.io/recuperar-telegram/")
+AVISO_ROBADA = ("{quien}, se ha retirado un mensaje enviado desde tu cuenta, que parece robada. "
+                "No podrás escribir hasta que hagas lo que se explica en https://chatgpt-ia-edu.github.io/recuperar-telegram/ "
+                'y después escribas al <a href="https://t.me/jjdeharo">administrador</a>.')
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
 
 

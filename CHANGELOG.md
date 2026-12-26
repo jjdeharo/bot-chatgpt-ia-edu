@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.63.2 — 2026-12-26
+
+- El aviso de cuenta robada dice que no se podrá escribir hasta recuperar la cuenta y avisar al administrador (ADR 0033).
+
 ## 1.63.1 — 2026-12-26
 
 - El aviso de cuenta robada cita a la persona, para que le llegue, y cada una conserva el suyo (ADR 0033).
