@@ -206,7 +206,8 @@ def ya_lo_quita(c: dict) -> str | None:
     """Si el antispam de hoy habría quitado a esa cuenta, y por qué (se le supone nueva, como al llegar)."""
     nombre = re.sub(r"\s*\(@\w+\)$", "", c["nombre"])
     for m in c["mensajes"]:
-        porque = antispam.motivo({"text": m["texto"], "from": {"first_name": nombre}})
+        porque = antispam.motivo({"text": m["texto"], "from": {"first_name": nombre}}) \
+            or antispam.enganche({"text": m["texto"]})
         if porque:
             return porque
     # De las fotos, el registro no guarda cuánto llevaba callada la cuenta: se supone dormida (ADR 0033)

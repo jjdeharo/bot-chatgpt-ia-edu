@@ -226,6 +226,41 @@ class Antispam(unittest.TestCase):
         self.a.cargar()  # ni al volver a leer el índice se la toma otra vez por nueva
         self.assertFalse(any(self.a.revisar(foto(333, n)) for n in (3, 4)))
 
+    MUDA = "¡Nuestro chat «Vibе Coding Educativo» se muda! ‼️\n\nPara seguir chateandо, pulsa el botón dе abajo."
+    BOTON = {"link_preview_options": {"url": "https://t.me/Fava562bot?startapp=eyJ0IjoiVmliZSJ9&v=2"}}
+
+    def test_el_chat_se_muda_desde_la_cuenta_robada_de_un_veterano(self):
+        """25 y 26-12-2026, en los cuatro grupos: sale quien lo manda, aunque lleve años escribiendo, sin borrar lo suyo de
+        antes, y queda vetado en los demás. Vale en cualquier idioma y sin letras cirílicas."""
+        for uid, texto in ((VETERANO, self.MUDA), (333, "The chat is moving to a new group. Tap Launch")):
+            self.assertTrue(self.a.revisar({**mensaje(uid, texto, n=uid), **self.BOTON}))
+            self.assertIn(uid, self.borrados())
+            ban = [p for m, p in self.tg.llamadas if m == "banChatMember"][-1]
+            self.assertEqual(ban["user_id"], uid)
+            self.assertNotIn("revoke_messages", ban)
+            self.assertIn(str(uid), json.loads((Path(self.dir.name) / "vetados.json").read_text()))
+        self.assertIn("cuenta robada", [p for m, p in self.tg.llamadas if m == "sendMessage"][-1]["text"])
+
+    def test_el_chat_se_muda_readmitido_y_otra_vez(self):
+        self.a.perdonados.add((GRUPO.id, VETERANO))
+        self.assertTrue(self.a.revisar({**mensaje(VETERANO, self.MUDA), **self.BOTON}))
+
+    def test_quien_avisa_del_ataque_se_queda(self):
+        """Reenviado o copiado: se borra el mensaje, y la persona no sale."""
+        self.assertTrue(self.a.revisar({**mensaje(VETERANO, self.MUDA, n=5), **self.BOTON, "forward_origin": {"type": "user"}}))
+        self.assertTrue(self.a.revisar(mensaje(VETERANO, "Ojo con esto: " + self.MUDA, n=6)))
+        self.assertEqual(self.borrados(), {5, 6})
+        self.assertNotIn("banChatMember", self.tg.metodos())
+        self.assertIn("sigue en el grupo", self.tg.llamadas[-1][1]["text"])
+
+    def test_vistas_previas_corrientes(self):
+        """Una web con la vista previa cambiada, un mensaje de un grupo y una miniaplicación con el enlace a la vista."""
+        for url, texto in (("https://bilateria.org/", "Mirad"), ("https://t.me/vceduca/5", "Lo dije aquí"),
+                           ("https://t.me/IAEducativa_bot?start=ayuda", "Preguntad al bot"),
+                           ("https://t.me/durgerbot?startapp=x", "Probad https://t.me/durgerbot?startapp=x")):
+            self.assertFalse(self.a.revisar({**mensaje(VETERANO, texto), "link_preview_options": {"url": url}}))
+        self.assertFalse(self.a.revisar(mensaje(VETERANO, "La palabra «чат» es chat en ruso, y µg y Ω no son cirílicos")))
+
     def test_quien_escribe_mas_de_tres_mensajes_deja_de_ser_nuevo(self):
         self.indice(333, 0.1, 0.1, 0.1, 0.1)
         self.assertFalse(self.a.revisar(mensaje(333, "DD")))

@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.62.0 — 2026-12-26
+
+- El antispam quita el «¡Nuestro chat se muda!» de las cuentas robadas: un botón que abre una miniaplicación de un bot con el enlace escondido, lo mande quien lo mande (ADR 0033).
+
 ## 1.61.1 — 2026-12-26
 
 - El aviso de Vera por privado explica que en el grupo basta con poner su nombre.

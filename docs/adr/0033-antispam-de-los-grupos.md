@@ -1,6 +1,6 @@
 # 33. Antispam de los grupos, sin IA
 
-Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido · Ampliado el 2026-12-23 (stickers y fotos sin texto)
+Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido · Ampliado el 2026-12-23 (stickers y fotos sin texto) y el 2026-12-26 (el «chat que se muda» de las cuentas robadas)
 
 ## Contexto
 
@@ -33,6 +33,11 @@ tenía), sin cambiar el resto de sus permisos.
   mandado ese día quien nunca había escrito en el grupo o llevaba más de 90 días callado. Como suele ser la cuenta
   robada de una persona de verdad, solo se borran las fotos, no lo que escribió antes, y queda vetada en los demás
   grupos como si la hubieran expulsado a mano (ADR 0066); «Deshacer» quita también el veto.
+- **«¡Nuestro chat se muda!»** (26-12-2026). Es la única regla que alcanza también a quien ya había escrito. Se quita el
+  mensaje cuya vista previa abre una miniaplicación de un bot (`t.me/…?startapp=…`, en `link_preview_options.url`) sin que
+  el enlace se lea en el texto. La cuenta suele ser robada: sale del grupo, no se borra lo que escribió antes y queda
+  vetada en los demás (ADR 0066); «Deshacer» lo quita todo. Si el mensaje es reenviado, o solo mezcla letras cirílicas y
+  latinas dentro de dos palabras o más, sin el botón, se borra y la persona se queda, porque puede estar avisando.
 - **Entradas.** Quien entra con el nombre en esas escrituras sale en el momento, aunque no haya
   escrito, salvo que ya hubiera escrito antes en el grupo. Es lo que hacía Juanjo a mano: «los que
   tienen nombres en chino o cirílico los borro directamente y los marco como spam, aunque no hayan
@@ -121,6 +126,14 @@ tenía), sin cambiar el resto de sus permisos.
 - **Quién es nuevo** (corregido el 23-12-2026). El índice recoge lo escrito en 15 minutos y el bot lo lee cada hora: al
   mirar solo si la persona estaba en él, dejaba de ser nueva alrededor de una hora después de su primer mensaje, y la
   regla del mismo texto no alcanzaba a quien espacia los envíos. Ahora lo es durante un día y hasta tres mensajes.
+- **El «chat que se muda»** (26-12-2026, a petición de Juanjo: «Impide que esto vuelva a suceder»). Entre el 25-12 a las
+  13:09 y el 26-12 a las 9:35 llegó a los cuatro grupos, primero en inglés y después en castellano, desde cuentas de
+  miembros: al menos diez cuentas. La regla de la escritura quitó las de quien no había escrito nunca; las de quien ya había
+  participado las quitaron a mano los administradores. Los mensajes borrados que conserva el registro de administradores
+  llevan todos un botón de miniaplicación, de ocho bots distintos, sin el enlace en el texto, y el nombre del grupo cifrado en
+  `startapp`. Que sirva para robar la cuenta de quien lo pulsa es lo que explica que se propague, pero no se ha abierto
+  para comprobarlo. Que la API de bots entrega ese enlace oculto se comprobó con un mensaje de prueba. De los 80.929
+  mensajes de la historia de los grupos, dos mezclan los dos alfabetos en una palabra: los dos son de este ataque.
 - `pruebas/test_antispam.py`, con esos casos.
 
 ## Riesgos y limitaciones

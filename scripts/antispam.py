@@ -20,6 +20,11 @@ Y a quien nunca había escrito, o lleva más de 90 días callado, y manda dos fo
 casino falso desde cuentas antiguas, seguramente robadas (23-12-2026). De esas cuentas solo se borran las fotos, no lo
 que hubieran escrito antes, y quedan vetadas en los demás grupos (ADR 0066).
 
+Y a cualquiera, aunque lleve años escribiendo, que mande una vista previa con botón a una miniaplicación de un bot sin
+que el enlace se lea en el mensaje: el «¡Nuestro chat se muda!» de las cuentas robadas (26-12-2026). También se borran
+solo esos mensajes y queda vetada en los demás grupos. Si solo mezcla letras cirílicas y latinas en las palabras, o
+reenvía uno de esos mensajes, se borra el mensaje y la persona se queda: puede estar avisando.
+
 La regla de la ráfaga (más de 5 mensajes en un minuto) se retiró el 04-12-2026: no actuó nunca, y las flechas que la
 motivaron llegaban a dos por minuto; la sustituye la del mismo texto repetido (ADR 0033).
 
@@ -69,6 +74,10 @@ TANTEO = re.compile(r"[dD]+")
 MULTIPLICADOR = re.compile(r"(?<![\w.])x\s?\d+(?:[.,]\d+)?(?!\w)", re.I)
 # «check my profile for the link»: el enlace del anuncio va en el perfil, no en el mensaje
 PERFIL = re.compile(r"\b(?:check|see|visit)\s+(?:my\s+)?(?:profile|bio)\b", re.I)
+# El botón de «¡Nuestro chat se muda!» (25 y 26-12-2026): la vista previa de una miniaplicación de Telegram
+MINIAPP = re.compile(r"^(?:https?://)?(?:www\.)?t(?:elegram)?\.(?:me|dog)/\w+(?:/\w+)?/?\?(?:.*&)?start(?:app|attach)\b", re.I)
+# Una palabra con letras cirílicas y latinas («сhat», «bоtón»): se escribe así para esquivar los filtros
+MEZCLADA = re.compile(r"\b(?=\w*[Ѐ-ӿ])(?=\w*[A-Za-zÀ-ɏ])\w+\b")
 # Cada regla, con lo que se le dice a Juanjo. La revisión semanal del spam (nas/spam.py, ADR 0064) cuenta cuántas veces
 # actúa cada una, para proponer retirar las que llevan mucho sin actuar.
 REGLAS = {
@@ -80,6 +89,8 @@ REGLAS = {
     "repetido": "manda tres veces el mismo mensaje",
     "sticker": "manda un sticker de un paquete titulado en chino, japonés, coreano o cirílico",
     "fotos": "manda dos fotos seguidas sin texto y nunca había escrito, o llevaba más de 90 días sin hacerlo",
+    "boton": "manda un botón que abre una miniaplicación de un bot, con el enlace escondido",
+    "mezcla": "mezcla letras cirílicas y latinas en las palabras, para esquivar los filtros",
     "entrada": "ha entrado con el nombre en chino, japonés, coreano o cirílico",
     "perfil-escritura": "ha entrado con la descripción del perfil en chino, japonés, coreano o cirílico",
     "perfil-credito": "ha entrado con la descripción del perfil vendiendo créditos de API de IA",
@@ -116,6 +127,16 @@ def motivo_perfil(bio: str) -> str | None:
     if len(MULTIPLICADOR.findall(bio)) >= 2 or PERFIL.search(bio):
         return REGLAS["perfil-credito"]
     return None
+
+
+def enganche(msg: dict) -> str | None:
+    """El mensaje de las cuentas robadas («¡Nuestro chat se muda!»), lo mande quien lo mande, o None. En los 80.929
+    mensajes de la historia de los grupos, solo dos mezclan los dos alfabetos en una palabra: los dos son de ese ataque."""
+    texto = msg.get("text") or msg.get("caption") or ""
+    url = (msg.get("link_preview_options") or {}).get("url") or ""
+    if MINIAPP.match(url) and url.split("://")[-1].split("?")[0].lower() not in texto.lower():
+        return REGLAS["boton"]
+    return REGLAS["mezcla"] if len(MEZCLADA.findall(texto)) >= 2 else None
 
 
 def motivo(msg: dict) -> str | None:
@@ -276,7 +297,8 @@ class Antispam:
         vistos.append((msg.get("date") or ahora, msg["message_id"], texto, foto))
         self.vistos[(chat, uid)] = vistos[-RECUERDA:]
         nuevo = self.nuevo(chat, uid)
-        porque = motivo(msg) if nuevo else None
+        gancho = enganche(msg)
+        porque = gancho if gancho == REGLAS["boton"] else motivo(msg) if nuevo else None
         # El mismo texto tres veces (04-12-2026): en los cuatro primeros mensajes de cada autor de toda la historia de los
         # grupos no lo ha hecho nadie; las flechas de «J G» y el enlace de «Mente productiva» sí (ADR 0033)
         iguales = [m for _, m, x, _ in vistos if texto and x == texto]
@@ -286,6 +308,7 @@ class Antispam:
             porque = REGLAS["repetido"]
         if not porque and (fotos := self.fotos(chat, uid, vistos)):
             porque, iguales = REGLAS["fotos"], fotos
+        porque = porque or gancho
         if not porque:
             return False
         estado = (self.tg("getChatMember", chat_id=chat, user_id=uid) or {}).get("status")
@@ -293,6 +316,13 @@ class Antispam:
             return False  # administradores, creador o quien ya no está: no se toca
         for m in set(iguales if porque in (REGLAS["repetido"], REGLAS["fotos"]) else []) | {msg["message_id"]}:
             self.tg("deleteMessage", chat_id=chat, message_id=m)
+        if porque == gancho and (porque == REGLAS["mezcla"] or msg.get("forward_origin")):
+            g = self.grupos[chat]  # puede ser alguien que avisa copiando o reenviando el mensaje: se queda
+            self.registrar(f"antispam: {g.clave}, mensaje borrado de {uid} ({porque})")
+            self.apuntar(g, porque)
+            self.avisar(g, de, msg, porque, False,
+                        hecho="Mensaje borrado. La persona sigue en el grupo, por si solo avisaba.")
+            return True
         self.expulsar(chat, de, porque, msg)
         return True
 
@@ -325,14 +355,14 @@ class Antispam:
             self.sin_aviso[(chat, uid)] = time.time()
 
     def expulsar(self, chat: int, de: dict, porque: str, msg: dict | None = None, detalle: str = "") -> None:
-        robada = porque == REGLAS["fotos"]  # de una cuenta antigua no se borra lo que escribió antes
+        robada = porque in (REGLAS["fotos"], REGLAS["boton"])  # de una cuenta antigua no se borra lo que escribió antes
         echado = self.tg("banChatMember", chat_id=chat, user_id=de["id"],
                          **({} if robada else {"revoke_messages": "true"}))
         self.expulsados.add((chat, de["id"]))
         self.quitar_aviso(chat, de["id"])
         g = self.grupos.get(chat)
         if robada and echado:  # «AntVargRey» mandó las suyas a los cuatro grupos en 35 segundos (16-12-2026)
-            self.vetar(g, de["id"], "fotos")
+            self.vetar(g, de["id"], regla(porque))
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} ({porque})")
         self.apuntar(g, porque)
         self.avisar(g, de, msg, porque, bool(echado), detalle)
@@ -596,21 +626,24 @@ class Antispam:
         except OSError:
             pass
 
-    def avisar(self, g, de: dict, msg: dict | None, porque: str, echado: bool, detalle: str = "") -> None:
+    def avisar(self, g, de: dict, msg: dict | None, porque: str, echado: bool, detalle: str = "",
+               hecho: str = "") -> None:
         if not self.juanjo:
             return
         nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x) or str(de["id"])
         usuario = f" (@{de['username']})" if de.get("username") else ""
         if msg:
             texto = (msg.get("text") or msg.get("caption") or "[sin texto]").strip()
-            hecho = "Mensaje borrado y persona expulsada." if echado else "Mensaje borrado; no se ha podido expulsar."
+            hecho = hecho or ("Mensaje borrado y persona expulsada." if echado
+                              else "Mensaje borrado; no se ha podido expulsar.")
             cita = f"\n\n<blockquote>{html.escape(texto[:600])}</blockquote>"
         else:
             hecho = "Expulsada al entrar, sin haber escrito." if echado else "No se ha podido expulsar."
             # lo que la ha delatado (la descripción del perfil), para poder juzgarlo antes de pulsar «Deshacer»
             cita = f"\n\n<blockquote>{html.escape(detalle[:600])}</blockquote>" if detalle else ""
-        if porque == REGLAS["fotos"] and echado:
-            hecho = ("Fotos borradas y persona expulsada. Puede ser una cuenta robada: lo que escribió antes se queda. "
+        if porque in (REGLAS["fotos"], REGLAS["boton"]) and echado:
+            hecho = (("Fotos borradas" if porque == REGLAS["fotos"] else "Mensaje borrado")
+                     + " y persona expulsada. Puede ser una cuenta robada: lo que escribió antes se queda. "
                      "No podrá estar en los otros grupos durante seis meses.")
         cuerpo = (f"<b>Spam quitado en {html.escape(g.nombre)}</b>\n"
                   f"{html.escape(nombre + usuario)}, id {de['id']}: {html.escape(porque)}.\n{hecho}{cita}")
