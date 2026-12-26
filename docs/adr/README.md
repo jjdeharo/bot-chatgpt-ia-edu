@@ -73,5 +73,6 @@
 | [0069](0069-la-biblioteca-admite-epub.md) | La Biblioteca digital admite EPUB | aceptado |
 | [0070](0070-vera-cuida-la-guia-y-ninguna-pregunta-de-vce-queda-sin-respuesta.md) | Vera cuida la guía y ninguna pregunta de VCE queda sin respuesta | aceptado |
 | [0071](0071-el-cuaderno-de-vera-lo-que-no-entiende-y-lo-que-aprende.md) | El cuaderno de Vera: lo que no entiende y lo que aprende | aceptado |
+| [0072](0072-vera-se-sorprende-cuando-algo-no-sale-como-esperaba.md) | Vera se sorprende cuando algo no sale como esperaba | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

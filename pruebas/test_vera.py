@@ -131,7 +131,7 @@ class Vera(unittest.TestCase):
             m = lambda i, uid, f="2027-01-05T21:00", r=None, tema=1: {"id": i, "autor_id": uid, "fecha": f, "texto": "Con Archivos", "responde_a": r, "tema": tema}
             v._grupo.ms = {x["id"]: x for x in (m(q, 7), m(q + 1, 1, r=q), m(q + 2, 1), m(q + 3, 2), m(q + 4, 3, tema=9), m(q + 5, 3, f="2027-01-08T21:00"), m(q + 6, 4, f="2027-01-08T21:00", r=q + 1), m(q + 7, 7))}
             self.assertEqual([x["id"] - q for x in v.contestado(q)], [1, 2, 3, 6]); veces = []
-            v.en_json = lambda *a: veces.append(a[1]) or {"contestan": [q + 1, q + 2, q + 3, 999], "resumen": "Usan Archivos"}
+            v.sorprenderse = lambda *a: ""; v.en_json = lambda *a: veces.append(a[1]) or {"contestan": [q + 1, q + 2, q + 3, 999], "resumen": "Usan Archivos"}
             v.recoger(); self.assertEqual(veces, [])                                                        # una vez al día
             dia[0] = 7; v.recoger(); dia[0] = 8; v.recoger(); self.assertEqual(len(veces), 1)                # sin nada nuevo no se vuelve a preguntar
             self.assertEqual([(x["personas"], x["respuesta"]) for x in l()], [(2, "Usan Archivos")]); self.assertEqual(set(l()[0]), {"id", "fecha", "duda", "pagina", "respuesta", "personas", "preguntada"})
@@ -162,6 +162,37 @@ class Vera(unittest.TestCase):
             v.pensar = lambda *a, **k: "no sé"; vera.ahora = lambda: datetime(2027, 9, 1, 10, tzinfo=vera.ZONA); v.investigar(); self.assertEqual(q.d["fichas"][0]["seguridad"], "suposicion")      # no pudo volver a comprobarla
             self.assertIn("Por qué un solo archivo", v.ver_cuaderno())
         finally: vera.ahora, vera.PORQUES = real, antes
+
+    def test_se_sorprende_si_no_pasa_lo_que_esperaba(self):
+        real, antes, dia = vera.ahora, (vera.CURIOSIDADES, vera.PORQUES), [4]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); q = v.cuaderno; nada = v.cuentas.ruta.with_name("nada.json"); vera.CURIOSIDADES = vera.PORQUES = nada; v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})()
+            a = q.ficha("¿Por qué se rompe la aplicación en un chat largo?", "Porque el chat es largo", "comprobado", ["https://a.example/x"]); q.apuntar("¿Qué pasa con Safari?", 3); q.querer_preguntar("¿Se rompe la aplicación tras muchos mensajes?", "Entenderlo")
+            pedidas, orden = [], []; r = {"espero": "Dirán que tras muchos mensajes", "contestan": [], "resumen": "También en un chat nuevo", "encaje": "no", "fichas": [a, 999], "paso": "Les pasa en un chat nuevo (https://x.example)", "por_que": "¿Por qué se rompe en un chat nuevo?"}
+            v.en_json = lambda s, t, *x: pedidas.append(t) or orden.append(s) or r
+            v.tg = lambda m, **k: orden.append(m) or Falsa.apunta(v, m, **k); v.pensar = lambda *x, **k: "¿Cuándo se os rompe?"; v.algo_propio(); i = v.n
+            self.assertEqual(orden, [vera.ESPERA, "sendMessage"]); self.assertNotIn("Dirán", v.al_grupo()[-1]["text"]); self.assertEqual(v.cuentas.d["curiosas"][-1]["espero"], r["espero"])      # lo apunta antes, y no lo cuenta
+            m = lambda n, uid: {"id": n, "autor_id": uid, "fecha": "2027-01-04T21:00", "texto": "En uno nuevo", "responde_a": i if n > i else None, "tema": 1}
+            f = lambda: next(x for x in q.d["fichas"] if x["id"] == a); v._grupo.ms = {i: m(i, 7), i + 1: m(i + 1, 1)}; r["contestan"] = [i + 1]; dia[0] = 5; v.recoger()
+            self.assertEqual(f()["seguridad"], "comprobado"); self.assertIn("(en duda)", q.indice()); self.assertEqual(q.buscar("chat largo")[0]["en_duda"], ["Les pasa en un chat nuevo"])      # un caso no la tumba
+            self.assertEqual((q.siguiente()["ficha"], len(q.d["dudas"])), (a, 2)); self.assertIn("No me lo esperaba", str(q.d["fichas"][-1])); self.assertIn("fallé 1", v.ver_cuaderno()); self.assertIn("chat nuevo", v.mis_datos())      # y pasa delante
+            v._grupo.ms[i + 2] = m(i + 2, 2); r["contestan"] = [i + 1, i + 2]; dia[0] = 6; v.recoger()
+            self.assertEqual((f()["seguridad"], len(q.d["dudas"]), len(q.d["sorpresas"])), ("suposicion", 2, 1)); self.assertNotIn("experiencia", pedidas[-1])      # dos personas, sí; y no se compara con lo que acaba de apuntar
+            encargos = []; bien = {"resuelta": True, "titulo": "¿Por qué se rompe la aplicación?", "texto": "Por el chat largo y por reescribir el archivo", "seguridad": "suposicion", "sustituye": []}
+            v.pensar = lambda e, t, **k: encargos.append(t) or vera.json.dumps(bien); v.vistos = ""; dia[0] = 7; vera.ahora = lambda: datetime(2027, 1, dia[0], 10, tzinfo=vera.ZONA); v.investigar()
+            self.assertIn("No defiendas lo que creías", encargos[0]); self.assertIn("2 personas del grupo cuentan otra cosa", encargos[0]); self.assertNotIn(a, [x["id"] for x in q.d["fichas"]]); self.assertNotIn("(en duda)", q.indice()); self.assertEqual([x["duda"] for x in q.d["dudas"]], ["¿Qué pasa con Safari?"])
+            r.update(encaje="sí", fichas=[]); self.assertEqual(v.sorprenderse({"duda": "x", "mensaje": 9, "espero": "y"}, "z", 5), ""); self.assertEqual(len(q.d["sorpresas"]), 1)
+            v.en_json = lambda *x: 1 / 0; self.assertEqual((v.esperar({"duda": "x"}, "y"), v.sorprenderse({"duda": "x", "mensaje": 9}, "z", 5)), ("", ""))      # si falla, sigue sin ella
+        finally: vera.ahora, (vera.CURIOSIDADES, vera.PORQUES) = real, antes
+
+    def test_lo_que_le_cuentan_en_una_conversacion_tambien_la_sorprende(self):
+        v = Falsa(); q = v.cuaderno; a = q.ficha("¿Por qué falla la voz?", "La pone el navegador", "comprobado", ["https://a.example/x"]); s = {"ficha": a, "paso": "Falla con un audio grabado"}
+        with self.assertRaises(ValueError): v.herramienta("apuntar_sorpresa", {**s, "ficha": 99})
+        with self.assertRaises(ValueError): v.herramienta("apuntar_sorpresa", {**s, "paso": "lo dice @pepe"})
+        for i in (5, 6, 6): v.dudas_hoy, v.atiende = 0, i; v.vivos[i] = {"uid": 1, "texto": "x", "responde_a": 5 if i == 6 else None}; v.herramienta("apuntar_sorpresa", s)
+        self.assertEqual((q.d["fichas"][0]["seguridad"], len(q.d["dudas"])), ("comprobado", 1))      # insistir en la misma conversación no suma
+        v.dudas_hoy, v.atiende = 0, 8; v.herramienta("apuntar_sorpresa", s); self.assertEqual((q.d["fichas"][0]["seguridad"], len(q.d["dudas"])), ("suposicion", 1))
+        v.pensar = lambda *x, **k: "no sé"; q.hoy = lambda: vera.ahora().date(); q.cerrar(q.siguiente()); self.assertEqual(q.siguiente()["ficha"], a); q.cerrar(q.siguiente()); self.assertEqual(q.d["dudas"], [])
 
     def test_la_curiosidad_tiene_presupuesto(self):
         real, dia = vera.ahora, [1]; vera.ahora = lambda: datetime(2027, 1, dia[0], 10, tzinfo=vera.ZONA)
