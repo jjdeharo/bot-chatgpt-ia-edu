@@ -54,6 +54,13 @@ Las razones, en los ADR 0008 a 0010 y 0021.
 
 El porqué de cada decisión está en [docs/adr](docs/adr/).
 
+## Vera bot
+
+[Vera bot](https://t.me/VeraVCEbot) (@VeraVCEbot) es la IA que cuida la guía
+[Vibe coding en marcha](https://vibe-coding-educativo.github.io/vibe-en-marcha/). Participa solo en el grupo Vibe Coding
+Educativo: contesta si la mencionan y, si una pregunta lleva cinco horas sin respuesta, la contesta ella
+(`scripts/vera.py`, con sus instrucciones en `scripts/vera_persona.md`, ADR 0070). `python vera.py estado` da su gasto.
+
 ## Cómo funciona
 
 0. `scripts/grupos.py` dice qué grupos hay y lo propio de cada uno; cada

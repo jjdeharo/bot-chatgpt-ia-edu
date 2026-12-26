@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Los bots de los grupos en el NAS. Cuatro servicios con la misma imagen:
+# Los bots de los grupos en el NAS. Los que usan la misma imagen:
 #
 #   significado  el modelo de significado, una sola copia que usan los otros tres (ADR 0012);
 #                si se para, los bots siguen buscando solo por palabras
 #   bot          Bot de IA Educativa (ChatGPT-IA-edu, Vibe Coding Educativo y EduMedia-IAG); siempre en marcha
 #   karla        Karla bot, del grupo eXeLearning (ADR 0008); siempre en marcha
+#   vera         Vera bot, la IA que cuida la guía «Vibe coding en marcha», en Vibe Coding Educativo (ADR 0070)
 #   indice       cada 15 minutos trae los mensajes nuevos de los cuatro grupos y pone al día sus
 #                índices y el de la documentación de eXeLearning; de madrugada los rehace
 #                enteros para retirar lo borrado
@@ -101,6 +102,8 @@ services:
       SEMAFORO_URL: http://semaforo:8002
       # Abierto a todo miembro del grupo desde el 24-10-2026 (antes, solo Juanjo).
       ABIERTO: "1"
+      VERA: "0"  # con "1", el bot sabe quién es Vera y remite a ella (ADR 0070); cuando ya esté en el grupo
+      VERA_USUARIO: VeraVCEbot
       AVISAME: "1"  # «Avísame si lo aprendes» (ADR 0059 y 0061), desde el 02-12-2026; el índice lo hereda y no lo usa
       JUANJO: "218499880"  # la cuenta de Juanjo (avisos, /estado); fuera del código público (ADR 0020)
       HOME: /home/jjdeharo
@@ -134,6 +137,24 @@ services:
       INCIDENCIAS: "1"  # abiertas para todo el grupo desde el 27-10-2026
       SIGNIFICADO_URL: http://significado:8000
       VOZ_URL: http://voz:8001
+    volumes: *volumenes
+    depends_on: [bot, significado]
+
+  # Usa la clave de API del Bot de IA Educativa y lleva sus propias cuentas y topes (ADR 0070).
+  vera:
+    image: bot-chatgpt-ia-edu:local
+    container_name: vera-bot
+    restart: unless-stopped
+    user: "1000:10"
+    command: ["python", "vera.py"]
+    environment:
+      HOME: /home/jjdeharo
+      GRUPOS: vce
+      APROBAR: "1"  # cada respuesta espera el sí de Juanjo; con "0", publica sola
+      JUANJO: "218499880"
+      BOT_CRED: /credenciales/vera-bot.json
+      CLAVE_ANTHROPIC: /credenciales/anthropic-bot.txt
+      SIGNIFICADO_URL: http://significado:8000
     volumes: *volumenes
     depends_on: [bot, significado]
 

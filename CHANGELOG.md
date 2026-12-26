@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.54.0 — 2026-12-26
+
+- Vera bot, la IA que cuida la guía «Vibe coding en marcha»: contesta en Vibe Coding Educativo si la mencionan o si una pregunta lleva cinco horas sin respuesta. De momento, cada respuesta espera el visto bueno de Juanjo (ADR 0070).
+- El Bot de IA Educativa sabrá quién es Vera y remitirá a ella en cuanto esté en el grupo (`VERA=1`).
+
 ## 1.53.0 — 2026-12-25
 
 - Al sacar de un grupo a una cuenta expulsada a mano de otro, los bots borran también lo que haya escrito allí en la última hora; antes solo la expulsaban y el mensaje se quedaba (ADR 0066).

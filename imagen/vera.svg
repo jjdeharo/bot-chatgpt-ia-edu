@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">
+<title>Vera bot</title><desc>Vera, la señal del camino de la guía «Vibe coding en marcha». @jjdeharo (Juan José de Haro), CC BY-SA 4.0</desc>
+<rect width="640" height="640" fill="#bfe3f7"/>
+<circle cx="535" cy="105" r="190" fill="#d6eefb"/>
+<path d="M0 505C120 455 250 470 340 490S540 500 640 452V640H0Z" fill="#5bbd84"/>
+<path d="M0 575C150 520 270 560 380 556S560 540 640 515V640H0Z" fill="#a8e6bf"/>
+<path d="M20 604C160 556 270 592 385 588S560 574 625 553" fill="none" stroke="#fff" stroke-width="13" stroke-dasharray="36 26" stroke-linecap="round"/>
+<g stroke="#17323f" stroke-width="15" stroke-linejoin="round" stroke-linecap="round">
+<path d="M268 420H332V572H268Z" fill="#b9794c"/>
+<path d="M112 212Q112 190 134 190H440Q454 190 463 201L556 311Q565 321 556 331L463 441Q454 452 440 452H134Q112 452 112 430Z" fill="#ffdb70"/>
+<path d="M176 190C176 108 226 66 298 66S420 108 420 190Z" fill="#3f86d6"/>
+<rect x="154" y="160" width="288" height="56" rx="28" fill="#2a62a8"/>
+<circle cx="298" cy="56" r="29" fill="#ee6352"/>
+</g>
+<path d="M212 176V200M255 176V200M298 176V200M341 176V200M384 176V200" stroke="#17323f" stroke-width="7" stroke-linecap="round"/>
+<path d="M232 105Q212 122 207 144" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="13" stroke-linecap="round"/>
+<g fill="#17323f"><ellipse cx="230" cy="302" rx="22" ry="29"/><ellipse cx="374" cy="302" rx="22" ry="29"/></g>
+<g fill="#fff"><circle cx="238" cy="291" r="8.500"/><circle cx="382" cy="291" r="8.500"/></g>
+<g fill="#f79a80"><ellipse cx="178" cy="362" rx="24" ry="17"/><ellipse cx="426" cy="362" rx="24" ry="17"/></g>
+<path d="M252 356Q302 412 352 356Z" fill="#fff" stroke="#17323f" stroke-width="13" stroke-linejoin="round"/>
+</svg>

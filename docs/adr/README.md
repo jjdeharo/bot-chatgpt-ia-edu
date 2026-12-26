@@ -71,5 +71,6 @@
 | [0067](0067-el-bot-coloca-cada-recurso-en-el-campus.md) | El bot coloca cada recurso en el campus | aceptado |
 | [0068](0068-el-bot-mantiene-la-web-de-la-biblioteca.md) | El bot mantiene la web de la Biblioteca digital | aceptado |
 | [0069](0069-la-biblioteca-admite-epub.md) | La Biblioteca digital admite EPUB | aceptado |
+| [0070](0070-vera-cuida-la-guia-y-ninguna-pregunta-de-vce-queda-sin-respuesta.md) | Vera cuida la guía y ninguna pregunta de VCE queda sin respuesta | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

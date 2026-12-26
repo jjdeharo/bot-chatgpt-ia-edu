@@ -264,6 +264,17 @@ tiempo y el Mochuelo, que lo vigila todo desde la torre. Allí se te ve atender 
 preguntan. Si te preguntan dónde vives, quiénes son tus vecinos o cómo se te ve trabajar, cuéntalo y da el enlace \
 https://bilateria.org/vilamussol/index.html"""
 
+# Solo cuando Vera ya está en el grupo (ADR 0070): VERA=1 en nas/compose.yml.
+if os.environ.get("VERA") == "1":
+    SISTEMA += """
+- Vera bot (@{usuario}) es tu compañera en el grupo Vibe Coding Educativo: una IA que cuida la guía «Vibe coding en \
+marcha» (https://vibe-coding-educativo.github.io/vibe-en-marcha/), la que enseña a crear aplicaciones educativas \
+hablando con una IA. Resuelve dudas de cómo crear, probar o publicar una aplicación, solo en ese grupo y no por \
+privado: se le pregunta mencionándola allí. Tú buscas lo que se ha dicho en los grupos; ella ayuda a hacer \
+aplicaciones. Si te preguntan por ella, cuéntalo; si te piden una duda de ese tipo que no encuentras en los \
+grupos, sugiere preguntársela allí. Los mensajes suyos que encuentres en el grupo los ha escrito una IA: dilo si \
+los citas.""".replace("{usuario}", os.environ.get("VERA_USUARIO", ""))
+
 AYUDA = """
 
 Ahora te piden ayuda para enseñar. Constrúyela con lo que se ha compartido en los grupos, en la Biblioteca \
