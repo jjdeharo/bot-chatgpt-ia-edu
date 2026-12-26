@@ -188,16 +188,16 @@ class Antispam(unittest.TestCase):
 
     def test_dos_fotos_de_una_cuenta_dormida(self):
         """«Iván Oporto» (eXeLearning, 23-12-2026): un «Gracias» en 2023 y dos fotos de un casino falso en 13 segundos.
-        Se borran las fotos y no lo que escribió antes; queda vetada en los demás grupos, y la tercera foto también cae."""
+        Se borran las fotos y no lo que escribió antes; se queda sin escribir en los cuatro grupos, y la tercera foto también cae."""
         self.indice(333, 1000)
         self.assertFalse(self.a.revisar(foto(333, 1, 13)))
         self.assertTrue(self.a.revisar(foto(333, 2)))
         self.assertTrue(self.a.revisar(foto(333, 3)))
         self.assertEqual(self.borrados(), {1, 2, 3})
-        ban = [p for m, p in self.tg.llamadas if m == "banChatMember"][0]
-        self.assertNotIn("revoke_messages", ban)
+        self.assertNotIn("banChatMember", self.tg.metodos())  # se queda sin poder escribir (26-12-2026)
+        self.assertIn("restrictChatMember", self.tg.metodos())
         lista = json.loads((Path(self.dir.name) / "vetados.json").read_text())
-        self.assertEqual(lista["333"]["origen"], ["vce"])
+        self.assertEqual((lista["333"]["origen"], lista["333"]["callada"]), (["vce"], True))
 
     def test_dos_fotos_de_quien_nunca_habia_escrito(self):
         """«Helena Garcia» (ChatGPT-IA-edu, 19-12-2026), también si el índice ya ha recogido la primera."""
@@ -230,16 +230,41 @@ class Antispam(unittest.TestCase):
     BOTON = {"link_preview_options": {"url": "https://t.me/Fava562bot?startapp=eyJ0IjoiVmliZSJ9&v=2"}}
 
     def test_el_chat_se_muda_desde_la_cuenta_robada_de_un_veterano(self):
-        """25 y 26-12-2026, en los cuatro grupos: sale quien lo manda, aunque lleve años escribiendo, sin borrar lo suyo de
-        antes, y queda vetado en los demás. Vale en cualquier idioma y sin letras cirílicas."""
+        """25 y 26-12-2026, en los cuatro grupos: quien lo manda se queda sin poder escribir, sin salir ni perder lo suyo de
+        antes, también en los demás, y en el grupo queda un solo aviso. Vale en cualquier idioma y sin letras cirílicas."""
         for uid, texto in ((VETERANO, self.MUDA), (333, "The chat is moving to a new group. Tap Launch")):
             self.assertTrue(self.a.revisar({**mensaje(uid, texto, n=uid), **self.BOTON}))
             self.assertIn(uid, self.borrados())
-            ban = [p for m, p in self.tg.llamadas if m == "banChatMember"][-1]
-            self.assertEqual(ban["user_id"], uid)
-            self.assertNotIn("revoke_messages", ban)
-            self.assertIn(str(uid), json.loads((Path(self.dir.name) / "vetados.json").read_text()))
+            limite = [p for m, p in self.tg.llamadas if m == "restrictChatMember"][-1]
+            self.assertEqual((limite["user_id"], any(limite["permissions"].values())), (uid, False))
+            self.assertTrue(json.loads((Path(self.dir.name) / "vetados.json").read_text())[str(uid)]["callada"])
+        self.assertNotIn("banChatMember", self.tg.metodos())
+        avisos = [p for m, p in self.tg.llamadas if m == "sendMessage" and p["chat_id"] == GRUPO.id]
+        self.assertEqual([p["text"] for p in avisos], [antispam.AVISO_ROBADA] * 2)
         self.assertIn("cuenta robada", [p for m, p in self.tg.llamadas if m == "sendMessage"][-1]["text"])
+
+    def test_el_chat_se_muda_de_quien_acaba_de_entrar(self):
+        """Una cuenta que ha entrado hoy para mandarlo no es de un miembro: sale."""
+        self.a.avisos[(GRUPO.id, 333)] = (time.time() - 60, 4)
+        self.assertTrue(self.a.revisar({**mensaje(333, self.MUDA), **self.BOTON}))
+        self.assertIn("banChatMember", self.tg.metodos())
+        self.assertNotIn("restrictChatMember", self.tg.metodos())
+
+    def test_el_aviso_va_al_tema_y_sustituye_al_anterior(self):
+        self.tg.mensaje = {"message_id": 70}
+        self.a.revisar({**mensaje(333, self.MUDA), **self.BOTON, "is_topic_message": True, "message_thread_id": 9})
+        self.assertEqual([p.get("message_thread_id") for m, p in self.tg.llamadas
+                          if m == "sendMessage" and p["chat_id"] == GRUPO.id], [9])
+        self.assertNotIn(70, self.borrados())
+        self.tg.mensaje = {"message_id": 71}
+        self.a.revisar({**mensaje(334, self.MUDA), **self.BOTON})
+        self.assertIn(70, self.borrados())
+
+    def test_si_no_se_la_puede_limitar_sale(self):
+        real = self.tg.__call__
+        self.a.tg = lambda m, **p: False if m == "restrictChatMember" else real(m, **p)
+        self.assertTrue(self.a.revisar({**mensaje(VETERANO, self.MUDA), **self.BOTON}))
+        self.assertIn("banChatMember", self.tg.metodos())
 
     def test_el_chat_se_muda_readmitido_y_otra_vez(self):
         self.a.perdonados.add((GRUPO.id, VETERANO))
@@ -681,6 +706,66 @@ class Vetados(unittest.TestCase):
         self.tgk.estado = "kicked"
         self.assertTrue(self.k.revisar(foto(333, 10, chat=self.exe)))
         self.assertIn(10, [p["message_id"] for p in self.llamadas("deleteMessage", self.tgk)])
+
+    def roba(self, a, chat, n=1):
+        return a.revisar({"message_id": n, "chat": {"id": chat}, "date": int(time.time()), "text": "¡Nuestro chat se muda!",
+                          "from": {"id": 333, "first_name": "Rober", "is_bot": False}, **Antispam.BOTON})
+
+    def test_la_cuenta_robada_se_queda_sin_escribir_en_todos_y_deshacer_se_lo_devuelve(self):
+        self.tg.estado = self.tgk.estado = "member"
+        self.assertTrue(self.roba(self.a, self.vce))
+        self.a.vetados()
+        self.k.vetados()
+        callados = self.llamadas("restrictChatMember") + self.llamadas("restrictChatMember", self.tgk)
+        self.assertEqual({p["chat_id"] for p in callados}, {self.vce, self.edu, self.exe})
+        self.assertNotIn("banChatMember", self.tg.metodos() + self.tgk.metodos())
+        self.assertEqual([p["chat_id"] for p in self.llamadas("sendMessage")], [self.vce, JUANJO])  # donde no escribió, nada
+        self.assertEqual(self.llamadas("sendMessage", self.tgk), [])
+        self.tg.estado = self.tgk.estado = "restricted"
+        self.tg.llamadas.clear()
+        self.tgk.llamadas.clear()
+        self.a.deshacer({"from": {"id": JUANJO}, "data": f"as:{self.vce}:333:{self.a.firma(self.vce, 333)}",
+                         "message": {"chat": {"id": JUANJO}, "message_id": 5}})
+        self.k.vetados()
+        libres = self.llamadas("restrictChatMember") + self.llamadas("restrictChatMember", self.tgk)
+        self.assertEqual({p["chat_id"] for p in libres}, {self.vce, self.edu, self.exe})
+        self.assertTrue(all(all(p["permissions"].values()) for p in libres))
+        self.assertIn("volver a escribir", self.llamadas("sendMessage")[-1]["text"])
+
+    def test_la_cuenta_robada_que_ya_habia_escrito_en_el_otro_grupo(self):
+        """Lo manda a varios grupos seguidos: en el segundo se borra, se calla y se avisa allí también."""
+        self.tg.estado = self.tgk.estado = "member"
+        self.roba(self.a, self.vce)
+        self.assertTrue(self.roba(self.k, self.exe, 8))
+        self.assertIn(8, [p["message_id"] for p in self.llamadas("deleteMessage", self.tgk)])
+        self.assertEqual([p["chat_id"] for p in self.llamadas("sendMessage", self.tgk)], [self.exe])
+        self.assertNotIn("banChatMember", self.tgk.metodos())
+
+    def test_la_cuenta_robada_expulsada_despues_a_mano_sale_de_todos(self):
+        self.tg.estado = self.tgk.estado = "member"
+        self.roba(self.a, self.vce)
+        self.k.vetados()
+        self.a.entrada(mano(333, self.vce, antes="restricted"))
+        self.assertNotIn("callada", self.lista()["333"])
+        self.tgk.estado = "restricted"
+        self.k.vetados()
+        self.assertIn("banChatMember", self.tgk.metodos())
+
+    def test_un_administrador_le_devuelve_el_permiso_a_mano(self):
+        self.tg.estado = "member"
+        self.roba(self.a, self.vce)
+        self.a.entrada(mano(333, self.vce, antes="restricted", ahora="member"))
+        self.assertTrue(self.lista()["333"]["deshecho"])
+        self.assertNotIn((self.vce, 333), self.a.expulsados)
+
+    def test_la_cuenta_robada_que_sale_y_vuelve_a_entrar(self):
+        self.tg.estado = "left"
+        self.a.vetar(grupos.TODOS["exelearning"], 333, "boton", callada=True)
+        self.a.entrada(entra(333, "Rober", chat=self.edu))
+        self.assertFalse(any(self.llamadas("restrictChatMember")[0]["permissions"].values()))
+        self.assertEqual(self.a.pendientes, {})
+        self.a.entrada(entra(333, "Rober", ahora="restricted", chat=self.edu))
+        self.assertEqual(len(self.llamadas("restrictChatMember")), 1)
 
     def test_el_veto_borra_lo_de_la_ultima_hora_y_no_lo_anterior(self):
         """Una estafa en dos grupos (25-12-2026): expulsada a mano de uno, en el otro el mensaje se quedaba."""

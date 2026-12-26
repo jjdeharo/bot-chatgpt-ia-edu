@@ -34,6 +34,8 @@ grupos», y puso una condición: «No quiero que la lista crezca indefinidamente
    grupos publicó en dos de ellos una estafa («el grupo se muda», con un botón a un bot ajeno). La expulsaron a mano de
    uno, el veto la sacó del otro a los diez segundos, pero allí el mensaje siguió a la vista cuatro minutos, hasta que
    Juanjo lo borró. Lo anterior a esa hora se queda: en una cuenta robada, son mensajes normales de su dueño.
+7. **Las cuentas robadas que detecta el antispam no salen** (26-12-2026): se quedan sin poder escribir en los cuatro grupos, con
+   la misma lista y el mismo plazo (`callada`; ADR 0033). «Deshacer» les devuelve el permiso en todos.
 
 ## Alternativas descartadas
 

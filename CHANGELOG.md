@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.63.0 — 2026-12-26
+
+- A un miembro con la cuenta robada ya no se le expulsa: se borra el mensaje y se queda en los cuatro grupos sin poder escribir hasta que Juanjo pulse «Deshacer» (ADR 0033).
+- En el grupo queda un aviso con el enlace a cómo recuperar la cuenta.
+
 ## 1.62.0 — 2026-12-26
 
 - El antispam quita el «¡Nuestro chat se muda!» de las cuentas robadas: un botón que abre una miniaplicación de un bot con el enlace escondido, lo mande quien lo mande (ADR 0033).

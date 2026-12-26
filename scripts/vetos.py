@@ -2,7 +2,8 @@
 """La lista de cuentas expulsadas de un grupo a mano o por las fotos de una cuenta robada (ADR 0033), que no pueden estar en los demás durante seis meses (ADR 0066).
 
 datos/vetados.json, que comparten el Bot de IA Educativa y Karla: id de la cuenta -> {"fecha", "hasta" (segundos),
-"origen" (grupos de los que se la expulsó), "por" (id de quien la expulsó, «fotos» o «boton»), "revisado" (grupos en que ya se ha
+"origen" (grupos de los que se la expulsó), "por" (id de quien la expulsó, «fotos» o «boton»), "callada" (cuenta robada: en vez de
+expulsarla, se la deja sin poder escribir), "revisado" (grupos en que ya se ha
 hecho lo que toca), "libres" (grupos en que un administrador la ha readmitido), "deshecho" (hay que readmitirla)}.
 Sin nombres. Lo caducado se borra solo.
 """

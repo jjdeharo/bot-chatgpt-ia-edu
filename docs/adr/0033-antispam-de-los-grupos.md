@@ -1,6 +1,6 @@
 # 33. Antispam de los grupos, sin IA
 
-Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido · Ampliado el 2026-12-23 (stickers y fotos sin texto) y el 2026-12-26 (el «chat que se muda» de las cuentas robadas)
+Fecha: 2026-11-07 · Estado: aceptado · Ampliado el 2026-11-25 (el tanteo «DD») y el 2026-12-04 (la reventa de créditos de API); ese día se retiró la ráfaga y se puso la del mismo texto repetido · Ampliado el 2026-12-23 (stickers y fotos sin texto) y el 2026-12-26 (el «chat que se muda» y las cuentas robadas, que se quedan sin escribir)
 
 ## Contexto
 
@@ -38,6 +38,15 @@ tenía), sin cambiar el resto de sus permisos.
   el enlace se lea en el texto. La cuenta suele ser robada: sale del grupo, no se borra lo que escribió antes y queda
   vetada en los demás (ADR 0066); «Deshacer» lo quita todo. Si el mensaje es reenviado, o solo mezcla letras cirílicas y
   latinas dentro de dos palabras o más, sin el botón, se borra y la persona se queda, porque puede estar avisando.
+- **Las cuentas robadas no salen del grupo** (26-12-2026, versión 1.63.0). Juanjo no quiere perder a miembros antiguos: «bastaría con
+  prohibirles escribir, sin echarlos». Se borra el mensaje y la cuenta se queda sin poder escribir en los cuatro grupos
+  (`restrictChatMember`; en `vetados.json`, `callada`), hasta «Deshacer» o hasta que un administrador le devuelva el permiso
+  en el grupo de origen. En los demás dura seis meses, como los vetos. En el grupo, y en el mismo tema, queda un aviso con el
+  enlace a <https://chatgpt-ia-edu.github.io/recuperar-telegram/>; si llegan varias, solo se ve el último. Vale para el
+  botón, salvo que la cuenta haya entrado en el último día, y para las fotos, si había escrito antes; las demás salen, como
+  hasta ahora. No se exige haber escrito para el botón porque varias de las cuentas del 25 y 26-12-2026 eran de miembros que
+  no lo habían hecho. Riesgo aceptado: mientras no se recupera, quien la ha robado sigue viendo el grupo, que es público, y
+  puede escribir en privado a sus miembros. Una expulsión a mano sigue siendo una expulsión en todos (ADR 0066).
 - **Entradas.** Quien entra con el nombre en esas escrituras sale en el momento, aunque no haya
   escrito, salvo que ya hubiera escrito antes en el grupo. Es lo que hacía Juanjo a mano: «los que
   tienen nombres en chino o cirílico los borro directamente y los marco como spam, aunque no hayan
