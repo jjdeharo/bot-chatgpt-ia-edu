@@ -106,8 +106,8 @@ EMOJIS = [("🍎", "la manzana"), ("🐱", "el gato"), ("🚗", "el coche"), ("�
 PERMISOS = ("can_send_messages", "can_send_audios", "can_send_documents", "can_send_photos", "can_send_videos",
             "can_send_video_notes", "can_send_voice_notes", "can_send_polls", "can_send_other_messages",
             "can_add_web_page_previews", "can_change_info", "can_invite_users", "can_pin_messages", "can_manage_topics")
-# Lo que se dice en el grupo al dejar sin escribir a una cuenta robada (Juanjo, 26-12-2026)
-AVISO_ROBADA = ("Se ha retirado un mensaje enviado desde una cuenta robada. Cómo recuperarla: "
+# Lo que se dice en el grupo al dejar sin escribir a una cuenta robada, citándola para que le llegue (Juanjo, 26-12-2026)
+AVISO_ROBADA = ("{quien}, se ha retirado un mensaje enviado desde tu cuenta, que parece robada. Cómo recuperarla: "
                 "https://chatgpt-ia-edu.github.io/recuperar-telegram/")
 OTRO_BOT = re.compile(r"(?:@|t(?:elegram)?\.me/)[A-Za-z0-9_]{3,}bot\b", re.I)
 
@@ -176,7 +176,7 @@ class Antispam:
         # (grupo, persona) -> (momento, mensaje, huella, si es una foto sin texto) de lo que el bot le ha visto
         self.vistos: dict[tuple[int, int], list[tuple[float, int, str, bool]]] = {}
         self.expulsados: set[tuple[int, int]] = set()   # también las cuentas robadas a las que se ha dejado sin escribir
-        self.avisos_robada: dict[int, int] = {}         # grupo -> último aviso de cuenta robada: el nuevo lo sustituye
+        self.avisos_robada: dict[tuple[int, int], int] = {}  # (grupo, persona) -> su aviso de cuenta robada: el nuevo lo sustituye
         # (grupo, persona) -> {"mensaje", "hasta", "bueno"}: quien está pasando la verificación (ADR 0065)
         self.pendientes: dict[tuple[int, int], dict] = {}
         # (grupo, persona) -> (momento, mensaje) del aviso de Telegram «se unió al grupo», durante un día: se borra si
@@ -355,20 +355,24 @@ class Antispam:
         self.vetar(g, de["id"], regla(porque), callada=True)
         self.registrar(f"antispam: {g.clave}, sin escribir {de['id']} ({porque})")
         self.apuntar(g, porque)
-        self.avisar_robada(chat, msg)
+        self.avisar_robada(chat, de, msg)
         self.avisar(g, de, msg, porque, True, hecho=(
             ("Fotos borradas" if porque == REGLAS["fotos"] else "Mensaje borrado")
             + ". Parece una cuenta robada: sigue en el grupo, pero no puede escribir en ninguno de los cuatro. "
               "Con «Deshacer» podrá volver a escribir en todos."))
 
-    def avisar_robada(self, chat: int, msg: dict | None = None) -> None:
-        """El aviso en el grupo, en el mismo tema. Solo queda a la vista el último, por si llegan varias seguidas."""
+    def avisar_robada(self, chat: int, de: dict, msg: dict | None = None) -> None:
+        """El aviso en el grupo, en el mismo tema, citando a la persona: así Telegram le avisa, aunque no pueda escribir.
+        De cada persona solo queda a la vista el último."""
+        nombre = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x) or "Hola"
+        quien = f"@{de['username']}" if de.get("username") else f'<a href="tg://user?id={de["id"]}">{html.escape(nombre)}</a>'
         tema = {"message_thread_id": msg["message_thread_id"]} if msg and msg.get("is_topic_message") else {}
-        m = self.tg("sendMessage", chat_id=chat, text=AVISO_ROBADA, link_preview_options={"is_disabled": True}, **tema)
+        m = self.tg("sendMessage", chat_id=chat, text=AVISO_ROBADA.format(quien=quien), parse_mode="HTML",
+                    link_preview_options={"is_disabled": True}, **tema)
         if isinstance(m, dict) and m.get("message_id"):
-            if anterior := self.avisos_robada.get(chat):
+            if anterior := self.avisos_robada.get((chat, de["id"])):
                 self.tg("deleteMessage", chat_id=chat, message_id=anterior)
-            self.avisos_robada[chat] = m["message_id"]
+            self.avisos_robada[(chat, de["id"])] = m["message_id"]
 
     def aviso_entrada(self, chat: int, msg: dict) -> None:
         """El aviso de Telegram «se unió al grupo» se queda si la persona pasa la prueba o no la necesita, y se borra
@@ -525,7 +529,7 @@ class Antispam:
             self.expulsados.add((chat, de["id"]))
             self.registrar(f"antispam: {g.clave}, sin escribir {de['id']} (cuenta robada)")
             if msg or borrados:
-                self.avisar_robada(chat, msg)
+                self.avisar_robada(chat, de, msg)
             return  # a Juanjo ya le ha llegado el aviso del primer grupo, y su «Deshacer» vale para todos
         self.quitar_aviso(chat, de["id"])
         self.registrar(f"antispam: {g.clave}, expulsado {de['id']} (vetado)")

@@ -42,7 +42,10 @@ tenía), sin cambiar el resto de sus permisos.
   prohibirles escribir, sin echarlos». Se borra el mensaje y la cuenta se queda sin poder escribir en los cuatro grupos
   (`restrictChatMember`; en `vetados.json`, `callada`), hasta «Deshacer» o hasta que un administrador le devuelva el permiso
   en el grupo de origen. En los demás dura seis meses, como los vetos. En el grupo, y en el mismo tema, queda un aviso con el
-  enlace a <https://chatgpt-ia-edu.github.io/recuperar-telegram/>; si llegan varias, solo se ve el último. Vale para el
+  enlace a <https://chatgpt-ia-edu.github.io/recuperar-telegram/>. Desde la 1.63.1 cita a la persona (por su @usuario o, si no
+  tiene, con una mención en su nombre): sigue en el grupo, así que Telegram le avisa, y sin citarla no sabía que iba por
+  ella. Cada persona conserva su aviso; solo se sustituye el anterior de la misma. Se acepta que el grupo vea de quién es
+  la cuenta: el mensaje retirado ya había salido con su nombre. Vale para el
   botón, salvo que la cuenta haya entrado en el último día, y para las fotos, si había escrito antes; las demás salen, como
   hasta ahora. No se exige haber escrito para el botón porque varias de las cuentas del 25 y 26-12-2026 eran de miembros que
   no lo habían hecho. Riesgo aceptado: mientras no se recupera, quien la ha robado sigue viendo el grupo, que es público, y

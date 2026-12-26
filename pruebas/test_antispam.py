@@ -231,7 +231,8 @@ class Antispam(unittest.TestCase):
 
     def test_el_chat_se_muda_desde_la_cuenta_robada_de_un_veterano(self):
         """25 y 26-12-2026, en los cuatro grupos: quien lo manda se queda sin poder escribir, sin salir ni perder lo suyo de
-        antes, también en los demás, y en el grupo queda un solo aviso. Vale en cualquier idioma y sin letras cirílicas."""
+        antes, también en los demás, y en el grupo queda un aviso que cita a cada uno. Vale en cualquier idioma y sin letras
+        cirílicas."""
         for uid, texto in ((VETERANO, self.MUDA), (333, "The chat is moving to a new group. Tap Launch")):
             self.assertTrue(self.a.revisar({**mensaje(uid, texto, n=uid), **self.BOTON}))
             self.assertIn(uid, self.borrados())
@@ -240,8 +241,18 @@ class Antispam(unittest.TestCase):
             self.assertTrue(json.loads((Path(self.dir.name) / "vetados.json").read_text())[str(uid)]["callada"])
         self.assertNotIn("banChatMember", self.tg.metodos())
         avisos = [p for m, p in self.tg.llamadas if m == "sendMessage" and p["chat_id"] == GRUPO.id]
-        self.assertEqual([p["text"] for p in avisos], [antispam.AVISO_ROBADA] * 2)
+        self.assertEqual(len(avisos), 2)
+        for uid, p in zip((VETERANO, 333), avisos):
+            self.assertIn(f"tg://user?id={uid}", p["text"])
+            self.assertEqual(p["parse_mode"], "HTML")
         self.assertIn("cuenta robada", [p for m, p in self.tg.llamadas if m == "sendMessage"][-1]["text"])
+
+    def test_el_aviso_de_cuenta_robada_cita_por_el_usuario_o_por_el_nombre(self):
+        for de, cita in (({"id": 333, "first_name": "Rober", "username": "rober_x"}, "@rober_x, se ha"),
+                         ({"id": 333, "first_name": "A<b"}, '<a href="tg://user?id=333">A&lt;b</a>, se ha'),
+                         ({"id": 444, "first_name": "Ana"}, '<a href="tg://user?id=444">Ana</a>, se ha')):
+            self.a.avisar_robada(GRUPO.id, de)
+            self.assertTrue([p for m, p in self.tg.llamadas if m == "sendMessage"][-1]["text"].startswith(cita))
 
     def test_el_chat_se_muda_de_quien_acaba_de_entrar(self):
         """Una cuenta que ha entrado hoy para mandarlo no es de un miembro: sale."""
@@ -250,7 +261,7 @@ class Antispam(unittest.TestCase):
         self.assertIn("banChatMember", self.tg.metodos())
         self.assertNotIn("restrictChatMember", self.tg.metodos())
 
-    def test_el_aviso_va_al_tema_y_sustituye_al_anterior(self):
+    def test_el_aviso_va_al_tema_y_sustituye_solo_al_de_la_misma_persona(self):
         self.tg.mensaje = {"message_id": 70}
         self.a.revisar({**mensaje(333, self.MUDA), **self.BOTON, "is_topic_message": True, "message_thread_id": 9})
         self.assertEqual([p.get("message_thread_id") for m, p in self.tg.llamadas
@@ -258,7 +269,11 @@ class Antispam(unittest.TestCase):
         self.assertNotIn(70, self.borrados())
         self.tg.mensaje = {"message_id": 71}
         self.a.revisar({**mensaje(334, self.MUDA), **self.BOTON})
+        self.assertNotIn(70, self.borrados())
+        self.tg.mensaje = {"message_id": 72}
+        self.a.avisar_robada(GRUPO.id, {"id": 333, "first_name": "Persona"})
         self.assertIn(70, self.borrados())
+        self.assertNotIn(71, self.borrados())
 
     def test_si_no_se_la_puede_limitar_sale(self):
         real = self.tg.__call__
