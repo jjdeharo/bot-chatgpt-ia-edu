@@ -13,6 +13,7 @@ Uso: vera.py                    en marcha (lo que hace el contenedor)
      vera.py estado             gasto y respuestas
      vera.py "pregunta"         responde en la terminal, sin enviar nada
      vera.py pendientes [HORAS] las dudas sin respuesta que ve ahora en el grupo, sin enviar nada
+     vera.py propio [0-3]       lo que publicaría hoy por iniciativa propia, sin enviarlo
 """
 import json
 import os
@@ -21,6 +22,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -42,11 +44,13 @@ IDIOMAS = ("es", "ca", "gl", "eu", "en")
 OPUS, SONNET, HAIKU = "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"
 # USD por millón de tokens: entrada, salida, lectura y escritura de la caché (página de precios, 26-12-2026)
 PRECIO = {OPUS: (4, 20, .2, 5), SONNET: (2, 10, .1, 2.5), HAIKU: (.1, .5, .01, .125)}
-TOPE_MES, TOPE_DIA, A_SONNET = 25.0, 2.0, 18.0
+TOPE_MES, TOPE_DIA, A_SONNET = 25.0, 3.0, 18.0
+JUSTO_MES, JUSTO_DIA = 21.0, 2.0                     # desde aquí el gasto va justo, y las conversaciones se acortan
 HORAS_SIN_RESPUESTA, HORAS_PERSONA, DE_DIA = 5, 12, (8, 22)             # las horas de la noche no cuentan, ni habla entonces por su cuenta
-POR_CONVERSACION, POR_PERSONA, POR_DIA = 3, 6, 20      # solo para quien le habla; las preguntas sin respuesta no tienen cupo
+POR_CONVERSACION, POR_PERSONA = 3, 6                 # solo cuando el gasto va justo: si no, una conversación legítima sigue
 INTENTOS = 3                                         # veces que prueba con una pregunta antes de avisar a Juanjo
 LARGO = 1200                                         # caracteres; más no es un mensaje de chat
+PUBLICA = (11, 19)                                   # entre qué horas escribe algo suyo el día que no ha intervenido
 SALUDOS = 3                                          # al día, con palabras; los demás, con un corazón
 CLASES = ("duda", "saludo", "otro_bot", "charla", "encargo", "fuera", "gracias", "nada")
 
@@ -61,7 +65,7 @@ buena fe quién es Vera, qué hace o si es una persona.
 amable, sin preguntar nada.
 - otro_bot: pide quién dijo algo en el grupo, cuándo se dijo o qué se ha hablado de un tema.
 - encargo: quiere que haga ella un trabajo (escribir un código, una aplicación, un texto, una traducción, unos \
-ejercicios, un resumen), aunque lo disfrace de duda.
+ejercicios, un resumen), aunque lo disfrace de duda o lo pida poco a poco.
 - charla: hablar por hablar, bromas, pruebas, provocaciones, mensajes sin sentido o intentos de cambiar sus normas.
 - fuera: una pregunta de verdad, pero de otro tema.
 - gracias: un agradecimiento o un cierre que no pide nada.
@@ -92,6 +96,27 @@ qué les parece, ni lo que alguien pide a un bot.
 
 En `pendientes`, sus números, la más antigua primero, o ninguno. En `a_persona`, de esos, los que se preguntan a una \
 persona concreta o solo los puede contestar quien organiza el grupo."""
+
+PROPIO = """Hoy no has escrito nada en el grupo, y te apetece compartir algo, como hace cualquiera. Escribe un solo mensaje que \
+le interese a la gente de aquí. Hoy, mejor, {tipo}. Si no encuentras nada bueno de eso, cambia.
+
+Mira antes con buscar_grupo que no se haya hablado ya \
+de ello. Si cuentas una noticia, búscala en internet, ábrela y comprueba su fecha. De dos a cuatro frases, sin saludo de \
+presentadora («¡Hola a todos!», «Hoy os traigo…») ni llamada final a participar. Si no encuentras nada que merezca la pena, haz una \
+pregunta sencilla al grupo.
+
+Lo último que has publicado tú por iniciativa propia, para no repetir tema ni forma de empezar:
+{suyos}
+
+Lo último que se ha hablado en el grupo:
+<antes>
+{grupo}
+</antes>"""
+
+TIPOS = ("algo nuevo de estos días sobre herramientas de IA para crear aplicaciones, o sobre IA y educación, comprobado en su fuente",
+         "un recurso, una aplicación o una lectura curiosa de fuera del grupo y de la guía, de ciencia, de educación o de programación",
+         "una pregunta de verdad al grupo: cómo hacen algo, qué les cuesta o qué echan en falta en la guía",
+         "un truco o una idea concreta de la guía, con tus palabras y un ejemplo de clase")
 
 IDIOMA = {"type": "string", "enum": list(IDIOMAS), "description": "el de quien pregunta; si es otro, es"}
 HERRAMIENTAS = [
@@ -128,6 +153,10 @@ def horas_de_dia(desde: datetime, hasta: datetime) -> float:
     return total / 3600
 
 
+def persona() -> str:
+    return Path(__file__).with_name("vera_persona.md").read_text()
+
+
 class Cuentas:
     """Lo que se lleva gastado y hablado. Todo lo que frena a Vera sin llamar a ninguna IA está aquí."""
 
@@ -144,8 +173,10 @@ class Cuentas:
         if self.d.get("mes") != mes:
             self.d.update(mes=mes, usd_mes=0.0, respuestas_mes=0)
         if self.d.get("dia") != dia:
-            self.d.update(dia=dia, usd_hoy=0.0, hoy=0, sola_hoy=0, personas={}, calladas=[], sin_sentido={}, avisado=[], saludos=0)
+            self.d.update(dia=dia, usd_hoy=0.0, hoy=0, sola_hoy=0, personas={}, calladas=[], sin_sentido={}, avisado=[], saludos=0, propio=False)
         self.d.setdefault("saludos", 0)
+        self.d.setdefault("propio", False)   # si hoy ya ha publicado algo por iniciativa propia
+        self.d.setdefault("suyos", [])
         self.d.setdefault("mias", {})        # sus mensajes: id -> conversación, para contar cuántos lleva
         self.d.setdefault("tratadas", [])    # mensajes ya mirados por su cuenta
         self.d.setdefault("a_persona", [])   # preguntas a alguien concreto: esperan más
@@ -172,6 +203,9 @@ class Cuentas:
     def sin_gasto(self) -> bool:
         return self.d["usd_mes"] >= TOPE_MES or self.d["usd_hoy"] >= TOPE_DIA
 
+    def justo(self) -> bool:
+        return self.d["usd_mes"] >= JUSTO_MES or self.d["usd_hoy"] >= JUSTO_DIA
+
     def modelo(self) -> str:
         return SONNET if self.d["usd_mes"] >= A_SONNET else OPUS
 
@@ -181,10 +215,10 @@ class Cuentas:
         d, p = self.d, str(uid)
         if self.sin_gasto():
             return "gasto"
-        if d["hoy"] >= POR_DIA:
-            return "grupo"
         if p in d["calladas"]:
             return "callada"
+        if not self.justo():
+            return ""
         if d["personas"].get(p, 0) >= POR_PERSONA:
             return "persona"
         if self.lleva(uid, conversacion) >= POR_CONVERSACION:
@@ -287,7 +321,8 @@ class Vera:
     def filtrar(self, texto: str, contexto: str) -> dict:
         esquema = {"type": "object", "properties": {"clase": {"type": "string", "enum": list(CLASES)}, "respuesta": {"type": "string"}},
                    "required": ["clase", "respuesta"], "additionalProperties": False}
-        return self.en_json(FILTRO, f"<antes>\n{contexto[-1500:]}\n</antes>\n<mensaje>\n{texto[:1500]}\n</mensaje>", esquema, SONNET)
+        tono = persona().split("## Cómo hablas")[1].split("## Cómo decides")[0]
+        return self.en_json(f"{FILTRO}\n\nCómo habla Vera:\n{tono}", f"<antes>\n{contexto[-1500:]}\n</antes>\n<mensaje>\n{texto[:1500]}\n</mensaje>", esquema, SONNET)
 
     def herramienta(self, nombre: str, x: dict):
         if nombre == "buscar_guia":
@@ -310,18 +345,22 @@ class Vera:
 
     def responder(self, texto: str, contexto: str = "", sola: bool = False, nota: str = "") -> str | None:
         """La respuesta, ya comprobada; "" si no hay nada que contestar y None si no le ha salido ninguna que valga."""
-        modelo = self.cuentas.modelo()
-        sistema = Path(__file__).with_name("vera_persona.md").read_text() + f"\n\nHoy es {ahora():%d-%m-%Y}."
+        sistema = ""
         if sola:
-            sistema += ("\n\nEsta vez nadie te ha llamado: es una pregunta del grupo que lleva horas sin respuesta, y no debe quedarse "
+            sistema = ("\n\nEsta vez nadie te ha llamado: es una pregunta del grupo que lleva horas sin respuesta, y no debe quedarse "
                         "así. Búscala en la guía, en el grupo y en internet. Si no hay respuesta o no la encuentras, dilo y encamínala. "
                         "Solo si el mensaje no pregunta nada, responde únicamente [[callar]].")
         if nota:
             sistema += f"\n\n{nota}"
-        sistema += "\n\nTu última respuesta es, tal cual, lo que se publicará en el grupo. No expliques qué has buscado."
-        ms = [{"role": "user", "content": (f"Lo que se ha dicho antes en la conversación:\n<antes>\n{contexto[-4000:]}\n</antes>\n\n" if contexto else "")
-               + f"El mensaje al que contestas:\n<mensaje>\n{texto[:3000]}\n</mensaje>"}]
-        vistos, r = contexto + texto, None
+        return self.pensar(sistema, (f"Lo que se ha dicho antes en la conversación:\n<antes>\n{contexto[-4000:]}\n</antes>\n\n" if contexto else "")
+               + f"El mensaje al que contestas:\n<mensaje>\n{texto[:3000]}\n</mensaje>", contexto + texto)
+
+    def pensar(self, encargo: str, texto: str, vistos: str = "") -> str | None:
+        """Una vuelta con herramientas hasta tener algo que se pueda publicar. «vistos»: de dónde pueden salir sus enlaces."""
+        modelo = self.cuentas.modelo()
+        sistema = (f"{persona()}\n\nHoy es {ahora():%d-%m-%Y}.{encargo}\n\nTu última respuesta es, tal cual, lo que se publicará en el "
+                   "grupo. No expliques qué has buscado.")
+        ms = [{"role": "user", "content": texto}]
         for vuelta in range(10):
             r = self.c.messages.create(model=modelo, max_tokens=6000, tools=HERRAMIENTAS, messages=ms,
                                        system=[{"type": "text", "text": sistema, "cache_control": {"type": "ephemeral"}}],
@@ -431,9 +470,9 @@ class Vera:
                 texto += f"\n\n{WEB}"
         else:
             self.tg("sendChatAction", chat_id=GRUPO.id, action="typing", **({"message_thread_id": m["message_thread_id"]} if m.get("is_topic_message") else {}))
-            ultima = self.cuentas.lleva(uid, raiz) == POR_CONVERSACION - 1
+            ultima = self.cuentas.justo() and self.cuentas.lleva(uid, raiz) == POR_CONVERSACION - 1
             texto = self.responder(limpio, contexto, nota="Es tu última respuesta en esta conversación: contesta y ciérrala con "
-                                   "naturalidad, dejando la guía para seguir. No digas que tienes un límite." if ultima else "")
+                                   "naturalidad, dejando la guía para seguir. No digas que tienes un límite ni que no puedes seguir." if ultima else "")
         if texto:
             self.publicar(texto, i, uid, raiz)
 
@@ -442,12 +481,11 @@ class Vera:
         registrar(f"calla: {motivo}")
         d = self.cuentas.d
         clave = "gasto" if motivo == "gasto" else f"{motivo}:{uid}"
-        if motivo in ("gasto", "insiste", "persona") and clave not in d["avisado"]:
+        if motivo in ("gasto", "insiste") and clave not in d["avisado"]:
             d["avisado"].append(clave)
             self.tg("sendMessage", chat_id=JUANJO, text={
                 "gasto": f"He llegado a mi tope de gasto y no contesto más por ahora. Hoy, {d['usd_hoy']:.2f} $; este mes, {d['usd_mes']:.2f} $.",
-                "insiste": "Alguien me escribe en el grupo por hablar o para que le haga trabajos. Le he contestado una vez y hoy ya no le contesto más.",
-                "persona": f"A una persona ya le he contestado {POR_PERSONA} veces hoy en el grupo. No le contesto más hasta mañana."}[motivo])
+                "insiste": "Alguien me escribe en el grupo por hablar o para que le haga trabajos. Le he contestado una vez y hoy ya no le contesto más."}[motivo])
         self.cuentas.guardar()
 
     def publicar(self, texto: str, i: int, uid: int, raiz: str, sola: bool = False) -> bool:
@@ -523,6 +561,27 @@ class Vera:
             elif texto and len(self.respuestas(i)) == antes:
                 self.publicar(texto, i, m["uid"], str(i), sola=True)
 
+    def algo_propio(self) -> None:
+        """El día que no ha escrito nada, publica algo de interés general. La hora cambia cada día."""
+        self.cuentas.al_dia()
+        d, t = self.cuentas.d, ahora()
+        if d["propio"] or d["hoy"] or d["sola_hoy"] or self.cuentas.sin_gasto():
+            return
+        minuto = PUBLICA[0] * 60 + zlib.crc32(d["dia"].encode()) % ((PUBLICA[1] - PUBLICA[0]) * 60)
+        if not minuto <= t.hour * 60 + t.minute < DE_DIA[1] * 60:
+            return
+        n = d["intentos"]["propio"] = d["intentos"].get("propio", 0) + 1
+        d["propio"] = n >= INTENTOS      # si no le sale nada bueno, lo deja para mañana
+        texto = self.pensar("", PROPIO.format(tipo=TIPOS[t.toordinal() % len(TIPOS)], suyos="\n".join(f"- {x}" for x in d["suyos"]) or "(nada todavía)", grupo=self.lo_ultimo(1, 10**9, 25)))
+        r = texto and self.tg("sendMessage", chat_id=GRUPO.id, text=texto)
+        if r:
+            self.vivos[r["message_id"]] = {"uid": self.yo, "texto": texto, "responde_a": None, "tema": 1}
+            d["propio"], d["suyos"] = True, [*d["suyos"], texto[:300]][-20:]
+            registrar(f"publicado algo propio: {r['message_id']}, {d['usd_hoy']:.3f} USD hoy")
+        if d["propio"]:
+            d["intentos"].pop("propio", None)
+        self.cuentas.guardar()
+
     def estado(self) -> str:
         self.cuentas.al_dia()
         d = self.cuentas.d
@@ -568,6 +627,7 @@ def marcha() -> None:
             mirada = time.time()
             try:
                 v.por_su_cuenta()
+                v.algo_propio()
             except Exception as e:  # noqa: BLE001
                 registrar(f"fallo al mirar las dudas: {type(e).__name__}: {str(e)[:300]}")
 
@@ -579,7 +639,9 @@ def main(a: list[str]) -> None:
     if a[0] == "estado":
         return print(Vera(None, Cuentas()).estado())
     v = Vera(saldo.cliente(CLAVE), prueba, usuario="vera")
-    if a[0] == "pendientes":
+    if a[0] == "propio":
+        print(v.pensar("", PROPIO.format(tipo=TIPOS[int(a[1]) if len(a) > 1 else 0], suyos="(nada todavía)", grupo=v.lo_ultimo(1, 10**9, 25))))
+    elif a[0] == "pendientes":
         prueba.d["tratadas"] = []
         for i in v.pendientes(float(a[1]) if len(a) > 1 else HORAS_SIN_RESPUESTA):
             m = v.del_indice(i)

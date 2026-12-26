@@ -13,8 +13,11 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
 - **Bot propio**, Vera bot (@VeraVCEbot), solo en Vibe Coding Educativo y solo en el grupo. Por privado da un texto fijo, sin IA.
 - **Ninguna pregunta se queda sin respuesta**: si en cinco horas nadie ha contestado, contesta ella. Si no hay respuesta, lo dice y la
   encamina, o la busca en internet. Lo que se pregunta a una persona concreta espera doce horas.
-- **Si la nombran o le preguntan, entra en la conversación como una más**, con un límite de respuestas por conversación.
+- **Si la nombran o le preguntan, entra en la conversación como una más**. Una conversación legítima no tiene límite de
+  respuestas, salvo que el gasto se acerque a su tope; eso ella no lo dice.
 - **Publica sin aprobación previa**: Juanjo lo va mirando en el grupo.
+- **Habla como una persona, no como una máquina, y escribe al menos una vez al día**: si no ha tenido que intervenir, publica algo de
+  interés general, de la guía o de otro tipo.
 - **Lo que hace el Bot de IA Educativa no lo hace ella** (quién dijo algo, cuándo, qué se ha dicho de un tema): lo sugiere. Lo que está
   en la guía, lo enlaza; lo que ya se contestó bien en el grupo, también.
 - **Salvaguardas** contra quien la haga hablar por hablar o la use de IA gratuita.
@@ -25,18 +28,21 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
 
 - `scripts/vera.py` es un programa aparte: `bot.py` está hecho para conversar por privado. Comparte el buscador, la vigilancia del
   saldo y el índice del grupo, que se pone al día cada 15 minutos.
-- **Filtro antes de Opus.** Primero los límites, que no gastan: 3 respuestas a cada persona por conversación, 6 por
-  persona y 20 en total al día a quien le habla. Después Sonnet 5.6 clasifica el mensaje; con Haiku 5.5 contestaba de paso lo que debía
+- **Filtro antes de Opus.** Primero, lo que no gasta: los topes de gasto y quién está en silencio ese día. Después Sonnet 5.6 clasifica el mensaje; con Haiku 5.5 contestaba de paso lo que debía
   rechazar. Basta con que aparezca su nombre, con arroba o sin ella; el filtro aparta a otras Veras y «de veras». A un saludo contesta
-  con una frase, tres al día, y a los demás con un corazón. La tercera respuesta cierra la conversación. Solo una duda llega a Opus 5.6; a un encargo, a la charla o a otro tema se
+  con una frase, tres al día, y a los demás con un corazón. Cuando el gasto va
+  justo (2 $ en el día o 21 en el mes), contesta tres veces a cada persona por conversación y seis al día, y la última la cierra. Solo una duda llega a Opus 5.6; a un encargo, a la charla o a otro tema se
   contesta con una frase, y si la persona insiste no se le contesta más ese día y Juanjo recibe un aviso.
 - **Las preguntas sin respuesta** se miran cada 20 minutos, de 8 a 22 h, y las horas de noche no cuentan. Las busca Haiku en los tres
   últimos días, lleven o no signo de interrogación. No tienen cupo, solo el tope de gasto. Si una no le sale en tres intentos, avisa a
   Juanjo. Lo que se pregunta a una persona concreta, o a quien organiza el grupo, espera doce horas, y no habla en su nombre.
+- **El mensaje propio** sale entre las 11 y las 19 h, a una hora distinta cada día, y solo si ese día no ha escrito. El tipo rota: una
+  novedad, un recurso de fuera, una pregunta al grupo o una idea de la guía. Lleva a la vista lo último del grupo y sus mensajes
+  anteriores, para no repetirse. Si en tres intentos no le sale nada publicable, ese día no escribe.
 - **Comprobación sin IA de lo que se publica** (`comprobar`): largo, sin bloques de código, sin mencionar a nadie más que a los otros
   dos bots y solo con enlaces que haya leído en esa consulta.
 - **No ve quién escribió cada mensaje** del grupo: no lo necesita.
-- **Gasto**: 25 $ al mes y 2 $ al día, en `datos/estado-vera.json`. Desde 18 $ al mes pasa a Sonnet 5.6.
+- **Gasto**: 25 $ al mes y 3 $ al día, en `datos/estado-vera.json`. Desde 18 $ al mes pasa a Sonnet 5.6.
 - **El Bot de IA Educativa la conoce** con `VERA=1` en `nas/compose.yml`. Y no contesta a los mensajes de otros bots:
   Vera remite a él y, si no, respondería con su aviso de que solo atiende por privado.
 

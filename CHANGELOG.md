@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.56.0 — 2026-12-26
+
+- Vera escribe como una persona, no como una máquina, y el día que no ha intervenido publica algo de interés general.
+- Una conversación legítima con ella no tiene límite de respuestas; solo se acorta si el gasto se acerca a su tope (ADR 0070).
+
 ## 1.55.0 — 2026-12-26
 
 - Vera entra en Vibe Coding Educativo y publica sin aprobación previa. Contesta también si la nombran sin arroba, y a lo que se pregunta a una persona concreta cuando esta no responde en doce horas (ADR 0070).

@@ -52,17 +52,20 @@ class Vera(unittest.TestCase):
         v = Falsa(); v.llega(1, texto="¿Alguien sabe publicar?"); v.llega(2, is_bot=True); self.assertEqual(v.al_grupo(), [])
         v.llega(3); self.assertEqual(v.al_grupo()[0]["reply_parameters"], {"message_id": 3})
 
-    def test_tres_por_conversacion(self):
+    def test_una_conversacion_legitima_sigue(self):
         v = Falsa(); v.llega(1)
+        for n in range(2, 13): v.llega(n, responde=max(int(i) for i in v.cuentas.d["mias"]))
+        self.assertEqual(len(v.al_grupo()), 12)
+
+    def test_con_el_gasto_justo_tres_por_conversacion(self):
+        v = Falsa(); v.cuentas.d["usd_hoy"] = vera.JUSTO_DIA; v.llega(1)
         for n in range(2, 7): v.llega(n, responde=max(int(i) for i in v.cuentas.d["mias"]))
         self.assertEqual(len(v.al_grupo()), 3)
 
-    def test_por_persona_y_por_dia(self):
-        v = Falsa()
+    def test_con_el_gasto_justo_seis_por_persona(self):
+        v = Falsa(); v.cuentas.d["usd_mes"] = vera.JUSTO_MES
         for n in range(1, 10): v.llega(n)
-        self.assertEqual(len(v.al_grupo()), 6); self.assertEqual(sum(k["chat_id"] == vera.JUANJO for _, k in v.dicho if "chat_id" in k), 1)
-        for n in range(20, 50): v.llega(n, uid=n)
-        self.assertEqual(len(v.al_grupo()), vera.POR_DIA)
+        self.assertEqual(len(v.al_grupo()), vera.POR_PERSONA); v.llega(20, uid=2); self.assertEqual(len(v.al_grupo()), vera.POR_PERSONA + 1)
 
     def test_hablar_por_hablar_se_contesta_una_vez_y_sin_opus(self):
         for clase in ("charla", "encargo", "fuera"):
@@ -100,6 +103,18 @@ class Vera(unittest.TestCase):
                 v = Falsa(); m = {"id": 5, "autor_id": 1, "fecha": (ahora - timedelta(hours=horas)).isoformat()[:16], "texto": "Ana, ¿con qué la hiciste, si se puede saber?", "responde_a": None}
                 v._grupo = type("G", (), {"ms": {5: m}, "al_dia": lambda s: None})(); v.en_json = lambda *a: {"pendientes": [5], "a_persona": [5]}
                 self.assertEqual(v.pendientes(), sale); self.assertEqual(v.pendientes(), sale); self.assertEqual(v.cuentas.d["tratadas"], [])
+        finally: vera.ahora = real
+
+    def test_algo_propio_una_vez_y_solo_si_no_ha_escrito(self):
+        real = vera.ahora; hora = [9]; vera.ahora = lambda: real().replace(hour=hora[0], minute=0)
+        try:
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); v.pensar = lambda *a: "Mirad esto."
+            v.algo_propio(); self.assertEqual(v.dicho, [])
+            hora[0] = 21; v.algo_propio(); v.algo_propio(); self.assertEqual(len(v.al_grupo()), 1); self.assertNotIn("reply_parameters", v.al_grupo()[0])
+            v = Falsa(); v.llega(1); v.algo_propio(); self.assertEqual(len(v.al_grupo()), 1)
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); veces = []; v.pensar = lambda *a: veces.append(1)
+            for _ in range(6): v.algo_propio()
+            self.assertEqual((len(veces), v.al_grupo()), (vera.INTENTOS, []))
         finally: vera.ahora = real
 
     def test_lo_que_no_puede_salir(self):
