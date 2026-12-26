@@ -101,7 +101,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.54.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.55.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -1659,6 +1659,8 @@ class Bot:
         lleve o no pregunta: se dirige a las personas del grupo, y el bot calla (Juanjo, 02-11-2026,
         ADR 0020). Las respuestas a una pregunta que llevó el bot las atiende antes `respuesta_a_pregunta`.
         """
+        if (msg.get("from") or {}).get("is_bot") and not msg.get("sender_chat"):
+            return False   # Vera remite a él en el grupo (ADR 0070): entre bots no se contestan
         texto = msg.get("text") or msg.get("caption") or ""
         return f"@{self.usuario}".lower() in texto.lower() or bool(self.comando_en_grupo(msg))
 

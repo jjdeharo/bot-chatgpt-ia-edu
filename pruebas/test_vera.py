@@ -27,7 +27,10 @@ class Falsa(vera.Vera):
     def filtrar(self, texto, contexto):
         return {"clase": self.clase, "respuesta": "Yo estoy para lo de crear aplicaciones para clase."}
 
-    def responder(self, texto, contexto="", sola=False):
+    def lo_ultimo(self, tema, antes, n=6):
+        return super().lo_ultimo(tema, antes, n) if self._grupo else ""
+
+    def responder(self, texto, contexto="", sola=False, nota=""):
         self.opus += 1
         return "Está en la guía."
 
@@ -45,24 +48,21 @@ class Falsa(vera.Vera):
 
 
 class Vera(unittest.TestCase):
-    def setUp(self):
-        vera.APROBAR = False
-
     def test_solo_contesta_si_le_hablan(self):
         v = Falsa(); v.llega(1, texto="¿Alguien sabe publicar?"); v.llega(2, is_bot=True); self.assertEqual(v.al_grupo(), [])
         v.llega(3); self.assertEqual(v.al_grupo()[0]["reply_parameters"], {"message_id": 3})
 
     def test_tres_por_conversacion(self):
         v = Falsa(); v.llega(1)
-        for n in range(2, 7): v.llega(n, uid=n, responde=max(int(i) for i in v.cuentas.d["mias"]))
+        for n in range(2, 7): v.llega(n, responde=max(int(i) for i in v.cuentas.d["mias"]))
         self.assertEqual(len(v.al_grupo()), 3)
 
-    def test_seis_por_persona_y_diez_por_dia(self):
+    def test_por_persona_y_por_dia(self):
         v = Falsa()
         for n in range(1, 10): v.llega(n)
         self.assertEqual(len(v.al_grupo()), 6); self.assertEqual(sum(k["chat_id"] == vera.JUANJO for _, k in v.dicho if "chat_id" in k), 1)
-        for n in range(20, 40): v.llega(n, uid=n)
-        self.assertEqual(len(v.al_grupo()), 10)
+        for n in range(20, 50): v.llega(n, uid=n)
+        self.assertEqual(len(v.al_grupo()), vera.POR_DIA)
 
     def test_hablar_por_hablar_se_contesta_una_vez_y_sin_opus(self):
         for clase in ("charla", "encargo", "fuera"):
@@ -80,11 +80,27 @@ class Vera(unittest.TestCase):
         for n in range(4): v.mensaje({"message_id": n, "chat": {"id": 1, "type": "private"}, "from": {"id": 1}, "text": "hola"})
         self.assertEqual((len(v.dicho), v.opus), (1, 0))
 
-    def test_con_aprobacion_no_sale_sin_el_boton_de_juanjo(self):
-        vera.APROBAR = True; v = Falsa(); v.llega(1); self.assertEqual(v.al_grupo(), [])
-        q = {"id": "1", "from": {"id": 5}, "data": "si:" + next(iter(v.cuentas.d["propuestas"])), "message": {"message_id": 1, "text": "x"}}
-        v.boton(q); self.assertEqual(v.al_grupo(), []); v.boton({**q, "from": {"id": vera.JUANJO}}); self.assertEqual(len(v.al_grupo()), 1)
-        v.boton({**q, "from": {"id": vera.JUANJO}}); self.assertEqual(len(v.al_grupo()), 1)
+    def test_nombrarla_basta_y_entra_sabiendo_de_que_se_habla(self):
+        v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); visto = []
+        v.filtrar = lambda t, c: visto.append(c) or {"clase": "duda", "respuesta": ""}
+        v.llega(1, texto="No me va el sonido en la tableta"); v.llega(2, uid=2, texto="a ver qué dice Vera"); v.llega(3, uid=3, texto="¿verano o primavera?")
+        self.assertEqual((len(v.al_grupo()), len(visto)), (1, 1)); self.assertIn("sonido en la tableta", visto[0])
+
+    def test_saludos_y_nada(self):
+        v = Falsa("saludo")
+        for n in range(1, 7): v.llega(n, uid=n)
+        self.assertEqual((len(v.al_grupo()), v.opus, v.cuentas.d["calladas"], sum(m == "setMessageReaction" for m, _ in v.dicho)), (3, 0, [], 3))
+        v = Falsa("nada"); v.llega(1); self.assertEqual(v.dicho, [])
+
+    def test_a_una_persona_se_le_dan_doce_horas(self):
+        from datetime import timedelta
+        ahora = datetime(2026, 12, 26, 20, tzinfo=vera.ZONA); real, vera.ahora = vera.ahora, lambda: ahora
+        try:
+            for horas, sale in ((6, []), (13, [5])):
+                v = Falsa(); m = {"id": 5, "autor_id": 1, "fecha": (ahora - timedelta(hours=horas)).isoformat()[:16], "texto": "Ana, ¿con qué la hiciste, si se puede saber?", "responde_a": None}
+                v._grupo = type("G", (), {"ms": {5: m}, "al_dia": lambda s: None})(); v.en_json = lambda *a: {"pendientes": [5], "a_persona": [5]}
+                self.assertEqual(v.pendientes(), sale); self.assertEqual(v.pendientes(), sale); self.assertEqual(v.cuentas.d["tratadas"], [])
+        finally: vera.ahora = real
 
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])

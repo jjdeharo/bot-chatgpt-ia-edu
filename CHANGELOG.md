@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.55.0 — 2026-12-26
+
+- Vera entra en Vibe Coding Educativo y publica sin aprobación previa. Contesta también si la nombran sin arroba, y a lo que se pregunta a una persona concreta cuando esta no responde en doce horas (ADR 0070).
+- El Bot de IA Educativa conoce a Vera, y ni él ni Karla contestan a los mensajes de otros bots.
+
 ## 1.54.0 — 2026-12-26
 
 - Vera bot, la IA que cuida la guía «Vibe coding en marcha»: contesta en Vibe Coding Educativo si la mencionan o si una pregunta lleva cinco horas sin respuesta. De momento, cada respuesta espera el visto bueno de Juanjo (ADR 0070).

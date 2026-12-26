@@ -102,7 +102,7 @@ services:
       SEMAFORO_URL: http://semaforo:8002
       # Abierto a todo miembro del grupo desde el 24-10-2026 (antes, solo Juanjo).
       ABIERTO: "1"
-      VERA: "0"  # con "1", el bot sabe quién es Vera y remite a ella (ADR 0070); cuando ya esté en el grupo
+      VERA: "1"  # el bot sabe quién es Vera y remite a ella (ADR 0070)
       VERA_USUARIO: VeraVCEbot
       AVISAME: "1"  # «Avísame si lo aprendes» (ADR 0059 y 0061), desde el 02-12-2026; el índice lo hereda y no lo usa
       JUANJO: "218499880"  # la cuenta de Juanjo (avisos, /estado); fuera del código público (ADR 0020)
@@ -150,7 +150,6 @@ services:
     environment:
       HOME: /home/jjdeharo
       GRUPOS: vce
-      APROBAR: "1"  # cada respuesta espera el sí de Juanjo; con "0", publica sola
       JUANJO: "218499880"
       BOT_CRED: /credenciales/vera-bot.json
       CLAVE_ANTHROPIC: /credenciales/anthropic-bot.txt
