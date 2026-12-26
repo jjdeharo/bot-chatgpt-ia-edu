@@ -11,7 +11,8 @@ vuelve a leer; ADR 0004) y quién es del equipo de
 eXeLearning (datos/equipo-exelearning.json, ADR 0008), y lo retirado al acabar el plazo de los avisos, con
 su ficha entera para poder devolverlo (datos/retirados.json y datos/plazos.json, ADR 0039), y los correos de
 quienes usaron el antiguo formulario del repositorio (datos/correos_formulario.json, ADR 0063); va también la cuenta
-del gasto de los dos bots (datos/estado-bot.json y datos/estado-karla.json). Lo llama nas/bucle.sh cada madrugada.
+del gasto de los bots (datos/estado-bot.json, estado-karla.json y estado-vera.json) y la libreta de lecciones de Vera
+(datos/lecciones-vera.json, ADR 0070). Lo llama nas/bucle.sh cada madrugada.
 El receptor está en respaldo/ y la recuperación, en el README.
 """
 import json
@@ -73,6 +74,7 @@ def enviar() -> None:
              "retirados": leer("retirados.json"), "plazos": leer("plazos.json"),  # ADR 0039
              "correos_formulario": leer("correos_formulario.json"),  # ADR 0063
              "sin_resolver": leer_texto("sin-resolver.jsonl"), "sin_resolver_karla": leer_texto("sin-resolver-karla.jsonl"),
+             "estado_vera": leer("estado-vera.json"), "lecciones_vera": leer("lecciones-vera.json"),  # ADR 0070
              "antispam_reglas": leer_texto("antispam-reglas.jsonl"), "spam": leer("spam.json"),  # ADR 0064
              "revisiones": {k: {c: v for c, v in r.items() if c != "contenido"}
                             for k, r in leer("revisiones.json").items()}}

@@ -150,6 +150,23 @@ class Vera(unittest.TestCase):
             v.emoticonos(); v.emoticonos(); v.mirado = 0; v.emoticonos(); self.assertEqual((vistos, pone(v)), ([{1, 6}], [(1, "👏")]))
         finally: vera.ahora = real
 
+    def test_libreta_de_lecciones(self):
+        antes, vera.LECCIONES = vera.LECCIONES, Path(tempfile.mkdtemp()) / "l.json"
+        try:
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); pide = []
+            di = lambda n, t, uid=vera.JUANJO, **k: v.mensaje({"message_id": n, "chat": {"id": uid, "type": "private"}, "from": {"id": uid}, "text": t, **k})
+            def sale(tipo, leccion="", quita=()): v.en_json = lambda s, t, *a: pide.append(t) or {"tipo": tipo, "leccion": leccion, "quita": list(quita), "respuesta": "Vale."}
+            sale("leccion", "Escribe más corto."); di(1, "sé más corta", uid=5); self.assertEqual((vera.lecciones(), pide), ([], []))          # otra persona no la cambia
+            self.assertEqual(vera.corregido(), "")
+            di(2, "sé más corta"); self.assertIn("Escribe más corto.", vera.persona()); self.assertIn("Apuntado (1)", v.dicho[-1][1]["text"])
+            di(3, "¿Buena respuesta?", forward_origin={"type": "user"}); self.assertEqual(len(pide), 1); sale("leccion", "Una frase.", [1]); di(4, "esto en una frase")
+            self.assertIn("¿Buena respuesta?", pide[-1]); self.assertEqual([(x["id"], x["texto"]) for x in vera.lecciones()], [(2, "Una frase.")])
+            sale("nada", "no"); di(5, "¿qué tal?"); sale("quitar", "", [9]); di(6, "quita la 9"); self.assertEqual(len(vera.lecciones()), 1)
+            sale("quitar", "", [2]); di(7, "quita la 2"); self.assertEqual(vera.lecciones(), []); sale("leccion", "Otra."); di(8, "otra"); self.assertEqual(vera.lecciones()[0]["id"], 3)
+            sale("guia", "Añadir música"); di(9, "en la guía falta música"); self.assertEqual([x["id"] for x in vera.json.loads(v.sugerencias.read_text())], [-9])
+            self.assertEqual(v.al_grupo(), [])
+        finally: vera.LECCIONES = antes
+
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])
         self.assertEqual(vera.comprobar("Está en https://bueno.example/a. O en @IAEducativa_bot", "https://bueno.example/a"), "")
