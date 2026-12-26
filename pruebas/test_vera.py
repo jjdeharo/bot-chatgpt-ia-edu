@@ -127,6 +127,17 @@ class Vera(unittest.TestCase):
         v.atiende = 3
         with self.assertRaises(ValueError): v.herramienta("apuntar_sugerencia", {**s, "motivo": "lo pide @pepe"})
 
+    def test_lo_que_nota_al_contestar_una_duda_se_apunta_aparte(self):
+        v = Falsa("duda"); notas = []; s = {"dificultad": "No sabe dónde queda el archivo", "que_pasa": "no se entiende", "pagina": "ideas"}
+        def responde(texto, contexto="", sola=False, nota=""): notas.append(nota); v.herramienta("apuntar_dificultad", s); return "Está en Descargas."
+        v.responder = responde; v.llega(2, uid=99); l = vera.json.loads(v.dificultades.read_text())
+        self.assertEqual([(x["id"], x["que_pasa"]) for x in l], [(2, "no se entiende")]); self.assertNotIn("99", str(l)); self.assertFalse(v.sugerencias.exists())
+        self.assertIn(vera.DUDA, notas[0]); self.assertEqual(len(v.al_grupo()), 1); self.assertIn("No sabe dónde queda", v.mis_datos())
+        with self.assertRaises(ValueError): v.herramienta("apuntar_dificultad", s)          # no contesta a nadie ahora
+        v.atiende = 3
+        for mal in ({"dificultad": "a @pepe no le va"}, {"que_pasa": "otra"}, {"dificultad": ""}):
+            with self.assertRaises(ValueError): v.herramienta("apuntar_dificultad", {**s, **mal})
+
     def test_cuenta_una_vez_que_una_sugerencia_ya_esta(self):
         real, antes, vera.ahora = vera.ahora, vera.PUBLICADAS, lambda: datetime(2026, 12, 26, 12, tzinfo=vera.ZONA)
         try:

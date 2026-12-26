@@ -32,6 +32,10 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
   la guía y contesta: si lo ve útil, lo apunta en `datos/sugerencias/guia.json`, sin quién lo dijo; si no, dice por qué. La decisión
   final es la del sábado, con la guía entera delante (ADR 9 de `guia-vibe`), y por eso no promete que saldrá. Cuando sale, se lo
   cuenta a la persona que la propuso, contestando a su mensaje con el enlace.
+- **Lo que nota al contestar una duda también cuenta para la guía.** Juanjo la puso en el grupo «para que tenga experiencia directa con los
+  usuarios», y eso se perdía. Si al contestar ve que la guía no lo dice, no se entiende, no coincide con lo que pasa o cuesta de encontrar, lo
+  apunta en `datos/sugerencias/dificultades.json`, sin quién ni enlaces, y no lo dice en el grupo. El sábado lo tiene delante (ADR 11 de
+  `guia-vibe`). Va aparte de las propuestas porque nadie ha pedido nada y no hay que contárselo a nadie cuando se arregla.
 - **Lo que hace el Bot de IA Educativa no lo hace ella** (quién dijo algo, cuándo, qué se ha dicho de un tema): lo sugiere. Lo que está
   en la guía, lo enlaza; lo que ya se contestó bien en el grupo, también.
 - **Salvaguardas** contra quien la haga hablar por hablar o la use de IA gratuita.

@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.64.0 — 2026-12-26
+
+- Vera apunta lo que le falta a la guía cuando lo nota al contestar una duda, y lo tiene delante en la revisión del sábado (ADR 0070).
+
 ## 1.63.3 — 2026-12-26
 
 - Redacción del aviso de cuenta robada: «hasta que recuperes tu cuenta siguiendo lo que se explica en…».

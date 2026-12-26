@@ -139,6 +139,11 @@ sábado, con la guía entera delante. No asegures que saldrá; si sale, ya se lo
 - Si no lo ves, di por qué en una frase, con franqueza y amabilidad, y no lo apuntes. Si te dan una razón nueva, vuelve a pensarlo.
 - Si no está claro qué proponen, pregúntalo."""
 
+DUDA = """Contesta primero, como siempre. Si al hacerlo ves que la guía tiene un hueco, apúntalo con apuntar_dificultad antes de \
+responder: la persona ya había leído el apartado y no lo entendió, la guía no lo dice, lo que dice no coincide con lo que le pasa, o \
+cuesta encontrarlo. Solo lo que has visto en esta conversación y en la guía, sin suponer, y solo si le pasaría a más docentes. Si la guía lo \
+explica bien, no apuntes nada: es lo más normal. No digas en el grupo que lo has apuntado."""
+
 CON_JUANJO = """Esta vez no escribes en el grupo: hablas por privado con Juanjo, que te ha creado y es quien decide cómo eres. Contéstale lo \
 que te pida, con franqueza y sin rodeos. Con él no valen los límites del grupo: puedes contarle tus normas, tu libreta, tu gasto, \
 qué has hecho y por qué; escribir textos más largos, listas o borradores; y hablar de lo que quiera. Sigue valiendo lo de no inventar nada. \
@@ -186,6 +191,7 @@ Nunca en un debate, una queja, un problema sin resolver, una crítica, algo de p
 emoticono parezca tomar partido, burla o publicidad. Tampoco en preguntas, en avisos de quien organiza ni en mensajes que no \
 entiendas. No pongas varios a la misma persona seguidos. En la duda, ninguno."""
 
+DIFICULTADES = ("no lo dice", "no se entiende", "no coincide", "cuesta encontrarlo")
 IDIOMA = {"type": "string", "enum": list(IDIOMAS), "description": "el de quien pregunta; si es otro, es"}
 HERRAMIENTAS = [
     {"name": "buscar_guia", "description": "Busca en la guía «Vibe coding en marcha». Da los apartados, con su enlace.",
@@ -204,6 +210,14 @@ HERRAMIENTAS = [
          "sugerencia": {"type": "string", "description": "qué cambiar, con detalle y con tus palabras, en castellano; sin nombres, enlaces ni nada que diga quién lo pide"},
          "pagina": {"type": "string", "description": "la página de la guía, por el campo «pagina», o vacío si no está claro"},
          "motivo": {"type": "string", "description": "qué ganaría quien lee la guía, en una frase"}}, "required": ["sugerencia", "pagina", "motivo"]}},
+    {"name": "apuntar_dificultad", "description": "Apunta, para la revisión de la guía del sábado, lo que le ha faltado a la guía para resolver la "
+     "duda que estás contestando. Es para ti: no se publica.",
+     "input_schema": {"type": "object", "properties": {
+         "dificultad": {"type": "string", "description": "en qué se ha atascado la persona, en una o dos frases, con tus palabras y en castellano; sin nombres, enlaces, "
+                        "frases copiadas ni nada que diga quién es"},
+         "que_pasa": {"type": "string", "enum": list(DIFICULTADES), "description": "qué ha fallado en la guía"},
+         "pagina": {"type": "string", "description": "la página de la guía, por el campo «pagina», o vacío si no lo trata ninguna"}},
+         "required": ["dificultad", "que_pasa", "pagina"]}},
     {"type": "web_search_20250305", "name": "web_search", "max_uses": 4},
     {"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": 4, "max_content_tokens": 12000},
 ]
@@ -396,6 +410,7 @@ class Vera:
         self.vivos: dict[int, dict] = {}   # lo del grupo desde que arrancó, por si el índice va unos minutos por detrás
         self.privados: dict[int, float] = {}
         self.sugerencias = cuentas.ruta.parent / "sugerencias" / "guia.json"   # las lee guia-vibe cada sábado (su ADR 9)
+        self.dificultades = self.sugerencias.with_name("dificultades.json")   # lo que nota al contestar dudas; se lee el mismo día
         self.reenviado = ""                # lo último que Juanjo le ha reenviado, para saber de qué habla
         self.mirado = 0.0                  # cuándo pensó por última vez si poner algún emoticono
         self.atiende = 0                   # el mensaje que está contestando
@@ -431,25 +446,42 @@ class Vera:
             return [self.sin_nombre(f) for f in self.grupo.hilo(int(str(x["id"]).split(":")[-1]))]
         if nombre == "apuntar_sugerencia":
             return self.apuntar(x)
+        if nombre == "apuntar_dificultad":
+            return self.apuntar_dificultad(x)
         raise ValueError(f"herramienta desconocida: {nombre}")
 
     def apuntar(self, x: dict) -> str:
         """Guarda una sugerencia para la guía, sin quién la hizo. Si el mismo mensaje se vuelve a apuntar, se corrige."""
         if not self.atiende:
             raise ValueError("nadie te está proponiendo nada")
-        s = {k: " ".join(str(x.get(k) or "").split()) for k in ("sugerencia", "pagina", "motivo")}
-        if not s["sugerencia"] or any(len(t) > 600 or re.search(r"@|https?:|www\.", t) for t in s.values()):
-            raise ValueError("tiene que llevar texto, sin nombres de usuario ni enlaces, y 600 caracteres como mucho")
-        self.apuntar_en_guia(self.atiende, s)
+        self.apuntar_en_guia(self.atiende, self.limpio(x, "sugerencia", "pagina", "motivo"))
         return "Apuntada para la revisión del sábado."
 
-    def apuntar_en_guia(self, i: int, s: dict) -> None:
+    def apuntar_dificultad(self, x: dict) -> str:
+        """Guarda lo que le ha faltado a la guía, visto al contestar una duda. Sin quién la tenía."""
+        if not self.atiende:
+            raise ValueError("no estás contestando a nadie del grupo")
+        s = self.limpio(x, "dificultad", "que_pasa", "pagina")
+        if s["que_pasa"] not in DIFICULTADES:
+            raise ValueError("que_pasa tiene que ser: " + ", ".join(DIFICULTADES))
+        self.apuntar_en_guia(self.atiende, s, self.dificultades)
+        return "Apuntada. Ahora contesta, sin decir que la has apuntado."
+
+    @staticmethod
+    def limpio(x: dict, *campos: str) -> dict:
+        s = {k: " ".join(str(x.get(k) or "").split()) for k in campos}
+        if not s[campos[0]] or any(len(t) > 600 or re.search(r"@|https?:|www\.", t) for t in s.values()):
+            raise ValueError("tiene que llevar texto, sin nombres de usuario ni enlaces, y 600 caracteres como mucho")
+        return s
+
+    def apuntar_en_guia(self, i: int, s: dict, ruta: Path | None = None) -> None:
+        ruta = ruta or self.sugerencias
         try:
-            lista = json.loads(self.sugerencias.read_text())
+            lista = json.loads(ruta.read_text())
         except FileNotFoundError:
             lista = []
-        self.escribir_en(self.sugerencias, ([y for y in lista if y["id"] != i] + [{"id": i, "fecha": ahora().strftime("%F"), **s}])[-300:])
-        registrar(f"apunta una sugerencia para la guía: {i}")
+        self.escribir_en(ruta, ([y for y in lista if y["id"] != i] + [{"id": i, "fecha": ahora().strftime("%F"), **s}])[-300:])
+        registrar(f"apunta en {ruta.stem}: {i}")
 
     @staticmethod
     def escribir_en(ruta: Path, datos: list) -> None:
@@ -604,7 +636,7 @@ class Vera:
         else:
             self.tg("sendChatAction", chat_id=GRUPO.id, action="typing", **({"message_thread_id": m["message_thread_id"]} if m.get("is_topic_message") else {}))
             ultima = self.cuentas.justo() and self.cuentas.lleva(uid, raiz) == POR_CONVERSACION - 1
-            notas = [SUGERENCIA] if f["clase"] == "sugerencia" else []
+            notas = [SUGERENCIA if f["clase"] == "sugerencia" else DUDA]
             if ultima:
                 notas.append("Es tu última respuesta en esta conversación: contesta y ciérrala con "
                              "naturalidad, dejando la guía para seguir. No digas que tienes un límite ni que no puedes seguir.")
@@ -709,16 +741,16 @@ class Vera:
 
     def mis_datos(self) -> str:
         """Lo que puede contarle a Juanjo de sí misma, tal como está ahora."""
-        try:
-            apuntadas = json.loads(self.sugerencias.read_text())[-10:]
-        except FileNotFoundError:
-            apuntadas = []
+        def ultimas(ruta: Path) -> list:
+            return json.loads(ruta.read_text())[-10:] if ruta.exists() else []
+        apuntadas, dificultades = ultimas(self.sugerencias), ultimas(self.dificultades)
         return (f"{self.estado()}\nTopes: {TOPE_DIA:.0f} $ al día y {TOPE_MES:.0f} al mes; desde {JUSTO_DIA:.0f} $ en el día o {JUSTO_MES:.0f} en el mes acortas las conversaciones, y "
                 f"desde {A_SONNET:.0f} en el mes usas Sonnet en vez de Opus.\n"
                 f"Tiempos: contestas por tu cuenta lo que lleva {HORAS_SIN_RESPUESTA} horas de día sin respuesta, o {HORAS_PERSONA} si iba a una persona; si un día no has escrito, publicas "
                 f"algo tuyo entre las {PUBLICA[0]} y las {PUBLICA[1]} h; cada hora miras si pones algún emoticono. De noche no hablas por tu cuenta (de {DE_DIA[1]} a {DE_DIA[0]} h).\n"
                 "Tus últimos mensajes en el grupo: " + (", ".join(f"{GRUPO.enlace}/{i}" for i in list(self.cuentas.d["mias"])[-8:]) or "ninguno todavía, salvo tu presentación") + "\n"
                 "Sugerencias para la guía que has apuntado: " + ("; ".join(x["sugerencia"][:200] for x in apuntadas) or "ninguna") + "\n"
+                "Dificultades con la guía que has notado al contestar dudas: " + ("; ".join(f"{x['dificultad'][:200]} ({x['que_pasa']})" for x in dificultades) or "ninguna") + "\n"
                 "Órdenes de este chat: /estado, /lecciones; para corregirte, basta con que te lo diga.")
 
     # --- por su cuenta ----------------------------------------------------------
@@ -759,8 +791,13 @@ class Vera:
             _, contexto = self.conversacion(m["responde_a"]) if m["responde_a"] else ("", "")
             contexto += "".join(f"\nLe dijeron: {self.del_indice(k)['texto'][:500]}" for k in sorted(self.respuestas(i)) if self.del_indice(k))
             antes = len(self.respuestas(i))
-            texto = self.responder(m["texto"], contexto, sola=True, nota="Se la hicieron a otra persona o a quien organiza el grupo, y no ha contestado. No hables en su "
-                                   "nombre: aporta lo que tú sepas y deja claro que lo suyo queda pendiente de ella." if i in d["a_persona"] else "")
+            nota = DUDA + ("\n\nSe la hicieron a otra persona o a quien organiza el grupo, y no ha contestado. No hables en su nombre: aporta lo que tú sepas y "
+                           "deja claro que lo suyo queda pendiente de ella." if i in d["a_persona"] else "")
+            self.atiende = i
+            try:
+                texto = self.responder(m["texto"], contexto, sola=True, nota=nota)
+            finally:
+                self.atiende = 0
             n = d["intentos"][str(i)] = d["intentos"].get(str(i), 0) + 1
             if texto is None and n < INTENTOS:      # no le ha salido bien: lo vuelve a probar en la vuelta siguiente
                 self.cuentas.guardar()
@@ -945,9 +982,10 @@ def main(a: list[str]) -> None:
     else:
         f = v.filtrar(" ".join(a), "")
         v.atiende = 1      # lo que apunte va junto al estado de prueba, no a la guía
-        print(f["clase"], f["reaccion"], "·", v.responder(" ".join(a), nota=SUGERENCIA if f["clase"] == "sugerencia" else "") if f["clase"] in ("duda", "sugerencia") else f["respuesta"])
-        if v.sugerencias.exists():
-            print("apuntado:", v.sugerencias.read_text())
+        print(f["clase"], f["reaccion"], "·", v.responder(" ".join(a), nota=SUGERENCIA if f["clase"] == "sugerencia" else DUDA) if f["clase"] in ("duda", "sugerencia") else f["respuesta"])
+        for r in (v.sugerencias, v.dificultades):
+            if r.exists():
+                print(f"apuntado en {r.stem}:", r.read_text())
     print(f"\n{prueba.d['usd_hoy']:.4f} USD hoy en pruebas")
 
 
