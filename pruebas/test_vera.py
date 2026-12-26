@@ -117,6 +117,16 @@ class Vera(unittest.TestCase):
             self.assertEqual((len(veces), v.al_grupo()), (vera.INTENTOS, []))
         finally: vera.ahora = real
 
+    def test_una_sugerencia_se_apunta_sin_nombre_y_solo_si_ella_quiere(self):
+        v = Falsa("sugerencia"); notas = []; v.llega(1); self.assertFalse(v.sugerencias.exists()); self.assertEqual(len(v.al_grupo()), 1)
+        s = {"sugerencia": "Añadir un ejemplo de música", "pagina": "ideas.html", "motivo": "No hay ninguno"}
+        def responde(texto, contexto="", sola=False, nota=""): notas.append(nota); v.herramienta("apuntar_sugerencia", s); return "Me lo apunto."
+        v.responder = responde; v.llega(2, uid=99); v.llega(2, uid=99); l = vera.json.loads(v.sugerencias.read_text())
+        self.assertEqual([x["id"] for x in l], [2]); self.assertEqual(set(l[0]), {"id", "fecha", "sugerencia", "pagina", "motivo"}); self.assertIn(vera.SUGERENCIA, notas[0])
+        with self.assertRaises(ValueError): v.herramienta("apuntar_sugerencia", s)          # nadie propone nada ahora
+        v.atiende = 3
+        with self.assertRaises(ValueError): v.herramienta("apuntar_sugerencia", {**s, "motivo": "lo pide @pepe"})
+
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])
         self.assertEqual(vera.comprobar("Está en https://bueno.example/a. O en @IAEducativa_bot", "https://bueno.example/a"), "")
