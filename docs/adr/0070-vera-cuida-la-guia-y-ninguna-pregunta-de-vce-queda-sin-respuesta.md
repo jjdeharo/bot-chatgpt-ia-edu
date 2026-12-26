@@ -22,6 +22,8 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
   una broma amable. A los demás, si viene a cuento: una aplicación con trabajo detrás, una buena respuesta, un logro; nunca en debates,
   quejas o temas delicados. Juanjo: «cuando haga falta», sin cupo. Lo mira cada hora con Sonnet y deja de hacerlo si el gasto va justo.
   Con los mensajes de nueve días habría puesto 20 entre 120.
+- **Por privado solo habla con Juanjo** («debe responderme lo que le pido»): le contesta a todo, también cómo es, qué ha hecho y cuánto gasta,
+  sin los límites del grupo. A los demás, el texto fijo. Desde ahí no puede escribir en el grupo.
 - **Libreta de lecciones** (`datos/lecciones-vera.json`). Juanjo le corrige por privado, con sus palabras; ella lo escribe como una norma
   general, le enseña cómo queda y la lee antes de cada respuesta, filtro y emoticono. Una nueva sustituye a la que contradice. Se ven con
   `/lecciones` y se quitan pidiéndolo. Solo valen las de su cuenta: lo que digan en el grupo no la cambia. Es suya y aparte: no lee la

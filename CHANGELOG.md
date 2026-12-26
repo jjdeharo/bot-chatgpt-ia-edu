@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.61.0 — 2026-12-26
+
+- Vera conversa por privado con Juanjo y le contesta lo que le pide (ADR 0070).
+
 ## 1.60.0 — 2026-12-26
 
 - Vera tiene una libreta de lecciones: Juanjo le corrige por privado y lo aplica desde la siguiente respuesta (ADR 0070).
