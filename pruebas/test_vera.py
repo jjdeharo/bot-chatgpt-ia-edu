@@ -127,6 +127,16 @@ class Vera(unittest.TestCase):
         v.atiende = 3
         with self.assertRaises(ValueError): v.herramienta("apuntar_sugerencia", {**s, "motivo": "lo pide @pepe"})
 
+    def test_cuenta_una_vez_que_una_sugerencia_ya_esta(self):
+        real, antes, vera.ahora = vera.ahora, vera.PUBLICADAS, lambda: datetime(2026, 12, 26, 12, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); vera.PUBLICADAS = v.cuentas.ruta.with_name("publicadas.json"); v.ya_esta(); hace = int(vera.time.time())
+            s = {"titulo": "música", "pagina": "ideas.html", "ahora_dice": "Hay un ejemplo"}
+            vera.PUBLICADAS.write_text(vera.json.dumps([{**s, "id": 5, "cuando": hace - 3600}, {**s, "id": 6, "cuando": hace}, {**s, "id": 8, "cuando": hace - 3600}]))
+            v.del_indice = lambda i: {"uid": 1, "texto": "Pon música"} if i != 8 else None; v.pensar = lambda *a: "Ya está."
+            v.ya_esta(); v.ya_esta(); self.assertEqual([k["reply_parameters"]["message_id"] for k in v.al_grupo()], [5])
+        finally: vera.ahora, vera.PUBLICADAS = real, antes
+
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])
         self.assertEqual(vera.comprobar("Está en https://bueno.example/a. O en @IAEducativa_bot", "https://bueno.example/a"), "")

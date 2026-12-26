@@ -154,7 +154,11 @@ services:
       BOT_CRED: /credenciales/vera-bot.json
       CLAVE_ANTHROPIC: /credenciales/anthropic-bot.txt
       SIGNIFICADO_URL: http://significado:8000
-    volumes: *volumenes
+    volumes:
+      - ./repo:/proyecto
+      - ./credenciales:/credenciales
+      # Las sugerencias del grupo que ya están en la guía (ADR 9 de guia-vibe)
+      - ../guia-vibe/estado/para-vera:/para-vera:ro
     depends_on: [bot, significado]
 
   indice:
