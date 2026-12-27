@@ -335,6 +335,24 @@ class Vera(unittest.TestCase):
             self.assertEqual((v.cuentas.d["esperan"], len(v.al_grupo())), ({}, n))                                                              # no lo intenta sin fin
         finally: vera.time.time = reloj
 
+    def test_mira_si_sobra_lo_que_va_a_decir(self):
+        v = Falsa(); visto = []; v.hilo = lambda *a, **k: ""; falta = [False]
+        def juzgar(hilo, lleva, dicho, texto): visto.append(lleva); return {"aporta": "poco", "falta": falta[0], "duda": "¿Estorba lo descartado?"}
+        v.juzgar = juzgar; v.conversacion = lambda i: ("50", "Vera: x"); di = lambda i, t: v.llega(i, texto=t, responde=50)
+        di(1, "no me sale"); self.assertEqual((len(v.al_grupo()), visto), (1, []))                          # la primera sale siempre
+        di(2, "ya, pero así va bien"); self.assertEqual((len(v.al_grupo()), visto), (1, [1])); self.assertEqual(v.dicho[-1][0], "setMessageReaction")
+        self.assertEqual([x["duda"] for x in v.cuaderno.d["dudas"]], ["¿Estorba lo descartado?"])            # la duda, a su cuaderno
+        di(3, "¿y cómo lo hago?"); self.assertEqual((len(v.al_grupo()), visto), (2, [1]))                    # si le preguntan, contesta
+        falta[0] = True; di(4, "sigue sin salirme"); self.assertEqual((len(v.al_grupo()), visto), (3, [1, 2]))  # no hay un número
+        v.clase = "experiencia"; falta[0] = False; v.llega(5, texto="palabra " * 20, responde=50); v.cuentas.d["esperan"]["50:1"]["ultimo"] = 0
+        v.contestar_a_quien_explica(); self.assertEqual((len(v.al_grupo()), v.cuentas.d["esperan"]), (3, {}))
+        def cae(*a): raise OSError("caído")
+        v.juzgar = cae; v.clase = "duda"; di(6, "bueno"); self.assertEqual(len(v.al_grupo()), 3)
+
+    def test_una_conversacion_larga_sigue_siendo_la_misma(self):
+        v = Falsa(); v.vivos = {n: {"uid": 1, "texto": f"m{n}", "responde_a": n - 1 if n > 1 else None, "tema": 1} for n in range(1, 31)}
+        raiz, dicho = v.conversacion(30); self.assertEqual((raiz, dicho.count("\n")), ("1", 9)); self.assertIn("m30", dicho)
+
     def test_una_sugerencia_se_apunta_sin_nombre_y_solo_si_ella_quiere(self):
         v = Falsa("sugerencia"); notas = []; v.llega(1); self.assertFalse(v.sugerencias.exists()); self.assertEqual(len(v.al_grupo()), 1)
         s = {"sugerencia": "Añadir un ejemplo de música", "pagina": "ideas.html", "motivo": "No hay ninguno"}

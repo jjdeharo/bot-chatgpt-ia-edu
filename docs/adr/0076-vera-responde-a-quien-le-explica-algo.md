@@ -1,6 +1,6 @@
 # 76. Vera responde a quien le explica algo
 
-Fecha: 2026-12-27 · Estado: aceptado; amplía el [70](0070-vera-cuida-la-guia-y-ninguna-pregunta-de-vce-queda-sin-respuesta.md)
+Fecha: 2026-12-27 · Estado: aceptado; las respuestas que siguen a la primera, corregidas por el [77](0077-vera-mira-si-sobra-lo-que-va-a-decir.md); amplía el [70](0070-vera-cuida-la-guia-y-ninguna-pregunta-de-vce-queda-sin-respuesta.md)
 
 ## Contexto
 

@@ -78,5 +78,6 @@
 | [0074](0074-por-que-pregunta-vera-al-grupo.md) | Por qué pregunta Vera al grupo | aceptado |
 | [0075](0075-las-lecciones-de-vera-dicen-donde-valen.md) | Las lecciones de Vera dicen dónde valen | aceptado |
 | [0076](0076-vera-responde-a-quien-le-explica-algo.md) | Vera responde a quien le explica algo | aceptado |
+| [0077](0077-vera-mira-si-sobra-lo-que-va-a-decir.md) | Vera mira si sobra lo que va a decir | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.
