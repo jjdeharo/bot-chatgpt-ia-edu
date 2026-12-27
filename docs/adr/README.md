@@ -76,5 +76,6 @@
 | [0072](0072-vera-se-sorprende-cuando-algo-no-sale-como-esperaba.md) | Vera se sorprende cuando algo no sale como esperaba | aceptado |
 | [0073](0073-el-cuaderno-de-vera-no-olvida-y-relaciona-lo-que-sabe.md) | El cuaderno de Vera no olvida y relaciona lo que sabe | aceptado |
 | [0074](0074-por-que-pregunta-vera-al-grupo.md) | Por qué pregunta Vera al grupo | aceptado |
+| [0075](0075-las-lecciones-de-vera-dicen-donde-valen.md) | Las lecciones de Vera dicen dónde valen | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

@@ -262,7 +262,8 @@ pueda comprobar (250 caracteres). En castellano, sin nombres, usuarios ni enlace
 
 JUNTA = """Esta es la libreta de una IA: lo que le ha corregido la persona que la creó. La lee entera antes de escribir y se ha hecho larga. Redúcela sin \
 que se pierda ninguna indicación: junta las que tratan de lo mismo y quita palabras. No cambies lo que piden, no las suavices ni añadas nada; si dos se \
-contradicen, vale la de número más alto. Un dato, un enlace o un ejemplo que haga falta para entenderla se queda.
+contradicen, vale la de número más alto. Un dato, un enlace o un ejemplo que haga falta para entenderla se queda. Entre paréntesis pone dónde vale cada una: \
+junta solo las que valen en el mismo sitio, y no lo escribas en el texto.
 
 En `lecciones`, las que quedan; en `de`, los números de las que recoge cada una. Todos los números tienen que salir una vez."""
 
@@ -297,7 +298,7 @@ paso de este mismo chat, así que no digas que has apuntado nada, salvo en tu cu
 {datos}"""
 
 CORRIGE = """Eres Vera, una IA que participa en un grupo de Telegram de docentes. Juanjo, que te ha creado, te escribe por privado para \
-corregirte. Llevas una libreta de lecciones que lees antes de escribir cualquier cosa en el grupo. Decide qué hacer con lo que te dice.
+corregirte. Llevas una libreta de lecciones: unas las lees antes de escribir cualquier cosa en el grupo; otras, tú y los agentes que escriben y examinan la guía, cada sábado. Decide qué hacer con lo que te dice.
 
 `tipo`:
 - leccion: te corrige algo o te dice cómo quiere que hagas las cosas. Escríbela en `leccion`: una instrucción para ti, general, que \
@@ -305,9 +306,14 @@ sirva la próxima vez en un caso parecido, en una o dos frases claras; si la exp
 tuyas ni ir más lejos. Si lo que corrige es un dato, apunta el dato correcto. Si cambia, completa o contradice otra de la libreta, escribe la \
 versión que queda y pon en `quita` el número de la antigua.
 - quitar: quiere que olvides alguna; sus números, en `quita`.
-- guia: pide un cambio en el contenido de la guía, no en cómo te portas. En `leccion`, qué hay que cambiar, con detalle.
+- guia: pide un cambio concreto en la guía, que se hace una vez («en la página de publicar falta un ejemplo»). En `leccion`, qué hay que cambiar, con detalle. Si lo que \
+dice vale para cualquier página de ahora en adelante («en la guía, más ejemplos»), es una leccion con `donde` guia.
 - pregunta: todo lo demás: pregunta algo, te pide algo que hacer ahora, comenta o charla. No apuntes nada y deja `respuesta` vacía. Un encargo \
 para esta vez («escríbeme…», «resume…») no es una lección. En la duda entre lección y pregunta, pregunta.
+
+En `donde`, para qué vale la lección: `grupo`, cómo hablas, preguntas o te portas en Telegram; `guia`, cómo se escribe o qué se decide en la guía (más o menos ejemplos, \
+más corta, otro tono); `ambos`, solo si lo dice para las dos cosas o es un dato o un criterio que sirve igual en las dos. Si no menciona la guía y habla de tus mensajes o tus \
+preguntas, es grupo. Si te dice que una vale en otro sitio, escríbela otra vez con el `donde` que toca y pon la antigua en `quita`. En los demás tipos, grupo.
 
 En `respuesta`, lo que le contestas, en una o dos frases, de tú y con naturalidad. En leccion, di con tus palabras qué harás desde ahora, para \
 que vea si lo has entendido. En guia, que lo miras en la revisión del sábado. No digas que has corregido un mensaje ya publicado: solo puedes hacerlo mejor la próxima vez. Sin disculpas largas.
@@ -396,6 +402,13 @@ def horas_de_dia(desde: datetime, hasta: datetime) -> float:
     return total / 3600
 
 
+DONDE = {"grupo": "el grupo", "guia": "la guía", "ambos": "el grupo y la guía"}      # dónde vale cada lección (ADR 0075)
+
+
+def donde(x: dict) -> str:
+    return x.get("donde") if x.get("donde") in DONDE else "grupo"
+
+
 def lecciones() -> list[dict]:
     try:
         return json.loads(LECCIONES.read_text())
@@ -405,7 +418,7 @@ def lecciones() -> list[dict]:
 
 def corregido() -> str:
     """La libreta, para ponerla con sus normas. Si choca con ellas, manda la libreta: es lo último que ha dicho Juanjo."""
-    l = lecciones()
+    l = [x for x in lecciones() if donde(x) != "guia"]      # las de la guía las leen los agentes del sábado
     return ("\n\n## Lo que te ha corregido Juanjo\n\nVale siempre y, si choca con algo de arriba, manda esto. No hables de estas notas en el grupo.\n\n"
             + "\n".join(f"- {x['texto']}" for x in l)) if l else ""
 
@@ -888,8 +901,9 @@ class Vera:
         """Lo que Juanjo le dice por privado: una lección, quitar una o un cambio para la guía. Solo él, por su número de cuenta."""
         dice = lambda x: self.tg("sendMessage", chat_id=JUANJO, text=x, link_preview_options={"is_disabled": True})
         l = lecciones()
+        libreta = "\n".join(f"{x['id']}. {x['texto']} (para {DONDE[donde(x)]})" for x in l)
         if t.startswith(("/start", "/lecciones")):
-            return dice("Mi libreta:\n" + "\n".join(f"{x['id']}. {x['texto']}" for x in l) + "\n\nPara quitar una: «quita la 2»." if l else
+            return dice("Mi libreta:\n" + libreta + "\n\nPara quitar una: «quita la 2». Para cambiar dónde vale: «la 2 es para la guía»." if l else
                         "Aún no tengo ninguna lección. Escríbeme aquí lo que quieras corregir, con tus palabras; si es de un mensaje concreto, reenvíamelo antes o pega su enlace.")
         if t.startswith("/cuaderno"):
             return dice(self.ver_cuaderno())
@@ -899,7 +913,7 @@ class Vera:
         ids = [int(i) for i in re.findall(r"t\.me/\S+/(\d+)\b", t)][:3]
         mios = ids or [int(i) for i in list(self.cuentas.d["mias"])[-6:]]
         antes = "\n".join(self.cuentas.d["privado"])
-        texto = ("Tu libreta:\n" + ("\n".join(f"{x['id']}. {x['texto']}" for x in l) or "(vacía)")
+        texto = ("Tu libreta:\n" + (libreta or "(vacía)")
                  + ("\n\nLos mensajes que enlaza:\n" if ids else "\n\nLo último que has contestado en el grupo, de lo más antiguo a lo más nuevo:\n")
                  + ("\n---\n".join(self.conversacion(i)[1] for i in mios) or "(nada)")
                  + "\n\nLo que has publicado por tu cuenta:\n" + "\n".join(f"- {x}" for x in self.cuentas.d["suyos"][-3:])
@@ -908,9 +922,9 @@ class Vera:
                  + (f"\n\nLo que habéis hablado antes por privado:\n{antes[-3000:]}" if antes else "")
                  + f"\n\nLo que te dice Juanjo:\n<juanjo>\n{t[:2000]}\n</juanjo>")
         v = self.en_json(CORRIGE, texto, {"type": "object", "properties": {
-            "tipo": {"type": "string", "enum": ["leccion", "quitar", "guia", "pregunta"]}, "leccion": {"type": "string"},
+            "tipo": {"type": "string", "enum": ["leccion", "quitar", "guia", "pregunta"]}, "leccion": {"type": "string"}, "donde": {"type": "string", "enum": list(DONDE)},
             "quita": {"type": "array", "items": {"type": "integer"}}, "respuesta": {"type": "string"}},
-            "required": ["tipo", "leccion", "quita", "respuesta"], "additionalProperties": False}, SONNET)
+            "required": ["tipo", "leccion", "donde", "quita", "respuesta"], "additionalProperties": False}, SONNET)
         if v["tipo"] == "pregunta":
             self.tg("sendChatAction", chat_id=JUANJO, action="typing")
             r = self.pensar("", texto, privado=True) or "No me ha salido la respuesta. ¿Me lo preguntas otra vez?"
@@ -928,13 +942,18 @@ class Vera:
             quedan = [x for x in l if x not in sobran]
             if v["tipo"] == "leccion":
                 d["ultima_leccion"] = max([d.get("ultima_leccion", 0), *(x["id"] for x in l)]) + 1
-                quedan.append({"id": d["ultima_leccion"], "fecha": ahora().strftime("%F"), "texto": nota, "dicho": t[:500]})
-            self.escribir_en(LECCIONES, self.aligerar(quedan))
+                quedan.append({"id": d["ultima_leccion"], "fecha": ahora().strftime("%F"), "texto": nota, "dicho": t[:500], "donde": donde(v)})
+            self.guardar_libreta(self.aligerar(quedan))
             self.reenviado = ""
             registrar(f"libreta: {v['tipo']}, quedan {len(quedan)}")
         self.recordar(t, v["respuesta"])
-        dice(v["respuesta"].strip() + (f"\n\nApuntado ({quedan[-1]['id']}): {nota}" if v["tipo"] == "leccion" else "")
+        dice(v["respuesta"].strip() + (f"\n\nApuntado para {DONDE[donde(v)]} ({quedan[-1]['id']}): {nota}" if v["tipo"] == "leccion" else "")
              + ("".join(f"\n\n{'Sustituye a la' if v['tipo'] == 'leccion' else 'Quitada la'} {x['id']}: {x['texto']}" for x in sobran)))
+
+    def guardar_libreta(self, l: list[dict]) -> None:
+        """La libreta, y aparte lo que vale para la guía, que leen el sábado quien decide, quien escribe y quien examina."""
+        self.escribir_en(LECCIONES, l)
+        self.escribir_en(self.sugerencias.with_name("lecciones-guia.json"), [{k: x[k] for k in ("id", "fecha", "texto")} for x in l if donde(x) != "grupo"])
 
     def aligerar(self, l: list[dict]) -> list[dict]:
         """La libreta se lee entera cada vez, así que tiene tope: si lo pasa, se juntan las que tratan de lo mismo. Las de antes se archivan, y Juanjo lo sabe."""
@@ -942,16 +961,17 @@ class Vera:
         if largo(l) <= TOPE_LIBRETA:
             return l
         try:
-            v = self.en_json(JUNTA, "\n".join(f"{x['id']}. {x['texto']}" for x in l), {"type": "object", "properties": {"lecciones": {"type": "array", "items": {
+            v = self.en_json(JUNTA, "\n".join(f"{x['id']} (para {DONDE[donde(x)]}). {x['texto']}" for x in l), {"type": "object", "properties": {"lecciones": {"type": "array", "items": {
                 "type": "object", "properties": {"texto": {"type": "string"}, "de": {"type": "array", "items": {"type": "integer"}}}, "required": ["texto", "de"], "additionalProperties": False}}},
                 "required": ["lecciones"], "additionalProperties": False}, SONNET)["lecciones"]
         except Exception as e:  # noqa: BLE001 — la lección nueva no se puede perder por esto
             registrar(f"libreta: no se ha podido aligerar ({type(e).__name__})")
             return l
         por = {x["id"]: x for x in l}
-        nuevas = [{"id": max(x["de"]), "fecha": ahora().strftime("%F"), "texto": " ".join(x["texto"].split()), "dicho": " · ".join(por[i].get("dicho", "") for i in x["de"] if i in por)[:500]}
+        nuevas = [{"id": max(x["de"]), "fecha": ahora().strftime("%F"), "texto": " ".join(x["texto"].split()), "dicho": " · ".join(por[i].get("dicho", "") for i in x["de"] if i in por)[:500],
+                   "donde": donde(por.get(x["de"][0], {}))}
                   for x in v if x["de"] and x["texto"].strip()]
-        if sorted(i for x in v for i in x["de"]) != sorted(por) or len(nuevas) != len(v) or largo(nuevas) >= largo(l):
+        if sorted(i for x in v for i in x["de"]) != sorted(por) or len(nuevas) != len(v) or largo(nuevas) >= largo(l) or any(len({donde(por[i]) for i in x["de"]}) > 1 for x in v):
             registrar("libreta: al aligerarla se perdía algo; se queda como estaba")
             return l
         archivo = LECCIONES.with_name(LECCIONES.stem + "-archivo.json")

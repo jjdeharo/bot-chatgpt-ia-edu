@@ -286,6 +286,22 @@ class Vera(unittest.TestCase):
             q.ficha("Otro sonido", "Nuevo", "suposicion"); v.en_json = lambda *x: 1 / 0; v.relacionar(); self.assertEqual(sum(1 for x in q.d["fichas"] if x.get("de")), 1)
         finally: vera.ahora = real
 
+    def test_cada_leccion_vale_donde_dice(self):
+        antes, vera.LECCIONES = vera.LECCIONES, Path(tempfile.mkdtemp()) / "l.json"
+        try:
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); guia = lambda: [x["texto"] for x in vera.json.loads(v.sugerencias.with_name("lecciones-guia.json").read_text())]
+            vera.LECCIONES.write_text(vera.json.dumps([{"id": 1, "fecha": "2026-12-26", "texto": "Sé breve.", "dicho": "x"}]))                  # las de antes no lo decían: son del grupo
+            def di(n, texto, donde, quita=()):
+                v.en_json = lambda *a: {"tipo": "leccion", "leccion": texto, "donde": donde, "quita": list(quita), "respuesta": "Vale."}
+                v.mensaje({"message_id": n, "chat": {"id": vera.JUANJO, "type": "private"}, "from": {"id": vera.JUANJO}, "text": texto})
+            di(2, "Más ejemplos.", "guia"); self.assertIn("Apuntado para la guía (2)", v.dicho[-1][1]["text"]); self.assertEqual(guia(), ["Más ejemplos."])
+            self.assertIn("Sé breve.", vera.persona()); self.assertNotIn("Más ejemplos.", vera.persona())
+            di(3, "Sin siglas.", "ambos"); self.assertEqual(guia(), ["Más ejemplos.", "Sin siglas."]); self.assertIn("Sin siglas.", vera.persona())
+            di(4, "Más ejemplos.", "grupo", [2]); self.assertEqual(guia(), ["Sin siglas."]); self.assertIn("Más ejemplos.", vera.persona())              # la cambia de sitio
+            l = [{"id": n, "fecha": "2027-01-01", "texto": "palabra " * 300, "donde": d} for n, d in ((1, "grupo"), (2, "guia"))]
+            v.en_json = lambda *a: {"lecciones": [{"texto": "corta", "de": [1, 2]}]}; self.assertEqual(v.aligerar(l), l)                               # no junta las de sitios distintos
+        finally: vera.LECCIONES = antes
+
     def test_la_libreta_se_aligera_sin_perder_ninguna(self):
         antes = vera.LECCIONES; vera.LECCIONES = Path(tempfile.mkdtemp()) / "l.json"
         try:
@@ -353,7 +369,7 @@ class Vera(unittest.TestCase):
             def sale(tipo, leccion="", quita=()): v.en_json = lambda s, t, *a: pide.append(t) or {"tipo": tipo, "leccion": leccion, "quita": list(quita), "respuesta": "Vale."}
             sale("leccion", "Escribe más corto."); di(1, "sé más corta", uid=5); self.assertEqual((vera.lecciones(), pide), ([], []))          # otra persona no la cambia
             self.assertEqual(vera.corregido(), "")
-            di(2, "sé más corta"); self.assertIn("Escribe más corto.", vera.persona()); self.assertIn("Apuntado (1)", v.dicho[-1][1]["text"])
+            di(2, "sé más corta"); self.assertIn("Escribe más corto.", vera.persona()); self.assertIn("Apuntado para el grupo (1)", v.dicho[-1][1]["text"])
             di(3, "¿Buena respuesta?", forward_origin={"type": "user"}); self.assertEqual(len(pide), 1); sale("leccion", "Una frase.", [1]); di(4, "esto en una frase")
             self.assertIn("¿Buena respuesta?", pide[-1]); self.assertEqual([(x["id"], x["texto"]) for x in vera.lecciones()], [(2, "Una frase.")])
             sale("pregunta"); v.pensar = lambda e, t, privado=False: "Soy Vera." if privado else None; di(5, "¿quién eres?"); self.assertEqual(v.dicho[-1][1]["text"], "Soy Vera."); self.assertIn("Vera: Soy Vera.", v.cuentas.d["privado"])
