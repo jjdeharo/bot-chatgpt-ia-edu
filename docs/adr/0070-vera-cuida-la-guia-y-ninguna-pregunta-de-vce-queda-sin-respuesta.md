@@ -10,7 +10,7 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
 
 ## Decisión de Juanjo
 
-- **Bot propio**, Vera bot (@VeraVCEbot), solo en Vibe Coding Educativo y solo en el grupo. Por privado da un texto fijo, sin IA.
+- **Bot propio**, Vera (@VeraVCEbot), solo en Vibe Coding Educativo y solo en el grupo. Por privado da un texto fijo, sin IA.
 - **Ninguna pregunta se queda sin respuesta**: si en cinco horas nadie ha contestado, contesta ella. Si no hay respuesta, lo dice y la
   encamina, o la busca en internet. Lo que se pregunta a una persona concreta espera doce horas.
 - **Si la nombran o le preguntan, entra en la conversación como una más**. Una conversación legítima no tiene límite de

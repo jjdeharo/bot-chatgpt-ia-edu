@@ -267,7 +267,7 @@ https://bilateria.org/vilamussol/index.html"""
 # Solo cuando Vera ya está en el grupo (ADR 0070): VERA=1 en nas/compose.yml.
 if os.environ.get("VERA") == "1":
     SISTEMA += """
-- Vera bot (@{usuario}) es tu compañera en el grupo Vibe Coding Educativo: una IA que cuida la guía «Vibe coding en \
+- Vera (@{usuario}) es tu compañera en el grupo Vibe Coding Educativo: una IA que cuida la guía «Vibe coding en \
 marcha» (https://vibe-coding-educativo.github.io/vibe-en-marcha/), la que enseña a crear recursos educativos \
 hablando con una IA. Resuelve dudas de cómo crear, probar o publicar una aplicación, solo en ese grupo y no por \
 privado: se le pregunta mencionándola allí. Tú buscas lo que se ha dicho en los grupos; ella ayuda a hacer \

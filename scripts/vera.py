@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Vera bot: la IA que cuida la guía «Vibe coding en marcha», en el grupo Vibe Coding Educativo (ADR 0070).
+"""Vera: la IA que cuida la guía «Vibe coding en marcha», en el grupo Vibe Coding Educativo (ADR 0070).
 
 Contesta si la nombran o le responden, y por su cuenta solo cuando una pregunta lleva cinco horas de día sin
 respuesta, o doce si iba dirigida a una persona: ninguna se queda sin contestar, aunque sea para decir que no se sabe y por dónde seguir. Es una usuaria normal del grupo, sin permisos de administración. Por privado
