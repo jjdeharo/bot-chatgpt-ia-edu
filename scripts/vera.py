@@ -67,7 +67,7 @@ INTENTOS = 3                                         # veces que prueba con una 
 LARGO = 1200                                         # caracteres; más no es un mensaje de chat
 PUBLICA = (11, 19)                                   # entre qué horas escribe algo suyo el día que no ha intervenido
 PORQUES = PUBLICADAS.with_name("porques.json")   # lo que no entendió al leer la guía el sábado, para que lo investigue
-CADA, CADA_SIN_ECO, RECOGE_DIAS, SUELTAS = 2, 5, 7, 48                 # días entre dos preguntas suyas (más, si a las dos últimas no contestó nadie), días que recoge respuestas y horas en que valen las sueltas
+CADA, CADA_SIN_ECO, RECOGE_DIAS, SUELTAS = 1, 5, 7, 48                 # días entre dos preguntas suyas (más, si a las dos últimas no contestó nadie), días que recoge respuestas y horas en que valen las sueltas
 TOPE_CURIOSIDAD = 6.0                                # $ al mes para investigar, dentro del tope general; se reparte por días
 INVESTIGA_DESDE, TOPE_LIBRETA = 9, 500                # hora de la investigación diaria; palabras de la libreta de lecciones, que lee siempre
 MENU = (("cuaderno", "Lo que me pregunto y lo que he averiguado"), ("lecciones", "Lo que me has corregido"), ("estado", "Respuestas y gasto"))   # solo en el chat de Juanjo
@@ -974,7 +974,7 @@ class Vera:
         return (f"{self.estado()}\nTopes: {TOPE_DIA:.0f} $ al día y {TOPE_MES:.0f} al mes; desde {JUSTO_DIA:.0f} $ en el día o {JUSTO_MES:.0f} en el mes acortas las conversaciones, y "
                 f"desde {A_SONNET:.0f} en el mes usas Sonnet en vez de Opus.\n"
                 f"Tiempos: contestas por tu cuenta lo que lleva {HORAS_SIN_RESPUESTA} horas de día sin respuesta, o {HORAS_PERSONA} si iba a una persona; si un día no has escrito, publicas "
-                f"algo tuyo, y cada {CADA} días como mucho preguntas algo al grupo por curiosidad, entre las {PUBLICA[0]} y las {PUBLICA[1]} h; cada hora miras si pones algún emoticono. De noche no hablas por tu cuenta (de {DE_DIA[1]} a {DE_DIA[0]} h).\n"
+                f"algo tuyo, y una vez al día como mucho preguntas algo al grupo por curiosidad, entre las {PUBLICA[0]} y las {PUBLICA[1]} h; cada hora miras si pones algún emoticono. De noche no hablas por tu cuenta (de {DE_DIA[1]} a {DE_DIA[0]} h).\n"
                 "Tus últimos mensajes en el grupo: " + (", ".join(f"{GRUPO.enlace}/{i}" for i in list(self.cuentas.d["mias"])[-8:]) or "ninguno todavía, salvo tu presentación") + "\n"
                 "Sugerencias para la guía que has apuntado: " + ("; ".join(x["sugerencia"][:200] for x in apuntadas) or "ninguna") + "\n"
                 "Dificultades con la guía que has notado al contestar dudas: " + ("; ".join(f"{x['dificultad'][:200]} ({x['que_pasa']})" for x in dificultades) or "ninguna") + "\n"
@@ -1117,7 +1117,7 @@ class Vera:
         return sabado + suyas if hechas and str(hechas[-1]["id"]).startswith("c") else suyas + sabado
 
     def puede_preguntar(self) -> bool:
-        """Un día sí y otro no, como mucho. Si a las dos últimas no ha contestado nadie, espera más: insistir cansa."""
+        """Una al día, como mucho. Si a las dos últimas no ha contestado nadie, espera más: insistir cansa."""
         hechas = [c for c in self.cuentas.d["curiosas"] if c["mensaje"]]
         if not hechas:
             return True

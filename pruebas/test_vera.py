@@ -140,7 +140,7 @@ class Vera(unittest.TestCase):
             v.pensar = lambda e, t, *a: ("" if "duda 1" in t else "¿Cómo lo hacéis?" if "<duda>" in t else "Mirad esto.")
             v.algo_propio(); self.assertEqual([k["text"] for k in v.al_grupo()], ["Mirad esto."])          # la 1 ya estaba contestada: publica otra cosa
             dia[0] = 5; v.algo_propio(); q = v.n; self.assertEqual(v.al_grupo()[-1]["text"], "¿Cómo lo hacéis?")
-            dia[0] = 6; v.algo_propio(); self.assertEqual(v.al_grupo()[-1]["text"], "Mirad esto.")          # la 3 espera dos días
+            self.assertFalse(v.puede_preguntar()); dia[0] = 6; self.assertTrue(v.puede_preguntar())          # una al día
             self.assertFalse(v.experiencias.exists()); v.recoger(); l = lambda: vera.json.loads(v.experiencias.read_text())
             self.assertEqual([(x["id"], x["personas"], x["preguntada"]) for x in l()], [(q, 0, "2027-01-05")])
             m = lambda i, uid, f="2027-01-05T21:00", r=None, tema=1: {"id": i, "autor_id": uid, "fecha": f, "texto": "Con Archivos", "responde_a": r, "tema": tema}
