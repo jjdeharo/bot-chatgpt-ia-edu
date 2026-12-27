@@ -1,6 +1,6 @@
 # 71. El cuaderno de Vera: lo que no entiende y lo que aprende
 
-Fecha: 2026-12-26 · Estado: aceptado; lo que pasa cuando algo contradice una ficha, en el ADR 0072
+Fecha: 2026-12-26 · Estado: aceptado; lo que pasa cuando algo contradice una ficha, en el ADR 0072; el archivo, la búsqueda por significado y las fichas generales, en el 0073
 
 ## Contexto
 

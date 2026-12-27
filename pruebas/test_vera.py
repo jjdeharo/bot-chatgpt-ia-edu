@@ -4,12 +4,27 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 os.environ["GRUPOS"] = "vce"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import numpy as np  # noqa: E402
 import vera  # noqa: E402
+
+
+class Temas:
+    """Un modelo de significado de mentira: un eje para el sonido y otro para cada una de las demás cosas."""
+    n, cae = 0, False
+
+    def passage_embed(self, l):
+        if self.cae: raise OSError("caído")
+        self.n += len(l)
+        return [np.array([1.0, 0, 0] if any(p in t.lower() for p in ("voz", "sonido", "alto")) else [0, 1.0, 0] if "tilde" in t.lower() else [0, 0, 1.0]) for t in l]
+
+    def query_embed(self, l):
+        n = self.n; r = self.passage_embed(l); self.n = n
+        return r
 
 
 class Falsa(vera.Vera):
@@ -206,7 +221,6 @@ class Vera(unittest.TestCase):
         finally: vera.ahora = real
 
     def test_el_cuaderno_no_crece_sin_limite(self):
-        from datetime import date, timedelta
         c = vera.cuaderno; hoy = [date(2027, 1, 1)]; q = c.Cuaderno(Path(tempfile.mkdtemp()) / "c.json", lambda: hoy[0]); nombre = lambda n: "".join(chr(97 + int(x)) * 3 for x in f"{n:03}")
         for n in range(300): hoy[0] += timedelta(days=n % 2); q.ficha(f"Sobre {nombre(n)}", f"Cosa {nombre(n)}", "suposicion"); q.apuntar(f"¿Por qué {nombre(n)}?")
         self.assertEqual((len(q.d["fichas"]), len(q.d["dudas"]), len(q.indice().splitlines())), (c.FICHAS, c.DUDAS, c.INDICE)); self.assertEqual(q.d["fichas"][-1]["texto"], f"Cosa {nombre(299)}")
@@ -215,6 +229,43 @@ class Vera(unittest.TestCase):
         self.assertEqual(c.Cuaderno(q.ruta).d["fichas"][-1]["texto"], "Otra cosa")
         for mal in ("lo dice @pepe", "mira https://x.example", ""):
             with self.assertRaises(ValueError): q.ficha("Un título", mal, "suposicion")
+
+    def test_lo_que_no_cabe_se_archiva_y_vuelve_si_hace_falta(self):
+        c = vera.cuaderno; antes = c.FICHAS; c.FICHAS = 3; hoy = [date(2027, 1, 1)]
+        try:
+            q = c.Cuaderno(Path(tempfile.mkdtemp()) / "c.json", lambda: hoy[0]); nombres = ("tildes", "sonido", "guardado", "enlaces", "imprimir")
+            for n in nombres: hoy[0] += timedelta(days=40); q.ficha(f"Sobre {n}", f"Cosa de {n}", "suposicion")
+            self.assertEqual([x["titulo"] for x in q.archivo], ["Sobre tildes", "Sobre sonido"]); self.assertNotIn("tildes", q.indice())
+            q = c.Cuaderno(q.ruta, lambda: hoy[0]); r = q.buscar("tildes"); self.assertEqual(r[0]["titulo"], "Sobre tildes"); self.assertTrue(r[0]["hay_que_volver_a_comprobarla"])
+            for d in (q, c.Cuaderno(q.ruta)): self.assertIn("Sobre tildes", [x["titulo"] for x in d.d["fichas"]]); self.assertEqual(len(d.d["fichas"]), 3)
+            self.assertEqual(sorted(x["titulo"].split()[1] for x in q.archivo + q.d["fichas"]), sorted(nombres))      # ni sobra ni falta ninguna
+            q.ficha("Sobre tildes", "Era otra cosa", "suposicion"); self.assertEqual([x["texto"] for x in q.archivo if x["motivo"] == "sustituida"], ["Cosa de tildes"])
+            self.assertEqual([x["texto"] for x in q.buscar("tildes")], ["Era otra cosa"])      # lo que ya no cree no vuelve
+        finally: c.FICHAS = antes
+
+    def test_busca_por_significado_y_sin_el_por_palabras(self):
+        q = vera.cuaderno.Cuaderno(Path(tempfile.mkdtemp()) / "c.json", modelo=Temas()); q.ficha("¿Por qué falla la voz?", "La pone el navegador", "suposicion"); q.ficha("¿Por qué salen mal las tildes?", "La codificación", "suposicion")
+        self.assertEqual([x["titulo"] for x in q.buscar("lectura en alto")], ["¿Por qué falla la voz?"]); self.assertEqual(q.buscar("tortilla"), []); self.assertTrue(q.ruta_vectores.exists())
+        n = q.modelo.n; otro = vera.cuaderno.Cuaderno(q.ruta, modelo=q.modelo); otro.buscar("lectura en alto"); self.assertEqual(q.modelo.n, n)      # los vectores se guardan
+        q.modelo.cae = True; self.assertEqual(q.buscar("lectura en alto"), []); self.assertEqual(len(q.buscar("tildes")), 1)
+
+    def test_relaciona_lo_que_sabe(self):
+        real, dia = vera.ahora, [4]; vera.ahora = lambda: datetime(2027, 1, dia[0], 10, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); q = v.cuaderno; q.modelo = Temas(); pedidas = []; r = {"hay": True, "titulo": "¿Por qué la voz depende del aparato?", "texto": "La pone el sistema, no la página", "caso": "Que suene igual en dos aparatos (https://x.example)"}
+            v.en_json = lambda s, t, *x: pedidas.append(t) or r
+            ids = [q.ficha(t, f"Texto {n}", "comprobado", ["https://a.example"]) for n, t in enumerate(("La voz en iPad", "Un audio sin sonido", "Leer en alto en Android"))]; q.ficha("Las tildes", "Codificación", "suposicion")
+            r["de"] = [*ids, 999]; v.relacionar(); v.relacionar(); self.assertEqual(len(pedidas), 1); self.assertNotIn("tildes", pedidas[0])      # una vez por semana, y solo las que se parecen
+            g = next(x for x in q.d["fichas"] if x.get("de")); self.assertEqual((g["de"], g["seguridad"], len(q.d["fichas"])), (ids, "suposicion", 5))
+            self.assertEqual(q.indice().count("\n"), 1); self.assertIn("(general: reúne 3 fichas)", q.indice()); self.assertEqual([len(x["reune"]) for x in q.buscar("La voz depende del aparato") if "reune" in x], [3])      # siguen en el cuaderno, fuera del índice
+            duda = q.siguiente(); self.assertEqual(duda["ficha"], g["id"]); self.assertIn("Sería falso si", duda["notas"][0]); self.assertIn("reúne 3", v.ver_cuaderno())
+            n = q.ficha("La voz según el aparato", "Mejor explicada", "comprobado", ["https://a.example"], [g["id"], ids[0]]); f = {x["id"]: x for x in q.d["fichas"]}      # corregirla no se lleva las suyas
+            self.assertEqual((f[n]["de"], {f[i]["en"] for i in ids}, q.siguiente()["ficha"]), (ids, {n}, n)); self.assertGreater(f[n]["revisar"], "2027-01-04")
+            m = q.ficha("La voz en iPad", "Ha cambiado", "comprobado", ["https://a.example"]); f = {x["id"]: x for x in q.d["fichas"]}; self.assertEqual((f[n]["de"], f[m]["en"], f[n]["revisar"]), ([*ids[1:], m], n, "2027-01-04"))      # si cambia una, se vuelve a mirar
+            for t in ("Oír un sonido", "Un sonido corto"): q.ficha(t, f"Nada {t}", "suposicion")
+            r.update(hay=False); dia[0] = 11; v.relacionar(); self.assertEqual(len(pedidas), 2); dia[0] = 18; v.relacionar(); self.assertEqual(len(pedidas), 2)      # lo que ya miró sin éxito no lo repite
+            q.ficha("Otro sonido", "Nuevo", "suposicion"); v.en_json = lambda *x: 1 / 0; v.relacionar(); self.assertEqual(sum(1 for x in q.d["fichas"] if x.get("de")), 1)
+        finally: vera.ahora = real
 
     def test_la_libreta_se_aligera_sin_perder_ninguna(self):
         antes = vera.LECCIONES; vera.LECCIONES = Path(tempfile.mkdtemp()) / "l.json"
