@@ -15,6 +15,8 @@ ves que son demasiados mensajes, no se le podría hacer que vea cuándo puede em
   saliera, ¿alguien lo echaría en falta?
 - **No hay un número de respuestas.** Cuanto más ha hablado, más tiene que aportar lo siguiente. El tope de gasto sigue siendo el freno último.
 - **Sale siempre** la primera respuesta a una persona en una conversación, y lo que contesta a un mensaje con una pregunta (signo de interrogación, sin IA).
+- **Si le aclaran algo que ella había preguntado, lo agradece en una frase y para** (aprobado por Juanjo el mismo día): dice qué se lleva, sin otra pega ni otra
+  pregunta, y una sola vez por conversación. La frase la escribe otra consulta (`CIERRA`), no el borrador.
 - **Si sobra, se queda en el emoticono**, y lo que de verdad no sepa va a su cuaderno para investigarlo otro día. Si el paso falla, también calla.
 - **Lee la libreta de lecciones**: si se pasa o se queda corta, Juanjo se lo dice por privado.
 - La conversación se sigue hasta su primer mensaje. Antes se cortaba a los diez, y una larga parecía otra nueva.
@@ -30,6 +32,8 @@ ves que son demasiados mensajes, no se le podría hacer que vea cuándo puede em
 - 27-12-2026, en el NAS con el modelo de verdad, once casos y cuatro veces cada uno, siempre con el mismo resultado. De la conversación de ese día deja la primera (no
   pasa por aquí) y la segunda, que respondía a una objeción con un dato nuevo, y calla las otras tres. En siete conversaciones inventadas contesta a quien sigue atascado,
   a quien va a perder trabajo, a quien pide algo y a quien la rebate con razón, y calla ante quien cierra el tema. Unos 0,007 $ cada consulta.
+- El agradecimiento, con doce casos y cuatro veces cada uno: solo sale en los dos en que le contestan a algo que había preguntado, siempre sin otra pregunta ni otra pega.
+  `test_agradece_una_vez_que_le_aclaren_lo_que_pregunto`.
 - **Falta verlo en el grupo.**
 
 ## Riesgos

@@ -337,7 +337,7 @@ class Vera(unittest.TestCase):
 
     def test_mira_si_sobra_lo_que_va_a_decir(self):
         v = Falsa(); visto = []; v.hilo = lambda *a, **k: ""; falta = [False]
-        def juzgar(hilo, lleva, dicho, texto): visto.append(lleva); return {"aporta": "poco", "falta": falta[0], "duda": "¿Estorba lo descartado?"}
+        def juzgar(hilo, lleva, dicho, texto): visto.append(lleva); return {"aporta": "poco", "falta": falta[0], "resuelta": False, "duda": "¿Estorba lo descartado?"}
         v.juzgar = juzgar; v.conversacion = lambda i: ("50", "Vera: x"); di = lambda i, t: v.llega(i, texto=t, responde=50)
         di(1, "no me sale"); self.assertEqual((len(v.al_grupo()), visto), (1, []))                          # la primera sale siempre
         di(2, "ya, pero así va bien"); self.assertEqual((len(v.al_grupo()), visto), (1, [1])); self.assertEqual(v.dicho[-1][0], "setMessageReaction")
@@ -348,6 +348,13 @@ class Vera(unittest.TestCase):
         v.contestar_a_quien_explica(); self.assertEqual((len(v.al_grupo()), v.cuentas.d["esperan"]), (3, {}))
         def cae(*a): raise OSError("caído")
         v.juzgar = cae; v.clase = "duda"; di(6, "bueno"); self.assertEqual(len(v.al_grupo()), 3)
+
+    def test_agradece_una_vez_que_le_aclaren_lo_que_pregunto(self):
+        v = Falsa(); v.hilo = lambda *a, **k: ""; v.conversacion = lambda i: ("50", "Vera: x"); frases = ["Gracias, ¿y tú?", "Aclarado, gracias, no sabía lo del mismo chat.", "Otra vez gracias."]
+        v.juzgar = lambda *a: {"aporta": "poco", "falta": False, "resuelta": True, "duda": ""}; v.cerrar = lambda *a: frases.pop(0)
+        for i in range(1, 5): v.llega(i, texto="en el mismo chat", responde=50)
+        self.assertEqual([k["text"] for k in v.al_grupo()][1:], ["Aclarado, gracias, no sabía lo del mismo chat."])          # con otra pregunta no vale, y no lo repite
+        self.assertEqual((frases, sum(m == "setMessageReaction" for m, _ in v.dicho)), (["Otra vez gracias."], 2))
 
     def test_una_conversacion_larga_sigue_siendo_la_misma(self):
         v = Falsa(); v.vivos = {n: {"uid": 1, "texto": f"m{n}", "responde_a": n - 1 if n > 1 else None, "tema": 1} for n in range(1, 31)}
