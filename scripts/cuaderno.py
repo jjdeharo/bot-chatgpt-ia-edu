@@ -23,6 +23,8 @@ REVISAR = {"comprobado": 120, "experiencia": 240, "suposicion": 45}   # días ha
 SORPRESAS, BASTAN = 40, 2                  # las que recuerda, y personas que hacen falta para que una ficha deje de estar comprobada
 CERCA, FAMILIA = .28, .47                  # significado: desde cuánto se parece una ficha a lo que se busca, y las de un grupo entre sí (medido, ADR 0073)
 JUNTAS = 3, 6                              # cuántas fichas hacen falta para sacar una general, y cuántas se miran de una vez
+MOTIVOS = {"desmentir": "poner a prueba lo que cree", "experiencia": "saber qué les ha pasado", "criterio": "conocer su criterio", "necesidad": "saber qué necesitan",
+           "fuente": "salir de un atasco"}      # por qué pregunta al grupo (ADR 0074)
 LARGO_DUDA, LARGO_TITULO, LARGO_FICHA = 300, 200, 1400                # caracteres; al pedirlas se dice menos, porque se suele pasar
 
 
@@ -171,14 +173,23 @@ class Cuaderno:
         self.guardar()
 
     # --- lo que quiere preguntar
-    def querer_preguntar(self, duda: str, para_que: str, sabe: str = "", fuentes=()) -> bool:
+    def querer_preguntar(self, duda: str, para_que: str, sabe: str = "", fuentes=(), motivo: str = "") -> bool:
         duda, para_que = limpia(duda, 400), limpia(para_que, 400)
         if not duda or any(parecido(duda, x["duda"]) >= .6 for x in self.d["preguntar"]):
             return False
         self.d["preguntar"].append({"id": f"c{self.numero()}", "fecha": self.hoy().isoformat(), "duda": duda, "para_que": para_que or "Entenderlo mejor.", "pagina": "",
-                                    "sabe": limpia(sabe, LARGO_FICHA), "fuentes": list(fuentes)[:3]})
+                                    "sabe": limpia(sabe, LARGO_FICHA), "fuentes": list(fuentes)[:3], "motivo": motivo if motivo in MOTIVOS else "experiencia"})
         self.guardar()
         return True
+
+    def pista(self, duda: str, cuentan: str, clave: str) -> None:
+        """Le han dicho dónde mirar lo que no encontraba: no es algo que ya sepa, sino por dónde volver a investigarlo."""
+        x = next((x for x in self.d["dudas"] if x.get("clave") == str(clave) or parecido(x["duda"], duda) >= .6), None)
+        if not x:
+            x = {"id": self.numero(), "fecha": self.hoy().isoformat(), "duda": duda, "intentos": 0, "notas": []}
+            self.d["dudas"].append(x)
+        x.update(interes=3, clave=str(clave), notas=[f"no lo encontrabas y lo preguntaste en el grupo. Te dan esta pista, que hay que comprobar: {cuentan} Los mensajes, con buscar_grupo."])
+        self.guardar()
 
     # --- lo que aprende
     def remirar(self, ids: list[int]) -> None:

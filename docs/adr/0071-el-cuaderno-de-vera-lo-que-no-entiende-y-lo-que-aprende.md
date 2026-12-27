@@ -21,7 +21,7 @@ cuaderno con un matiz: «quiero que pregunte en el grupo porque quiero que quede
   quita las fuentes que no ha leído, y sin fuente nada queda como comprobado.
 - **Presupuesto propio: 6 $ al mes** (`TOPE_CURIOSIDAD`), dentro del tope general de 25. Se reparte por días, así que una investigación cara retrasa la
   siguiente: sale más o menos una cada dos días.
-- **Pregunta en el grupo** lo que intriga y se sabe por experiencia, una al día como mucho (desde el 27-12-2026, a petición de Juanjo: «de momento cada dia»; antes, un día sí y otro no), **también si ese día ya ha contestado a alguien**:
+- **Pregunta en el grupo** lo que intriga y se sabe por experiencia (desde el ADR 0074, también por otros cuatro motivos), una al día como mucho (desde el 27-12-2026, a petición de Juanjo: «de momento cada dia»; antes, un día sí y otro no), **también si ese día ya ha contestado a alguien**:
   antes solo lo hacía los días en que no escribía, y en un grupo activo casi no se la vería preguntar. Si a las dos últimas no contestó nadie, espera
   cinco días. Se turnan las del cuaderno y las del sábado. A quien le contesta le puede hacer una repregunta corta, una sola.
 - **Lee poco y busca el resto.** Con cada mensaje solo lee los 40 títulos más usados; lo demás, con `buscar_cuaderno`.

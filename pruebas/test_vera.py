@@ -149,7 +149,7 @@ class Vera(unittest.TestCase):
             v.sorprenderse = lambda *a: ""; v.en_json = lambda *a: veces.append(a[1]) or {"contestan": [q + 1, q + 2, q + 3, 999], "resumen": "Usan Archivos"}
             v.recoger(); self.assertEqual(veces, [])                                                        # una vez al día
             dia[0] = 7; v.recoger(); dia[0] = 8; v.recoger(); self.assertEqual(len(veces), 1)                # sin nada nuevo no se vuelve a preguntar
-            self.assertEqual([(x["personas"], x["respuesta"]) for x in l()], [(2, "Usan Archivos")]); self.assertEqual(set(l()[0]), {"id", "fecha", "duda", "pagina", "respuesta", "personas", "preguntada"})
+            self.assertEqual([(x["personas"], x["respuesta"]) for x in l()], [(2, "Usan Archivos")]); self.assertEqual(set(l()[0]), {"id", "fecha", "duda", "pagina", "respuesta", "personas", "preguntada", "motivo"})
             self.assertTrue(v.puede_preguntar()); self.assertIn("Usan Archivos", v.mis_datos()); f = v.cuaderno.d["fichas"]
             self.assertEqual([(x["seguridad"], x["texto"]) for x in f], [("experiencia", "Lo que contaron 2 personas del grupo: Usan Archivos")])      # y lo aprende
             n = len(v.al_grupo()); v.cuentas.d["hoy"] = 3; v.algo_propio(); self.assertEqual((len(v.al_grupo()), v.al_grupo()[-1]["text"]), (n + 1, "¿Cómo lo hacéis?"))      # pregunta aunque ya haya contestado
@@ -177,6 +177,25 @@ class Vera(unittest.TestCase):
             v.pensar = lambda *a, **k: "no sé"; vera.ahora = lambda: datetime(2027, 9, 1, 10, tzinfo=vera.ZONA); v.investigar(); self.assertEqual(q.d["fichas"][0]["seguridad"], "suposicion")      # no pudo volver a comprobarla
             self.assertIn("Por qué un solo archivo", v.ver_cuaderno())
         finally: vera.ahora, vera.PORQUES = real, antes
+
+    def test_pregunta_por_varios_motivos(self):
+        real, antes, dia = vera.ahora, vera.CURIOSIDADES, [4]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)
+        try:
+            v = Falsa(); q = v.cuaderno; v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); vera.CURIOSIDADES = v.cuentas.ruta.with_name("curiosidades-motivos.json"); pedidas, previstas = [], []
+            q.querer_preguntar("¿Dónde se explica el límite de la memoria?", "Aclararlo", motivo="fuente"); q.querer_preguntar("¿Se rompe la aplicación en un chat corto?", "Ver si es falso", motivo="desmentir")
+            q.querer_preguntar("¿Preferís enseñar la puntuación o los fallos?", "Elegir", motivo="criterio"); q.querer_preguntar("¿Probáis en el móvil?", "Verlo", motivo="inventado")
+            self.assertEqual([x["motivo"] for x in q.d["preguntar"]], ["fuente", "desmentir", "criterio", "experiencia"]); self.assertEqual(v.curiosidades()[0]["motivo"], "desmentir")
+            q.querer_preguntar("¿Alguien ha publicado sin cuenta de GitHub?", "Ver si es falso", motivo="desmentir")
+            v.pensar = lambda e, t, *a: pedidas.append(t) or "¿Y a vosotros?"; v.en_json = lambda p, *a: previstas.append(p) or {"espero": "Que no"}
+            v.algo_propio(); self.assertIn(vera.PREGUNTA_ASI["desmentir"], pedidas[-1]); self.assertEqual((len(previstas), v.cuentas.d["curiosas"][-1]["espero"]), (1, "Que no"))
+            dia[0] = 5; self.assertEqual(v.curiosidades()[0]["motivo"], "fuente"); v.algo_propio(); m = v.n                       # dos seguidas para desmentirse, no
+            self.assertIn(vera.PREGUNTA_ASI["fuente"], pedidas[-1]); self.assertEqual((len(previstas), v.cuentas.d["curiosas"][-1]["espero"]), (1, "")); self.assertEqual(v.curiosidades()[0]["motivo"], "desmentir")
+            v._grupo.ms = {i: {"id": i, "autor_id": a, "fecha": "2027-01-05T21:00", "texto": "En la ayuda de Google", "responde_a": r, "tema": 1} for i, a, r in ((m, 7, None), (m + 1, 1, m))}
+            v.sorprenderse = lambda *a: self.fail("una pista no contradice nada"); v.en_json = lambda *a: {"contestan": [m + 1], "resumen": "Está en la ayuda de Google"}
+            dia[0] = 6; v.recoger(); self.assertEqual(q.d["fichas"], [])                                                     # una pista se investiga, no se da por sabida
+            d = q.siguiente(); self.assertIn("límite de la memoria", d["duda"]); self.assertIn("la ayuda de Google", d["notas"][0]); q.pista(d["duda"], "Otra", f"p{m}"); self.assertEqual(len(q.d["dudas"]), 1)
+            self.assertIn("poner a prueba lo que cree", v.ver_cuaderno())
+        finally: vera.ahora, vera.CURIOSIDADES = real, antes
 
     def test_se_sorprende_si_no_pasa_lo_que_esperaba(self):
         real, antes, dia = vera.ahora, (vera.CURIOSIDADES, vera.PORQUES), [4]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)
