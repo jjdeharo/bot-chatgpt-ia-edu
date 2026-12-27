@@ -38,8 +38,8 @@ para eso: funciona por privado y solo cuenta lo que se ha dicho en los grupos.
   `guia-vibe`). Va aparte de las propuestas porque nadie ha pedido nada y no hay que contárselo a nadie cuando se arregla.
 - **Pregunta al grupo lo que no sabe** (Juanjo, 26-12-2026; ADR 12 de `guia-vibe`). Las dudas las deja la revisión del sábado, con lo que
   cambiaría en la guía. Cuándo pregunta y lo que investiga por su cuenta, en el ADR 0071; nunca lo que el grupo ya ha contado.
-  Cada mañana, durante siete días, recoge lo que contestan, sin nombres, en `datos/sugerencias/experiencias.json`. A quien le contesta le
-  pone un emoticono o le pide el dato que falte, y eso nunca cuenta como hablar por hablar.
+  Cada mañana, durante siete días, recoge lo que contestan, sin nombres, en `datos/sugerencias/experiencias.json`. A quien le contesta en
+  pocas palabras le pone un emoticono o le pide el dato que falte; a quien se explica, le responde (ADR 0076). Eso nunca cuenta como hablar por hablar.
 - **Lo que hace el Bot de IA Educativa no lo hace ella** (quién dijo algo, cuándo, qué se ha dicho de un tema): lo sugiere. Lo que está
   en la guía, lo enlaza; lo que ya se contestó bien en el grupo, también.
 - **Salvaguardas** contra quien la haga hablar por hablar o la use de IA gratuita.

@@ -317,6 +317,24 @@ class Vera(unittest.TestCase):
         for n in (1, 2, 3): v.llega(n, texto="con Archivos", responde=50)
         self.assertEqual((v.cuentas.d["calladas"], v.al_grupo(), sum(m == "setMessageReaction" for m, _ in v.dicho)), ([], [], 3))
 
+    def test_a_quien_le_explica_algo_le_contesta_con_palabras_y_una_vez(self):
+        largo, reloj, t = "Eso se hacía antes, cuando la IA perdía el hilo de la conversación y había que darle todo de golpe", vera.time.time, [1000.0]
+        vera.time.time = lambda: t[0]
+        try:
+            v = Falsa("experiencia"); v.hilo = lambda *a: "Alguien: a mí no"; pedido = []; v.cuentas.d["curiosas"] = [{"id": "c1", "mensaje": 50, "espero": "que nadie lo note"}]
+            def responde(texto, contexto="", sola=False, nota=""): pedido.append((texto, contexto, nota)); return "Pues eso me lo aclara."
+            v.responder = responde; v.llega(1, texto=largo, responde=50); t[0] += 60; v.llega(2, texto=largo + " B", responde=50); t[0] += 60; v.llega(3, texto="Y otra cosa"); v.llega(4, uid=2, texto="Otro tema")
+            v.contestar_a_quien_explica(); self.assertEqual((v.al_grupo(), sum(m == "setMessageReaction" for m, _ in v.dicho)), ([], 2))      # aún puede estar escribiendo
+            self.assertEqual(vera.Cuentas(v.cuentas.ruta).d["esperan"]["50:1"]["ids"], [1, 2, 3])                                              # un reinicio no lo pierde
+            t[0] += vera.CALMA; v.contestar_a_quien_explica(); v.contestar_a_quien_explica()
+            self.assertEqual([k["reply_parameters"]["message_id"] for k in v.al_grupo()], [3]); self.assertEqual(len(pedido), 1)
+            self.assertIn("Y otra cosa", pedido[0][0]); self.assertNotIn("Otro tema", pedido[0][0]); self.assertIn("a mí no", pedido[0][1]); self.assertIn("que nadie lo note", pedido[0][2])
+            v.llega(5, texto=largo, responde=50); v.clase = "duda"; v.llega(6, responde=50); self.assertIn(largo, pedido[-1][1]); self.assertEqual(v.cuentas.d["esperan"], {})      # si pregunta, una sola respuesta
+            v.clase = "experiencia"; v.responder = lambda *a, **k: None; v.llega(7, texto=largo, responde=50); n = len(v.al_grupo())
+            for _ in range(vera.INTENTOS): t[0] += vera.CALMA_MAX; v.contestar_a_quien_explica()
+            self.assertEqual((v.cuentas.d["esperan"], len(v.al_grupo())), ({}, n))                                                              # no lo intenta sin fin
+        finally: vera.time.time = reloj
+
     def test_una_sugerencia_se_apunta_sin_nombre_y_solo_si_ella_quiere(self):
         v = Falsa("sugerencia"); notas = []; v.llega(1); self.assertFalse(v.sugerencias.exists()); self.assertEqual(len(v.al_grupo()), 1)
         s = {"sugerencia": "Añadir un ejemplo de música", "pagina": "ideas.html", "motivo": "No hay ninguno"}

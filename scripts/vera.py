@@ -21,6 +21,7 @@ Uso: vera.py                    en marcha (lo que hace el contenedor)
      vera.py investiga DUDA     cómo la investigaría para su cuaderno, sin guardarlo
      vera.py espera DUDA SABE   qué esperaría que le contestasen
      vera.py compara DUDA ESPERABA CUENTAN PERSONAS   si le sorprendería, y qué fichas pondría en duda
+     vera.py explican PREGUNTA ESPERABA TEXTO…   qué contestaría a quien le explica algo, sin enviarlo
      vera.py recoge MENSAJE DUDA     qué sacaría de lo contestado a ese mensaje del grupo, sin guardarlo
 """
 import json
@@ -63,6 +64,7 @@ TOPE_MES, TOPE_DIA, A_SONNET = 25.0, 3.0, 18.0
 JUSTO_MES, JUSTO_DIA = 21.0, 2.0                     # desde aquí el gasto va justo, y las conversaciones se acortan
 HORAS_SIN_RESPUESTA, HORAS_PERSONA, DE_DIA = 5, 12, (8, 22)             # las horas de la noche no cuentan, ni habla entonces por su cuenta
 POR_CONVERSACION, POR_PERSONA = 3, 6                 # solo cuando el gasto va justo: si no, una conversación legítima sigue
+EXPLICA, CALMA, CALMA_MAX = 15, 180, 600             # palabras desde las que una contestación merece palabras; segundos sin escribir que espera, y como mucho
 INTENTOS = 3                                         # veces que prueba con una pregunta antes de avisar a Juanjo
 LARGO = 1200                                         # caracteres; más no es un mensaje de chat
 PUBLICA = (11, 19)                                   # entre qué horas escribe algo suyo el día que no ha intervenido
@@ -102,7 +104,7 @@ Vera»), mira lo de antes: si aquello era una duda, esto también.
 
 En `reaccion`, solo si es experiencia, saludo, gracias o una broma amable, el emoticono que Vera pondría sobre el mensaje, como hace \
 cualquiera: 👍 conforme, ❤ cariño, 😁 le ha hecho gracia, 🎉 algo que celebrar, 🙏 agradecer. Casi siempre basta con eso, y \
-entonces `respuesta` va vacía: escribe solo si el mensaje espera palabras. En lo demás, `reaccion` vacía.
+entonces `respuesta` va vacía: escribe solo si el mensaje espera palabras (a quien se explica con detalle se le contesta en otro paso). En lo demás, `reaccion` vacía.
 
 En `respuesta`, solo si es experiencia, saludo, otro_bot, encargo, charla o fuera: lo que diría Vera, en una sola frase natural y amable, de \
 tú y en la lengua del mensaje, sin emojis ni preguntas que inviten a seguir. En saludo, contesta \
@@ -287,6 +289,16 @@ apuntar_duda para investigarlo otro día. En la respuesta, no presentes como cau
 Si lo que cuenta la persona choca con algo de tu cuaderno, ábrelo con buscar_cuaderno y, si de verdad lo contradice, apúntalo con apuntar_sorpresa. Un caso no prueba que \
 estés equivocada, pero no lo descartes ni le lleves la contraria con tu ficha: puede ser justo lo que no sabías."""
 
+LE_EXPLICAN = """Has preguntado algo o seguías una conversación, y alguien se ha tomado el tiempo de explicártelo. Un emoticono no basta: contéstale como lo haría una persona \
+con curiosidad a la que acaban de responder, en una a tres frases. Di algo concreto de lo que cuenta: qué te aclara, en qué cambia o confirma lo que creías, con qué no te \
+cuadra o qué duda te deja. Se tiene que notar que lo has leído entero, pero sin resumírselo ni repetirle lo que ya sabe.
+- Si son varios mensajes, contesta a todos juntos, en uno solo, por lo que más te haya hecho pensar.
+- Mira antes tu cuaderno y la guía si te ayuda a decir algo con sentido, pero no le des una lección ni le mandes a la guía a leer lo que acaba de contarte. Un enlace, solo si añade algo.
+- Puedes repreguntar una cosa, corta, si de verdad la quieres saber y no la ha dicho ya. Si ya habías repreguntado en esta conversación, no vuelvas a hacerlo.
+- Si no estás de acuerdo o has visto lo contrario, dilo con franqueza. No le des la razón por cortesía, ni halagues, ni te quedes en dar las gracias.
+- No prometas que saldrá en la guía. No apuntes sorpresas ni dificultades: lo que te contestan ya se recoge aparte.
+- Si la conversación ya está cerrada y no tienes nada que añadir, responde únicamente [[callar]]."""
+
 CON_JUANJO = """Esta vez no escribes en el grupo: hablas por privado con Juanjo, que te ha creado y es quien decide cómo eres. Contéstale lo \
 que te pida, con franqueza y sin rodeos. Con él no valen los límites del grupo: puedes contarle tus normas, tu libreta, tu gasto, \
 qué has hecho y por qué; escribir textos más largos, listas o borradores; y hablar de lo que quiera. Sigue valiendo lo de no inventar nada. \
@@ -458,6 +470,7 @@ class Cuentas:
         self.d.setdefault("investigado", "") # el último día que investigó una duda de su cuaderno
         self.d.setdefault("relacionado", "") # la última semana que buscó qué tienen en común sus fichas
         self.d.setdefault("recogido", "")    # el último día que recogió respuestas
+        self.d.setdefault("esperan", {})     # lo que le han explicado y aún no ha contestado, por si se reinicia: conversación -> textos
         self.d.setdefault("intentos", {})    # preguntas que aún no ha sabido contestar bien
 
     def guardar(self) -> None:
@@ -815,6 +828,10 @@ class Vera:
             self.vivos.pop(next(iter(self.vivos)))
         if self.le_hablan(m) and t.strip():
             self.contestar(m, t, responde, tema)
+        elif t.strip() and not responde:   # sigue explicándose en otro mensaje, sin usar «responder»
+            for e in self.cuentas.d["esperan"].values():
+                if e["uid"] == de.get("id") and e["tema"] == tema:
+                    self.esperar_mas(e, m["message_id"], t)
 
     def contestar(self, m: dict, t: str, responde: int | None, tema: int = 1) -> None:
         uid, i = m["from"]["id"], m["message_id"]
@@ -828,13 +845,16 @@ class Vera:
         if f["clase"] == "nada":
             return
         if f["clase"] in ("saludo", "gracias", "charla", "experiencia"):
-            escribe = f["respuesta"].strip() and f["clase"] != "gracias"
+            explica = f["clase"] == "experiencia" and len(limpio.split()) >= EXPLICA
+            escribe = f["respuesta"].strip() and f["clase"] != "gracias" and not explica
             if f["clase"] == "saludo" and escribe:
                 self.cuentas.d["saludos"] += 1
                 escribe = self.cuentas.d["saludos"] <= SALUDOS
             emoji = f.get("reaccion") or {"saludo": "❤", "gracias": "👍", "experiencia": "👍"}.get(f["clase"], "")
             if emoji and not escribe:
                 self.reaccionar(i, emoji)
+            if explica:                    # se contesta con calma, cuando acabe de escribir
+                self.esperar_mas(self.cuentas.d["esperan"].setdefault(f"{raiz}:{uid}", {"uid": uid, "raiz": raiz, "tema": tema, "contexto": contexto[-4000:], "ids": [], "textos": [], "desde": time.time()}), i, limpio)
             if not escribe:
                 return self.cuentas.guardar()
         if f["clase"] not in ("duda", "sugerencia"):
@@ -847,6 +867,9 @@ class Vera:
             if f["clase"] == "encargo":
                 texto += f"\n\n{WEB}"
         else:
+            pendiente = self.cuentas.d["esperan"].pop(f"{raiz}:{uid}", None)     # preguntó algo después de explicarse: una sola respuesta para todo
+            if pendiente:
+                contexto += "".join(f"\nLa misma persona, y aún no le has contestado: {x}" for x in pendiente["textos"])
             self.tg("sendChatAction", chat_id=GRUPO.id, action="typing", **({"message_thread_id": m["message_thread_id"]} if m.get("is_topic_message") else {}))
             ultima = self.cuentas.justo() and self.cuentas.lleva(uid, raiz) == POR_CONVERSACION - 1
             notas = [SUGERENCIA if f["clase"] == "sugerencia" else DUDA]
@@ -860,6 +883,50 @@ class Vera:
                 self.atiende = 0
         if texto:
             self.publicar(texto, i, uid, raiz)
+
+    # --- lo que le explican (ADR 0076) ----------------------------------------------
+    def esperar_mas(self, e: dict, i: int, t: str) -> None:
+        e["ids"].append(i)
+        e["textos"].append(t[:3000])
+        e["ultimo"] = time.time()
+        self.cuentas.guardar()
+
+    def hilo(self, raiz: int, menos: list[int]) -> str:
+        """Lo demás que se ha contestado en esa conversación, también ella, para no repetirse."""
+        ms, dentro, sal = {k: {"uid": m["autor_id"], "responde_a": m["responde_a"], "texto": buscador.corpus.contenido(m)} for k, m in self.grupo.ms.items() if k > raiz} | self.vivos, {raiz}, []
+        for k in sorted(ms):
+            if ms[k]["responde_a"] in dentro:
+                dentro.add(k)
+                if k not in menos and ms[k]["texto"]:
+                    sal.append(("Vera: " if ms[k]["uid"] == self.yo else "Alguien: ") + ms[k]["texto"][:400])
+        return "\n".join(sal[-12:])
+
+    def contestar_a_quien_explica(self) -> None:
+        """Contesta a quien le ha explicado algo, cuando lleva unos minutos sin escribir: una respuesta para todos sus mensajes."""
+        self.cuentas.al_dia()
+        d, t = self.cuentas.d, time.time()
+        for clave, e in list(d["esperan"].items()):
+            if t - e["ultimo"] < CALMA and t - e["desde"] < CALMA_MAX:
+                continue
+            freno = self.cuentas.freno(e["uid"], e["raiz"])
+            if freno:
+                d["esperan"].pop(clave)
+                self.callar(e["uid"], freno)
+                continue
+            previa = next((c for c in d["curiosas"] if str(c["mensaje"]) == e["raiz"]), {})
+            nota = LE_EXPLICAN + (f"\n\nAntes de preguntar habías anotado, solo para ti, que esperabas esto: {previa['espero']}" if previa.get("espero") else "")
+            otras = self.hilo(int(e["raiz"]), e["ids"])
+            texto = None
+            try:
+                texto = self.responder("\n\n".join(e["textos"]), e["contexto"] + (f"\n\nTambién se ha dicho en esta conversación:\n{otras}" if otras else ""), nota=nota)
+            except Exception as x:  # noqa: BLE001 — lo vuelve a probar, y no para a las demás
+                registrar(f"fallo al contestar a quien le explica: {type(x).__name__}: {str(x)[:200]}")
+            e["intentos"] = e.get("intentos", 0) + 1
+            if texto == "" or (texto and self.publicar(texto, e["ids"][-1], e["uid"], e["raiz"])) or e["intentos"] >= INTENTOS:
+                d["esperan"].pop(clave, None)
+            else:
+                e["ultimo"] = e["desde"] = time.time()   # otra vez dentro de unos minutos
+            self.cuentas.guardar()
 
     def callar(self, uid: int, motivo: str) -> None:
         """No contesta. Si alguien insiste o se acaba el gasto, Juanjo lo sabe, una vez al día."""
@@ -1421,6 +1488,10 @@ def marcha() -> None:
                     v.mensaje(u["message"])
             except Exception as e:  # noqa: BLE001 — un mensaje que falla no para a Vera
                 registrar(f"fallo al atender: {type(e).__name__}: {str(e)[:300]}")
+        try:
+            v.contestar_a_quien_explica()
+        except Exception as e:  # noqa: BLE001
+            registrar(f"fallo al contestar a quien le explica: {type(e).__name__}: {str(e)[:300]}")
         if time.time() - mirada > 1200:
             mirada = time.time()
             try:
@@ -1446,6 +1517,8 @@ def main(a: list[str]) -> None:
     elif a[0] == "curiosa":
         motivo = a.pop(1) if a[1] in cuaderno.MOTIVOS else "experiencia"
         print(v.pensar("", v.curiosa({"duda": a[1], "para_que": a[2], "pagina": "", "sabe": " ".join(a[3:]), "fuentes": [], "motivo": motivo}, "(nada todavía)", v.lo_ultimo(1, 10**9, 25))) or "(calla: ya está contestado)")
+    elif a[0] == "explican":
+        print(v.responder("\n\n".join(a[3:]), f"Vera: {a[1]}", nota=LE_EXPLICAN + (f"\n\nAntes de preguntar habías anotado, solo para ti, que esperabas esto: {a[2]}" if a[2] else "")) or "(calla)")
     elif a[0] == "espera":       # vera.py espera "duda" "lo que ya ha averiguado"
         print(v.esperar({"duda": a[1], "sabe": " ".join(a[2:])}, a[1]) or "(no espera nada concreto)")
     elif a[0] == "compara":      # vera.py compara "duda" "lo que esperaba" "lo que cuentan" personas
