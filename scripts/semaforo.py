@@ -338,10 +338,10 @@ def avisar_rotos(rotos: list[dict], uid: int | None, correo: str) -> bool:
 
 
 def avisos_de_enlaces() -> dict:
-    """Por la mañana: los avisos de la semana y, un mes después, la pregunta a Juanjo. Antes de cada uno se vuelve a
-    mirar el enlace: si ya se abre, no se manda nada y la pasada de la noche lo quita de la lista."""
+    """Por la mañana, los avisos de lo que lleva una semana sin abrirse. Antes de cada uno se vuelve a mirar el enlace:
+    si ya se abre, no se manda nada y la pasada de la noche lo quita de la lista. Al mes, lo retira el bot."""
     d, hoy = enlaces.leer(), datetime.now().date()
-    avisados = preguntados = 0
+    avisados = 0
     grupos: dict = {}   # una persona, un mensaje: la cuenta de Telegram, su correo o, sin ninguno, el recurso
     pendientes = [d["fallos"][n] for n in enlaces.por_avisar(d)]
     filas_api = catalogo_datos.filas() if pendientes else None
@@ -360,16 +360,7 @@ def avisos_de_enlaces() -> dict:
                 f["avisado"] = hoy.isoformat()
             avisados += len(suyos)
         enlaces.guardar(d)  # uno a uno: si algo falla a medias, lo ya mandado no se repite
-    for n in enlaces.por_preguntar(d, hoy):
-        f = d["fallos"][n]
-        if enlaces.sigue_sin_abrirse(f) and JUANJO and telegram(JUANJO, textos.texto(
-                "es", "enlace_pregunta", titulo=f["titulo"], autor=f.get("autor") or "sin nombre", url=f["url"],
-                noches=f["noches"], detalle=f["detalle"], avisado=f"{datetime.fromisoformat(f['avisado']):%d/%m/%Y}"),
-                enlaces.botones(n)):
-            f["preguntado"] = hoy.isoformat()
-            preguntados += 1
-            enlaces.guardar(d)
-    return {"avisados": avisados, "preguntados": preguntados}
+    return {"avisados": avisados}
 
 
 def reloj() -> None:

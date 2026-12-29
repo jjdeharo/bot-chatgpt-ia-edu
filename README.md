@@ -23,7 +23,7 @@ los quita, y los cambios también se pueden pedir con sus palabras (`scripts/cat
 aporta puede pedir una revisión manual (ADR 0004). Tras el alta, le da sitio en el
 [campus](https://vibe-coding-educativo.github.io/app_edu/campus/) del repositorio, y el semáforo de privacidad le hace
 la captura (`scripts/campus.py`, ADR 0067); el anuncio en el grupo lleva su dirección en el campus. Si un enlace
-pasa siete noches seguidas sin abrirse, se avisa a su autor, y un mes después Juanjo decide si se retira
+pasa siete noches seguidas sin abrirse, se avisa a su autor, y un mes después se retira; Juanjo puede restaurarlo
 (`scripts/enlaces.py`, ADR 0080). Cada aportación es solo para los miembros de su grupo.
 Si le piden ayuda para enseñar (ideas, consejo, una clase, una rúbrica), la
 prepara con lo que se ha compartido en los grupos: cada idea con quién la

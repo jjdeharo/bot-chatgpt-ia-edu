@@ -57,7 +57,8 @@ class Enlaces(unittest.TestCase):
                   mock.patch.object(semaforo.catalogo_datos, "enviar_correo", self.enviar_correo),
                   mock.patch.object(catalogo, "DUENOS", d / "catalogo.json"),
                   mock.patch.object(catalogo, "AVISOS", d / "avisos.json"),
-                  mock.patch.object(plazos, "RETIRADOS", d / "retirados.json")):
+                  mock.patch.object(plazos, "RETIRADOS", d / "retirados.json"),
+                  mock.patch.object(enlaces, "RETIRADOS", d / "retirados.json")):
             p.start()
             self.addCleanup(p.stop)
         self.addCleanup(self.tmp.cleanup)
@@ -120,7 +121,7 @@ class Enlaces(unittest.TestCase):
     # --- los avisos ---
     def test_a_las_seis_noches_nada_y_a_las_siete_una_vez(self):
         self.noches(6)
-        self.assertEqual(self.manana(DIA + timedelta(days=5)), {"avisados": 0, "preguntados": 0})
+        self.assertEqual(self.manana(DIA + timedelta(days=5)), {"avisados": 0})
         self.noches(1, DIA + timedelta(days=6))
         self.assertEqual(self.manana(DIA + timedelta(days=6))["avisados"], 2)
         # El autor recibe solo el del enlace roto; Juanjo, ese y el del rechazo.
@@ -210,60 +211,84 @@ class Enlaces(unittest.TestCase):
             self.assertIn(g, self.correos[0][2])
         self.assertEqual([c for c, _, _ in self.mandados], [7, JUANJO, JUANJO, JUANJO])   # Ana; y Roto, Rechazo y las Gemas
 
-    # --- la pregunta y los botones ---
-    def hasta_la_pregunta(self):
-        self.noches(7)
-        self.manana(DIA + timedelta(days=6))
-        self.noches(30, DIA + timedelta(days=7))
-        self.mandados.clear()
-        self.assertEqual(self.manana(DIA + timedelta(days=35))["preguntados"], 0)
-        self.assertEqual(self.manana(DIA + timedelta(days=36))["preguntados"], 1)   # el rechazo no se pregunta
-        self.assertEqual(self.manana(DIA + timedelta(days=37))["preguntados"], 0)
-        chat, texto, botones = self.mandados[-1]
-        self.assertEqual(chat, JUANJO)
-        self.assertIn("¿Lo retiro?", texto)
-        return [x["callback_data"] for x in botones["inline_keyboard"][0]]
-
-    def el_bot(self):
+    # --- la retirada al mes y el botón ---
+    def el_bot(self, *filas):
         b = bot_sin_arrancar()
-        b.hoja = Hoja([fila(ROTO, "Roto")])
-        self.dicho = []
+        b.hoja = Hoja(list(filas) or [fila(ROTO, "Roto"), fila(RECHAZO, "Rechazo")])
+        self.dicho, self.tg, self.falla_telegram = [], [], False
         b.enviar = lambda chat, texto, *a, **k: self.dicho.append((chat, texto))
-        b.tg = lambda *a, **k: {}
+
+        def tg(metodo, **k):
+            self.tg.append((metodo, k))
+            return None if self.falla_telegram else {"message_id": 5}
+        b.tg = tg
         return b
 
-    def test_retirarlo_guarda_la_ficha_y_se_puede_devolver(self):
-        si, _ = self.hasta_la_pregunta()
-        self.assertLessEqual(len(si.encode()), 64)
-        b = self.el_bot()
-        b.boton_enlace(si, {})
-        self.assertEqual(b.hoja.borrados, [ROTO])
-        copia = plazos.leer_retirados()[catalogo.normalizar(ROTO)]
-        self.assertEqual(copia["dueno_uid"], 7)
-        self.assertNotIn(catalogo.normalizar(ROTO), catalogo.leer_duenos()["recursos"])
-        b.boton_enlace(si, {})   # un segundo toque
-        self.assertEqual(b.hoja.borrados, [ROTO])
-        self.assertEqual(plazos.restaurar(ROTO, b.hoja), "Restaurado.")
-        self.assertEqual(catalogo.leer_duenos()["recursos"][catalogo.normalizar(ROTO)], 7)
+    def un_mes(self):
+        self.noches(7)
+        self.manana(DIA + timedelta(days=6))
+        self.noches(30, DIA + timedelta(days=7))   # la última, el día 36: 30 después del aviso
 
-    def test_dejarlo_o_que_ya_se_abra_no_retira_nada(self):
-        si, no = self.hasta_la_pregunta()
+    def test_al_mes_se_retira_solo_y_despues_se_dice(self):
+        self.un_mes()
         b = self.el_bot()
-        b.boton_enlace(no, {})
+        b.retirar_enlaces(DIA + timedelta(days=35))
+        self.assertEqual((b.hoja.borrados, self.tg), ([], []))
+        b.retirar_enlaces(DIA + timedelta(days=36))
+        self.assertEqual(b.hoja.borrados, [ROTO])   # el rechazo no se retira
+        self.assertEqual(plazos.leer_retirados()[catalogo.normalizar(ROTO)]["dueno_uid"], 7)
+        (metodo, k), = self.tg
+        self.assertEqual((metodo, k["chat_id"]), ("sendMessage", JUANJO))
+        self.assertIn(ROTO, k["text"])
+        self.assertEqual(len(k["reply_markup"]["inline_keyboard"]), 1)
+        self.assertLessEqual(len(k["reply_markup"]["inline_keyboard"][0][0]["callback_data"].encode()), 64)
+        b.retirar_enlaces(DIA + timedelta(days=36))   # a la hora siguiente, nada
+        self.assertEqual((len(b.hoja.borrados), len(self.tg)), (1, 1))
+
+    def test_si_ya_se_abre_o_los_datos_son_viejos_no_se_retira(self):
+        self.un_mes()
+        b = self.el_bot()
+        b.retirar_enlaces(DIA + timedelta(days=39))   # tres días sin pasada
         self.responde.clear()
-        b.boton_enlace(si, {})
-        self.assertEqual(b.hoja.borrados, [])
-        self.assertIn("ahora sí se abre", self.dicho[-1][1])
+        b.retirar_enlaces(DIA + timedelta(days=36))
+        self.assertEqual((b.hoja.borrados, self.tg), ([], []))
 
-    def test_solo_juanjo_puede_tocar_los_botones(self):
-        si, _ = self.hasta_la_pregunta()
+    def test_si_telegram_falla_se_dice_en_la_vuelta_siguiente(self):
+        self.un_mes()
         b = self.el_bot()
+        self.falla_telegram = True
+        b.retirar_enlaces(DIA + timedelta(days=36))
+        self.falla_telegram = False
+        b.retirar_enlaces(DIA + timedelta(days=36))
+        b.retirar_enlaces(DIA + timedelta(days=36))
+        self.assertEqual((b.hoja.borrados, len(self.tg)), ([ROTO], 2))
+
+    def test_restaurar_lo_devuelve_y_no_se_vuelve_a_retirar_por_lo_mismo(self):
+        self.un_mes()
+        b = self.el_bot()
+        b.retirar_enlaces(DIA + timedelta(days=36))
+        teclado = self.tg[0][1]["reply_markup"]
+        teclado["inline_keyboard"].append([{"text": "otro", "callback_data": "er:otro"}])
         b.en_hilo = lambda f, *a: f(*a)
         b.antispam = mock.Mock(respuesta=lambda cq: False, deshacer=lambda cq: False)
         b.fijar_lengua = lambda *a: None
-        for uid, borrados in ((7, []), (JUANJO, [ROTO])):
-            b.boton({"id": "1", "from": {"id": uid}, "data": si, "message": {"chat": {"id": uid}, "message_id": 1}})
-            self.assertEqual(b.hoja.borrados, borrados)
+        dato = teclado["inline_keyboard"][0][0]["callback_data"]
+        for uid, altas in ((7, 0), (JUANJO, 1), (JUANJO, 1)):   # otra persona; Juanjo; un segundo toque
+            b.boton({"id": "1", "from": {"id": uid}, "data": dato,
+                     "message": {"chat": {"id": uid}, "message_id": 1, "reply_markup": teclado}})
+            self.assertEqual(len(b.hoja.altas), altas)
+        quedan = next(k for m, k in self.tg if m == "editMessageReplyMarkup")["reply_markup"]["inline_keyboard"]
+        self.assertEqual([f[0]["callback_data"] for f in quedan], ["er:otro"])
+        self.assertIn("vuelve a estar en el repositorio", self.dicho[0][1])
+        self.assertEqual(catalogo.leer_duenos()["recursos"][catalogo.normalizar(ROTO)], 7)
+        # Restaurado «hoy» de verdad: el mismo fallo no se avisa ni se retira; uno de meses después, sí.
+        n, hoy = catalogo.normalizar(ROTO), date.today()
+        f = {"clase": "roto", "noches": 40, "avisado": hoy.isoformat(), "visto": (hoy + timedelta(days=60)).isoformat()}
+        for dias, sale in ((1, []), (20, [n])):
+            d = {"fallos": {n: {**f, "desde": (hoy + timedelta(days=dias)).isoformat()}}}
+            self.assertEqual(enlaces.por_retirar(d, hoy + timedelta(days=60)), sale)
+            d["fallos"][n].pop("avisado")
+            self.assertEqual(enlaces.por_avisar(d), sale)
 
 
 if __name__ == "__main__":

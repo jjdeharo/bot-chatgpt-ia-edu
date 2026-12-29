@@ -124,7 +124,7 @@ El 24-11-2026 Juanjo decidió, por pasos:
   - un 404: «La página no existe».
 
   Los enlaces rotos los llevaba la revisión del repositorio (ADR 0039); desde el 29-12-2026, la propia pasada cuenta
-  las noches que cada uno lleva sin abrirse, avisa y pregunta por la retirada (ADR 0080).
+  las noches que cada uno lleva sin abrirse, avisa y, al mes, se retira (ADR 0080).
 
 ## Consecuencias
 

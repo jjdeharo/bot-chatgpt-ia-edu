@@ -102,7 +102,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.66.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.67.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -1605,33 +1605,74 @@ class Bot:
         registrar(f"plazo {plazo}: {len(r['retirados'])} recursos retirados con la confirmación de Juanjo")
         self.enviar(JUANJO, "\n\n".join(partes))
 
+    def enlaces_si_toca(self) -> None:
+        """Retira los recursos que siguen sin abrirse un mes después del aviso y se lo dice a Juanjo, con un botón para
+        restaurar cada uno (ADR 0080). Se mira una vez por hora, desde las 9:00; lo que tarda va aparte."""
+        if getattr(self, "retirando_enlaces", False) or time.time() - getattr(self, "enlaces_intento", 0) < 3600:
+            return
+        local = plazos.ahora_local()
+        if local.hour * 60 + local.minute < enlaces.HORA or not self.hoja or not JUANJO:
+            return
+        self.retirando_enlaces, self.enlaces_intento = True, time.time()
+
+        def hacer():
+            try:
+                self.retirar_enlaces(local.date())
+            except Exception as error:  # noqa: BLE001 — se reintenta a la hora
+                registrar(f"enlaces: error al retirar: {type(error).__name__}: {error}")
+            finally:
+                self.retirando_enlaces = False
+
+        self.en_hilo(hacer)
+
+    def retirar_enlaces(self, hoy) -> None:
+        d = enlaces.leer()
+        for n in enlaces.por_retirar(d, hoy):
+            f = d["fallos"][n]
+            fila = self.hoja.buscar(n)
+            if not fila or not enlaces.sigue_sin_abrirse(f):   # ya retirado, quitado por su autor o arreglado
+                continue
+            try:
+                plazos.quitar(n, fila, self.hoja, CERROJO, enlace_roto=f["detalle"], informado=False,
+                              retirado=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+                registrar(f"enlaces: retirado por seguir sin abrirse {f['url']}")
+            except Exception as error:  # noqa: BLE001 — los demás siguen; este, a la hora
+                registrar(f"enlaces: no se ha podido retirar {f['url']}: {type(error).__name__}: {error}")
+        # Lo retirado y no contado todavía: si Telegram falla, se le dice en la vuelta siguiente.
+        col = catalogo.COLUMNAS
+        nuevos = [(n, c) for n, c in plazos.leer_retirados().items() if c.get("informado") is False and not self.hoja.buscar(n)]
+        for k in range(0, len(nuevos), 10):
+            tanda = nuevos[k:k + 10]
+            lista = "\n\n".join(f"• «{c['fila'].get(col['titulo'], '')}», de {c['fila'].get(col['autor']) or 'sin nombre'} "
+                                f"({c['enlace_roto']}):\n{c['fila'].get(col['url'], n)}" for n, c in tanda)
+            if self.tg("sendMessage", chat_id=JUANJO, text=textos.texto("es", "enlace_retirados", lista=lista)[:4096],
+                       link_preview_options={"is_disabled": True},
+                       reply_markup=enlaces.botones([(n, c["fila"].get(col["titulo"], "")) for n, c in tanda])):
+                with CERROJO:
+                    copia = plazos.leer_retirados()
+                    for n, _ in tanda:
+                        copia[n]["informado"] = True
+                    plazos.guardar_retirados(copia)
+
     def boton_enlace(self, accion: str, m: dict) -> None:
-        """«Retirarlo» o «Dejarlo», cuando un enlace sigue sin abrirse un mes después del aviso (ADR 0080)."""
-        _, orden, c = (accion.split(":") + ["", ""])[:3]
-        if m:
-            self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],
-                    reply_markup={"inline_keyboard": []})
-        f = enlaces.de_clave(c)
-        if not f:
-            return self.enviar(JUANJO, "Ese enlace ya no está en la lista: se abre otra vez o ya no está en el repositorio.")
-        if orden != "si":
-            registrar(f"enlaces: Juanjo deja en el repositorio {f['url']}")
-            return self.enviar(JUANJO, f"De acuerdo: «{f['titulo']}» se queda. No te vuelvo a preguntar mientras siga igual.")
-        clave = catalogo.normalizar(f["url"])
-        fila = self.hoja.buscar(clave) if self.hoja else None
-        if not fila:
-            return self.enviar(JUANJO, f"No encuentro «{f['titulo']}» en el repositorio: no he retirado nada.")
-        if not enlaces.sigue_sin_abrirse(f):
-            return self.enviar(JUANJO, f"«{f['titulo']}» ahora sí se abre: no lo retiro.")
+        """«Restaurar» un recurso retirado porque su enlace no se abría (ADR 0080)."""
+        c = accion.partition(":")[2]
+        n = next((k for k in plazos.leer_retirados() if enlaces.clave(k) == c), None)
+        if not n or not self.hoja:
+            return self.enviar(JUANJO, "No encuentro esa ficha entre las retiradas.")
+        titulo = plazos.leer_retirados()[n]["fila"].get(catalogo.COLUMNAS["titulo"], n)
         try:
-            plazos.quitar(clave, fila, self.hoja, CERROJO, motivo=f"enlace roto: {f['detalle']}",
-                          retirado=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        except Exception as error:  # noqa: BLE001
-            registrar(f"enlaces: no se ha podido retirar {f['url']}: {type(error).__name__}: {error}")
-            return self.enviar(JUANJO, f"No he podido retirar «{f['titulo']}» ({type(error).__name__}). Sigue en el repositorio.")
-        registrar(f"enlaces: retirado con la confirmación de Juanjo {f['url']}")
-        self.enviar(JUANJO, f"Retirado del repositorio: «{f['titulo']}». Su ficha está guardada; si hay que devolverla, "
-                            "pídeselo al Mochuelo.")
+            dicho = plazos.restaurar(n, self.hoja)
+        except Exception as error:  # noqa: BLE001 — el botón se queda, para repetirlo
+            registrar(f"enlaces: no se ha podido restaurar {n}: {type(error).__name__}: {error}")
+            return self.enviar(JUANJO, f"No he podido restaurar «{titulo}» ({type(error).__name__}). Vuelve a pulsar en un rato.")
+        if m:  # se quita solo su botón: los de los demás siguen valiendo
+            quedan = [f for f in (m.get("reply_markup") or {}).get("inline_keyboard", []) if f[0].get("callback_data") != accion]
+            self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],
+                    reply_markup={"inline_keyboard": quedan})
+        registrar(f"enlaces: Juanjo restaura {n}: {dicho}")
+        self.enviar(JUANJO, f"«{titulo}» vuelve a estar en el repositorio. No lo volveré a retirar mientras siga con el mismo fallo."
+                    if dicho == "Restaurado." else f"«{titulo}»: {dicho}")
 
     def desfijar_plazo(self, plazo: str, r: dict) -> str:
         """Retirado lo de un plazo con aviso fijado en el grupo, lo desfija y dice cómo ha ido ("" si no toca)."""
@@ -2359,7 +2400,7 @@ class Bot:
         if accion.startswith(("pz:", "pzr:", "pzn:")):  # el final del plazo de la revisión (ADR 0039); antes de
             # quitar los botones: marcar uno los cambia en el mismo mensaje
             return self.en_hilo(self.boton_plazo, accion, m) if uid == JUANJO else None
-        if accion.startswith("er:"):  # un enlace que no se abre: retirarlo o dejarlo (ADR 0080)
+        if accion.startswith("er:"):  # un recurso retirado por no abrirse: restaurarlo (ADR 0080)
             return self.en_hilo(self.boton_enlace, accion, m) if uid == JUANJO else None
         if accion.startswith("rpag:"):  # pasar de página cambia la misma lista: no se amontonan mensajes
             return self.en_hilo(self.pagina_recursos, uid, uid, int(accion[5:]), m.get("message_id"))
@@ -3522,6 +3563,7 @@ class Bot:
             self.diario_personas_si_toca()
             self.informe_si_toca()
             self.plazo_si_toca()
+            self.enlaces_si_toca()
             self.antispam.vencidos()  # quien no ha pasado la verificación a tiempo (ADR 0065)
             self.antispam.vetados()  # quien han expulsado a mano de otro grupo (ADR 0066)
             try:

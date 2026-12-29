@@ -5,8 +5,9 @@ La pasada de cada noche del semáforo (ADR 0053) ya abre todas las aplicaciones.
 seguidas lleva cada enlace sin abrirse:
 
 - a las NOCHES noches, se avisa a su autor y a Juanjo;
-- si DIAS días después del aviso sigue igual, se le pregunta a Juanjo si se retira, con dos botones. Nada se retira
-  sin su toque.
+- si DIAS días después del aviso sigue igual, el bot lo retira y se lo dice después a Juanjo, con un botón para
+  restaurarlo (Juanjo, 29-12-2026: «no me preguntes. Primero lo retiras y luego me informas»). Lo que él restaura no se
+  vuelve a avisar ni a retirar mientras siga con el mismo fallo.
 
 Dos clases de fallo:
 
@@ -21,8 +22,8 @@ Lo compartido en Gemini es un caso aparte: responde bien aunque ya no exista, y 
 en la portada. Lo mira el semáforo (semaforo_auditar.gemini_caidos) y aquí llega ya sabido.
 
 datos/semaforo/enlaces.json: {"ultima": fecha de la última noche contada, "fallos": {enlace normalizado: {"url",
-"titulo", "autor", "clase", "detalle", "desde", "noches", "avisado", "preguntado"}}}. Lo escribe solo el contenedor
-del semáforo; el bot lo lee cuando Juanjo pulsa un botón. Un enlace que vuelve a abrirse sale de la lista y, si falla
+"titulo", "autor", "clase", "detalle", "desde", "noches", "visto", "avisado"}}}. Lo escribe solo el contenedor
+del semáforo; el bot lo lee para retirar. Un enlace que vuelve a abrirse sale de la lista y, si falla
 otra vez, empieza de cero.
 
 Solo usa la biblioteca estándar: lo importan el semáforo y el bot, que corren con imágenes distintas.
@@ -41,6 +42,7 @@ from urllib.parse import urlparse
 import semaforo_auditar as sa
 
 ESTADO = Path(__file__).resolve().parent.parent / "datos" / "semaforo" / "enlaces.json"
+RETIRADOS = ESTADO.parent.parent / "retirados.json"   # del bot (plazos.py): lo retirado y lo que Juanjo ha restaurado
 NOCHES = 7
 DIAS = 30
 HORA = 9 * 60           # los avisos salen por la mañana, no a las 3:30
@@ -150,7 +152,7 @@ def anotar(apps: list[dict], vistas: list[dict], hoy: date, mirar=mirar, registr
         if not antes or antes["clase"] != clase:
             antes = {"desde": hoy.isoformat(), "noches": 0}
         fallos[n] = {**antes, "url": a["url"], "titulo": a["titulo"], "autor": a.get("autor", ""), "clase": clase,
-                     "detalle": detalle, "noches": antes["noches"] + 1}
+                     "detalle": detalle, "noches": antes["noches"] + 1, "visto": hoy.isoformat()}
     for n, f in d["fallos"].items():
         if n not in fallos:
             registrar(f"enlaces: ya no falla o ya no está: {f['titulo']}")
@@ -161,26 +163,42 @@ def anotar(apps: list[dict], vistas: list[dict], hoy: date, mirar=mirar, registr
     return d
 
 
+def leer_retirados() -> dict:
+    try:
+        return json.loads(RETIRADOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def restaurado(n: str, f: dict, retirados: dict) -> bool:
+    """¿Lo devolvió Juanjo sabiendo que estaba así? El fallo es el mismo si empezó a contarse a los pocos días de
+    restaurarlo; si se abrió y ha vuelto a caer más tarde, es otro."""
+    cuando = retirados.get(n, {}).get("restaurado")
+    return bool(cuando) and date.fromisoformat(f["desde"]) <= date.fromisoformat(cuando[:10]) + timedelta(days=7)
+
+
 def por_avisar(d: dict) -> list[str]:
-    return [n for n, f in d["fallos"].items() if f["noches"] >= NOCHES and not f.get("avisado")]
+    r = leer_retirados()
+    return [n for n, f in d["fallos"].items() if f["noches"] >= NOCHES and not f.get("avisado") and not restaurado(n, f, r)]
 
 
-def por_preguntar(d: dict, hoy: date) -> list[str]:
-    return [n for n, f in d["fallos"].items() if f["clase"] == "roto" and f.get("avisado") and not f.get("preguntado")
-            and date.fromisoformat(f["avisado"]) + timedelta(days=DIAS) <= hoy]
+def por_retirar(d: dict, hoy: date) -> list[str]:
+    """Rotos, con el aviso mandado hace DIAS o más, y vistos caídos esta misma noche o la anterior: con datos viejos
+    (la pasada parada, Gemini en duda) no se retira nada."""
+    r = leer_retirados()
+    return [n for n, f in d["fallos"].items() if f["clase"] == "roto" and f.get("avisado")
+            and date.fromisoformat(f["avisado"]) + timedelta(days=DIAS) <= hoy
+            and date.fromisoformat(f.get("visto", "2000-01-01")) >= hoy - timedelta(days=1) and not restaurado(n, f, r)]
 
 
-# --- los botones de Juanjo -----------------------------------------------------------------------------------------
+# --- el botón de Juanjo --------------------------------------------------------------------------------------------
 
 def clave(n: str) -> str:
     """Un resumen del enlace, que cabe en los 64 bytes de un botón (como en los avisos del ADR 0013)."""
     return hashlib.sha1(n.encode()).hexdigest()[:12]
 
 
-def botones(n: str) -> dict:
-    return {"inline_keyboard": [[{"text": "Retirarlo", "callback_data": f"er:si:{clave(n)}"},
-                                 {"text": "Dejarlo", "callback_data": f"er:no:{clave(n)}"}]]}
-
-
-def de_clave(c: str) -> dict | None:
-    return next((f for n, f in leer()["fallos"].items() if clave(n) == c), None)
+def botones(retirados: list[tuple[str, str]]) -> dict:
+    """[(enlace normalizado, título)]: un botón para devolver cada uno."""
+    return {"inline_keyboard": [[{"text": f"Restaurar «{titulo[:40]}»", "callback_data": f"er:{clave(n)}"}]
+                                for n, titulo in retirados]}

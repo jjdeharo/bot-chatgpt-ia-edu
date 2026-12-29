@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.67.0 — 2026-12-29
+
+- Un recurso que sigue sin abrirse un mes después de avisar a su autor se retira solo; a Juanjo le llega después, con un botón para restaurarlo (ADR 0080).
+
 ## 1.66.0 — 2026-12-29
 
 - Los recursos compartidos en Gemini que ya no existen cuentan como enlaces rotos, aunque Gemini responda como si estuvieran (ADR 0080).
