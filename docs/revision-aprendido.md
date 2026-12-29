@@ -30,3 +30,6 @@ redescubrirlo (ADR 0061). Lo lee cada revisión antes de empezar. Una línea por
 - 22-12-2026 · Las páginas exportadas tienen desplazamiento suave: capturar el elemento (`locator.screenshot`), no la
   ventana. En EducaBlue, en móvil, hay que cerrar antes el menú, que tapa la página.
 - 22-12-2026 · En el NAS no hay `unzip`: los `.elpx` se leen con `zipfile` de Python.
+- 29-12-2026 · EduMedia-IAG no está en el archivo de memoria-telegram: para buscar a mano en los tres grupos, los
+  `datos/{chatgpt,vce,edumedia}/mensajes.jsonl` de este repositorio, que además llevan autor, enlace y a qué responden.
+  Los textos de la Biblioteca digital, en `datos/chatgpt/pdf-texto/`.
