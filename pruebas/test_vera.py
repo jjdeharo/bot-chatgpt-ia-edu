@@ -500,6 +500,13 @@ class Vera(unittest.TestCase):
             with vera.Vera(None, w).en("chatgpt"): 1 / 0
         self.assertEqual(w.d["en"], "vce")
 
+    def test_quien_insiste_en_otro_grupo_no_pierde_las_respuestas_en_el_suyo(self):
+        v = Falsa("fuera"); di = lambda i: v.mensaje({"message_id": i, "chat": {"id": vera.GRUPOS["chatgpt"].id, "type": "supergroup"}, "from": {"id": 1}, "text": "Vera, ¿quién ganará la liga?"})
+        for i in (1, 2, 3): di(i)
+        self.assertEqual((sum(k.get("chat_id") == vera.GRUPOS["chatgpt"].id for m, k in v.dicho if m == "sendMessage"), v.opus), (1, 0))
+        v.clase = "duda"; v.llega(4); self.assertEqual(len(v.al_grupo()), 1)
+        v.cuentas.d["dia"] = "2020-01-01"; v.cuentas.al_dia(); self.assertEqual(v.cuentas.d["otros"]["chatgpt"]["calladas"], [])
+
     def test_pregunta_en_el_grupo_que_encaja(self):
         real, antes, dia = vera.ahora, vera.CURIOSIDADES, [5]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA); edu = vera.GRUPOS["edumedia"]
         try:

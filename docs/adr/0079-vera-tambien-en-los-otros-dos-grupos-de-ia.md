@@ -10,7 +10,10 @@ entrar, con permiso de Juanjo. Juanjo pidió que pueda escribir también en los 
 ## Decisión
 
 - **En los dos nuevos es una invitada**: contesta si la nombran o le responden, sigue la conversación, hace allí las preguntas que encajen mejor e insiste en ellas una vez.
-  Puede ayudar con el tema de cada grupo (`TRATA`), no solo con crear aplicaciones. La primera vez dice que es una IA y qué cuida.
+  La primera vez dice que es una IA y qué cuida.
+- **Solo ayuda en lo suyo, crear recursos educativos con IA** (Juanjo, el mismo día; la primera versión la dejaba ayudar con el tema de cada grupo). Si le preguntan otra cosa, dice en una
+  frase que de eso no sabe; si insisten, calla ese día en ese grupo, no en los demás. No mantiene conversaciones que no aporten nada a eso.
+- **Lo normal es que pregunte en VCE.** En EduMedia-IAG, solo lo de audio, vídeo o imagen; en ChatGPT-IA-edu, solo lo de metodología o de trabajo en clase.
 - **Lo demás sigue siendo solo de VCE**: contestar lo que lleva horas sin respuesta, el mensaje propio del día y los emoticonos en conversaciones ajenas. Este reparto lo
   eligió el agente, porque Juanjo pidió que pudiera escribir, no que atendiera los tres, y ChatGPT-IA-edu tiene mucho más movimiento.
 - **Una pregunta al día entre los tres.** El grupo lo elige una consulta a Sonnet (`elegir_grupo`); en la duda, VCE. Preguntar en otro no le quita de escribir ese día en VCE.
