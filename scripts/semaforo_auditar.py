@@ -374,6 +374,82 @@ async def auditar_una(sem: asyncio.Semaphore, browser, app: dict) -> dict:
         return res
 
 
+GEMINI_INVENTADO = "https://gemini.google.com/share/000000000000"   # no existe: así se sabe que la señal sigue valiendo
+
+
+def es_gemini(url: str) -> bool:
+    """Un enlace compartido de Gemini (gemini.google.com/share/… o g.co/gemini/share/…)."""
+    u = urlparse(url or "")
+    return (u.hostname or "").lower() in ("gemini.google.com", "g.co") and "/share/" in u.path
+
+
+async def gemini_visita(browser, url: str, espera: float = 30) -> bool | None:
+    """¿Ha dejado de existir? Gemini responde 200 a cualquier dirección. Si lo compartido ya no existe, su programa
+    cambia la página por la portada a los 5-10 s (True); si existe, enseña «Denunciar contenido» (False). Sin ninguna
+    de las dos señales, no se sabe (None) (ADR 0080)."""
+    contexto = await browser.new_context(locale="es-ES")
+    try:
+        async def guardia(ruta):
+            await (ruta.abort() if ruta.request.resource_type in ("image", "media", "font") else ruta.continue_())
+
+        await contexto.route("**/*", guardia)
+        pagina = await contexto.new_page()
+        await pagina.goto(url, wait_until="commit", timeout=25000)
+        fin = asyncio.get_running_loop().time() + espera
+        while asyncio.get_running_loop().time() < fin:
+            await asyncio.sleep(0.5)
+            u = urlparse(pagina.url)
+            if u.hostname == "gemini.google.com" and "/share/" not in u.path:
+                return True
+            try:
+                texto = await asyncio.wait_for(pagina.evaluate("document.body ? document.body.innerText : ''"), 5)
+            except Exception:  # noqa: BLE001 — a mitad de un cambio de página
+                continue
+            if "Denunciar contenido" in texto:
+                return False
+        return None
+    except Exception:  # noqa: BLE001 — sin respuesta clara no se da por caído
+        return None
+    finally:
+        await contexto.close()
+
+
+async def gemini_caidos(urls: list[str], visita=gemini_visita, browser=None) -> dict[str, bool | None] | None:
+    """{enlace: True si ya no existe, False si existe, None si no se sabe}. Para darlo por caído hay que verlo dos
+    veces; las dudas se repiten, hasta cuatro visitas. None entero si esta noche la señal no es de fiar: la dirección
+    inventada parece viva, o hay caídos y ninguno vivo con que comparar (con uno solo, manda la inventada)."""
+    if not urls:
+        return {}
+    if browser is None:
+        from playwright.async_api import async_playwright
+
+        async with async_playwright() as p:
+            abierto = await p.chromium.launch(headless=True)
+            try:
+                return await gemini_caidos(urls, visita, abierto)
+            finally:
+                await abierto.close()
+    turno = asyncio.Semaphore(2)
+
+    async def mirar(u: str) -> bool | None:
+        async with turno:
+            caidas = 0
+            for _ in range(4):
+                r = await visita(browser, u)
+                if r is False:
+                    return False
+                caidas += r is True
+                if caidas == 2:
+                    return True
+            return None
+
+    inventado, *vistos = await asyncio.gather(*[mirar(u) for u in [GEMINI_INVENTADO, *urls]])
+    comparable = False in vistos or (len(vistos) == 1 and inventado is True)
+    if inventado is False or (True in vistos and not comparable):
+        return None
+    return dict(zip(urls, vistos))
+
+
 async def leer_codigo(respuestas: list, host_final: str) -> tuple[set[str], set[str], set[str]]:
     """Busca las firmas en el HTML tal como llega y en los archivos de JavaScript de la propia web. Los de otros
     sitios se quedan fuera: ya se ven por la red, y un vídeo incrustado de YouTube traería el código de Google.

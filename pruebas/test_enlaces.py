@@ -3,6 +3,7 @@
 
     .venv/bin/python -m unittest pruebas/test_enlaces.py
 """
+import asyncio
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,7 @@ import catalogo  # noqa: E402
 import enlaces  # noqa: E402
 import plazos  # noqa: E402
 import semaforo  # noqa: E402
+import semaforo_auditar as auditar  # noqa: E402
 from test_plazos import Hoja, fila  # noqa: E402
 from test_revision import bot_sin_arrancar  # noqa: E402
 
@@ -159,6 +161,54 @@ class Enlaces(unittest.TestCase):
         self.assertEqual(sum("[Prueba" in t for _, t, _ in self.mandados), 1)
         self.manana(DIA + timedelta(days=8))
         self.assertIn(7, [c for c, _, _ in self.mandados])
+
+    # --- lo compartido en Gemini ---
+    def test_gemini_se_reconoce(self):
+        for u in ("https://gemini.google.com/share/1721b0fa918c", "https://g.co/gemini/share/e132c71d26bd"):
+            self.assertTrue(auditar.es_gemini(u))
+        for u in ("https://gemini.google.com/app", "https://g.co/otra", "https://a.github.io/share/x", ""):
+            self.assertFalse(auditar.es_gemini(u))
+
+    def gemini(self, respuestas):
+        """respuestas: lo que da cada visita, en orden; la última se repite."""
+        async def visita(_, u):
+            r = respuestas[u]
+            return r.pop(0) if len(r) > 1 else r[0]
+        return asyncio.run(auditar.gemini_caidos([u for u in respuestas if u != auditar.GEMINI_INVENTADO], visita, "navegador"))
+
+    def test_gemini_caido_solo_si_se_ve_dos_veces_y_la_senal_vale(self):
+        a, b, c, x = "https://g.co/gemini/share/a", "https://g.co/gemini/share/b", "https://g.co/gemini/share/c", auditar.GEMINI_INVENTADO
+        self.assertEqual(self.gemini({x: [True], a: [None, True, True], b: [True, False], c: [None]}), {a: True, b: False, c: None})
+        self.assertEqual(self.gemini({x: [None], a: [True], b: [False]}), {a: True, b: False})   # hay de los dos: vale
+        self.assertIsNone(self.gemini({x: [False], a: [True], b: [False]}))  # la inventada parece viva: no es de fiar
+        self.assertIsNone(self.gemini({x: [True], a: [True], b: [True]}))    # todos a la vez: tampoco
+        self.assertIsNone(self.gemini({x: [True], a: [True], b: [None]}))
+        self.assertEqual(self.gemini({x: [True], a: [True]}), {a: True})     # uno solo: manda la inventada
+        self.assertIsNone(self.gemini({x: [None], a: [True]}))
+
+    def test_gemini_se_cuenta_y_una_noche_en_duda_ni_suma_ni_borra(self):
+        g = "https://g.co/gemini/share/ABC"
+        apps, vistas = APPS + [app(g, "Gema")], VISTAS + [{"http_status": 200}]
+        def noche(k, gemini):
+            return enlaces.anotar(apps, vistas, DIA + timedelta(days=k), mirar=enlaces.mirar, registrar=lambda t: None,
+                                  gemini=gemini)["fallos"].get(catalogo.normalizar(g), {}).get("noches")
+        noches = [{g: True}, {g: True}, None, {g: None}, {g: True}, {g: False}]
+        self.assertEqual([noche(k, n) for k, n in enumerate(noches)], [1, 2, 2, 2, 3, None])
+
+    def test_varios_de_una_persona_van_en_un_solo_mensaje(self):
+        gs = [f"https://gemini.google.com/share/{k}" for k in "abc"]
+        apps, vistas = APPS + [app(g, f"Gema {g[-1]}") for g in gs], VISTAS + [{"http_status": 200}] * 3
+        filas = [fila(ROTO, "Roto")] + [fila(g, "Gema", "maite@x.es") for g in gs]
+        for k in range(7):
+            enlaces.anotar(apps, vistas, DIA + timedelta(days=k), mirar=enlaces.mirar, registrar=lambda t: None, gemini=dict.fromkeys(gs, True))
+        with mock.patch.object(semaforo.catalogo_datos, "filas", lambda: filas), \
+                mock.patch.object(semaforo.catalogo_datos, "correo_de", lambda u: "maite@x.es" if u in gs else ""):
+            self.assertEqual(self.manana(DIA + timedelta(days=6))["avisados"], 5)
+        self.assertEqual(len(self.correos), 1)
+        self.assertIn("3 recursos tuyos", self.correos[0][1])
+        for g in gs:
+            self.assertIn(g, self.correos[0][2])
+        self.assertEqual([c for c, _, _ in self.mandados], [7, JUANJO, JUANJO, JUANJO])   # Ana; y Roto, Rechazo y las Gemas
 
     # --- la pregunta y los botones ---
     def hasta_la_pregunta(self):

@@ -2,6 +2,12 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.66.0 — 2026-12-29
+
+- Los recursos compartidos en Gemini que ya no existen cuentan como enlaces rotos, aunque Gemini responda como si estuvieran (ADR 0080).
+- Si a una persona le fallan varios enlaces, recibe un solo mensaje con todos.
+- El aviso sale ya a los autores, con el texto aprobado por Juanjo.
+
 ## 1.65.0 — 2026-12-29
 
 - Los enlaces del repositorio de VCE que dejan de abrirse: a las siete noches seguidas, aviso a su autor y a Juanjo; un mes después, pregunta a Juanjo si se retiran, con botones (ADR 0080). El aviso a los autores espera a que Juanjo apruebe el texto.

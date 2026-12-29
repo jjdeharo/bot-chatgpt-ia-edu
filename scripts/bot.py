@@ -102,7 +102,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.65.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.66.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -1621,7 +1621,7 @@ class Bot:
         fila = self.hoja.buscar(clave) if self.hoja else None
         if not fila:
             return self.enviar(JUANJO, f"No encuentro «{f['titulo']}» en el repositorio: no he retirado nada.")
-        if not enlaces.mirar(f["url"]):
+        if not enlaces.sigue_sin_abrirse(f):
             return self.enviar(JUANJO, f"«{f['titulo']}» ahora sí se abre: no lo retiro.")
         try:
             plazos.quitar(clave, fila, self.hoja, CERROJO, motivo=f"enlace roto: {f['detalle']}",

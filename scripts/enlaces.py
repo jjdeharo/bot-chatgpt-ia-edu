@@ -17,6 +17,9 @@ Dos clases de fallo:
 Lo que falla en el navegador se vuelve a pedir aquí de forma sencilla, y si así se abre no cuenta: una página que
 tarda demasiado en el navegador, o que lo rechaza, no es un enlace roto.
 
+Lo compartido en Gemini es un caso aparte: responde bien aunque ya no exista, y solo se nota porque el navegador acaba
+en la portada. Lo mira el semáforo (semaforo_auditar.gemini_caidos) y aquí llega ya sabido.
+
 datos/semaforo/enlaces.json: {"ultima": fecha de la última noche contada, "fallos": {enlace normalizado: {"url",
 "titulo", "autor", "clase", "detalle", "desde", "noches", "avisado", "preguntado"}}}. Lo escribe solo el contenedor
 del semáforo; el bot lo lee cuando Juanjo pulsa un botón. Un enlace que vuelve a abrirse sale de la lista y, si falla
@@ -111,20 +114,36 @@ def mirar(url: str) -> tuple[str, str] | None:
         return "roto", "el servidor no responde"
 
 
+def sigue_sin_abrirse(f: dict) -> bool:
+    """Para no avisar ni retirar por algo ya arreglado. Lo de Gemini solo se sabe con el navegador: vale lo que se vio
+    en la última pasada."""
+    return sa.es_gemini(f["url"]) or bool(mirar(f["url"]))
+
+
 # --- la cuenta de cada noche ---------------------------------------------------------------------------------------
 
-def anotar(apps: list[dict], vistas: list[dict], hoy: date, mirar=mirar, registrar=print) -> dict:
-    """Suma una noche a lo que sigue fallando y olvida lo que ya se abre o ya no está en el repositorio."""
+GEMINI = ("roto", "Gemini ya no lo encuentra: se ha borrado o ha dejado de compartirse")
+
+
+def anotar(apps: list[dict], vistas: list[dict], hoy: date, mirar=mirar, registrar=print,
+           gemini: dict[str, bool | None] | None = None) -> dict:
+    """Suma una noche a lo que sigue fallando y olvida lo que ya se abre o ya no está en el repositorio. «gemini» es
+    lo que devuelve gemini_caidos. Lo que esta noche no se ha podido saber se queda como estaba: ni suma ni se borra."""
     d = leer()
     if d["ultima"] == hoy.isoformat():   # una segunda pasada el mismo día no cuenta como otra noche
         return d
-    dudosas = [a for a, r in zip(apps, vistas) if en_la_pasada(r)]
+    dudosas = [a for a, r in zip(apps, vistas) if en_la_pasada(r) and not sa.es_gemini(a["url"])]
     with ThreadPoolExecutor(8) as hilos:
         fallan = [(a, f) for a, f in zip(dudosas, hilos.map(lambda a: mirar(a["url"]), dudosas)) if f]
     if len(fallan) > len(apps) * DEMASIADOS:
         registrar(f"enlaces: fallan {len(fallan)} de {len(apps)}; parece cosa de la conexión y esta noche no cuenta")
         return d
-    fallos = {}
+    de_gemini = {a["url"]: (gemini or {}).get(a["url"]) for a in apps if sa.es_gemini(a["url"])}
+    fallan += [(a, GEMINI) for a in apps if de_gemini.get(a["url"])]
+    dudas = {sa.normalizar_url(u) for u, r in de_gemini.items() if r is None}
+    if dudas:
+        registrar(f"enlaces: {len(dudas)} de {len(de_gemini)} de Gemini sin poder comprobar; se quedan como estaban")
+    fallos = {n: f for n, f in d["fallos"].items() if n in dudas}
     for a, (clase, detalle) in fallan:
         n = sa.normalizar_url(a["url"])
         antes = d["fallos"].get(n)

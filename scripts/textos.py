@@ -167,6 +167,15 @@ ES = {
                           "Si lo arreglas en la misma dirección, no tienes que hacer nada más: lo compruebo cada noche.\n\n"
                           "Si dentro de un mes sigue sin abrirse, puede retirarse del repositorio.\n\n"
                           "Si crees que es un error, escribe a @jjdeharo en Telegram.\n\n{repositorio}"),
+    "enlace_asunto_rotos": "Los enlaces de {n} recursos tuyos no se abren en el Repositorio de Vibe Coding Educativo",
+    "enlace_aviso_rotos": ("Hola. Soy el Bot de IA Educativa, el programa que gestiona el Repositorio de recursos educativos digitales de Vibe Coding Educativo.\n\n"
+                           "Los enlaces de {n} recursos tuyos llevan al menos {noches} noches seguidas sin abrirse:\n\n{lista}\n\n"
+                           "Si los has cambiado de sitio, pon la dirección nueva con /misrecursos en @IAEducativa_bot. Si alguno ya no existe, puedes quitarlo ahí mismo. "
+                           "Si los arreglas en la misma dirección, no tienes que hacer nada más: lo compruebo cada noche.\n\n"
+                           "Los que dentro de un mes sigan sin abrirse pueden retirarse del repositorio.\n\n"
+                           "Si crees que es un error, escribe a @jjdeharo en Telegram.\n\n{repositorio}"),
+    "enlace_a_juanjo_rotos": ("Repositorio de VCE: {n} enlaces de {autor} llevan una semana o más sin abrirse. Aviso a su autor: {via}. "
+                              "Si en un mes siguen igual, te pregunto si los retiro.\n\n{lista}"),
     "enlace_a_juanjo_roto": ("Repositorio de VCE: el enlace de «{titulo}», de {autor}, lleva {noches} noches seguidas sin abrirse ({detalle}). "
                              "Aviso a su autor: {via}. Si en un mes sigue igual, te pregunto si lo retiro.\n{url}"),
     "enlace_a_juanjo_rechazo": ("Repositorio de VCE: el servidor de «{titulo}», de {autor}, lleva {noches} noches seguidas sin dejarme entrar ({detalle}). "

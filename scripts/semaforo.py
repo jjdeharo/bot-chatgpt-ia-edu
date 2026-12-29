@@ -48,7 +48,7 @@ import campus  # noqa: E402
 import catalogo_datos  # noqa: E402
 import enlaces  # noqa: E402
 import textos  # noqa: E402
-from semaforo_auditar import auditar, cargar_catalogo, normalizar_url, url_publica  # noqa: E402
+from semaforo_auditar import auditar, cargar_catalogo, es_gemini, gemini_caidos, normalizar_url, url_publica  # noqa: E402
 from semaforo_reglas import resumen  # noqa: E402
 
 BASE = Path(__file__).resolve().parent.parent
@@ -255,7 +255,9 @@ def pasada(sin_escribir: bool = False) -> dict:
     escribir(AUDITORIA, cache)
     if not sin_escribir:
         try:
-            enlaces.anotar(apps, vistas, datetime.now().date(), registrar=registrar)
+            with CERROJO:
+                caidos = asyncio.run(gemini_caidos([a["url"] for a in apps if es_gemini(a["url"])]))
+            enlaces.anotar(apps, vistas, datetime.now().date(), registrar=registrar, gemini=caidos)
         except Exception as error:  # noqa: BLE001 — la cuenta de los enlaces no puede parar los colores
             registrar(f"enlaces: {type(error).__name__}: {error}")
 
@@ -291,32 +293,48 @@ def pasada(sin_escribir: bool = False) -> dict:
             "rojo": len(avisos_rojo), "bien": len(avisos_bien)}
 
 
-def avisar_enlace(f: dict) -> bool:
-    """A la semana sin abrirse: a su autor y a Juanjo. Un rechazo del servidor, solo a Juanjo. True si queda avisado."""
-    datos = {"titulo": f["titulo"], "url": f["url"], "noches": f["noches"], "detalle": f["detalle"],
-             "autor": f.get("autor") or "sin nombre", "repositorio": REPOSITORIO}
-    if f["clase"] == "rechazo":
-        if AVISOS_ENLACES in ("autores", "juanjo") and JUANJO:
-            return telegram(JUANJO, textos.texto("es", "enlace_a_juanjo_rechazo", **datos))
-        registrar(f"enlaces: rechazo sin contar a Juanjo ({AVISOS_ENLACES or 'solo registro'}): {f['titulo']}")
-        return False
-    texto, asunto = (textos.texto("es", c, **datos) for c in ("enlace_aviso_roto", "enlace_asunto_roto"))
-    uid, hay_correo = dueno_y_correo(f["url"], catalogo_datos.filas())
+def avisar_rechazo(f: dict) -> bool:
+    """El servidor no deja entrar: puede que solo a los programas. Lo sabe Juanjo y nadie más."""
+    if AVISOS_ENLACES in ("autores", "juanjo") and JUANJO:
+        return telegram(JUANJO, textos.texto("es", "enlace_a_juanjo_rechazo", titulo=f["titulo"], url=f["url"],
+                                             autor=f.get("autor") or "sin nombre", noches=f["noches"], detalle=f["detalle"]))
+    registrar(f"enlaces: rechazo sin contar a Juanjo ({AVISOS_ENLACES or 'solo registro'}): {f['titulo']}")
+    return False
+
+
+def avisar_rotos(rotos: list[dict], uid: int | None, correo: str) -> bool:
+    """Los enlaces rotos de una persona, en un solo mensaje, y otro a Juanjo. True si queda avisado."""
+    uno, titulos = rotos[0], ", ".join(f"«{f['titulo']}»" for f in rotos)
+    if len(rotos) == 1:
+        datos = {"titulo": uno["titulo"], "url": uno["url"], "noches": uno["noches"], "detalle": uno["detalle"]}
+        texto = textos.texto("es", "enlace_aviso_roto", repositorio=REPOSITORIO, **datos)
+        asunto = textos.texto("es", "enlace_asunto_roto", titulo=uno["titulo"])
+    else:
+        lista = "\n\n".join(f"• «{f['titulo']}» ({f['detalle']}):\n{f['url']}" for f in rotos)
+        texto = textos.texto("es", "enlace_aviso_rotos", repositorio=REPOSITORIO, n=len(rotos), lista=lista,
+                             noches=min(f["noches"] for f in rotos))
+        asunto = textos.texto("es", "enlace_asunto_rotos", n=len(rotos))
     if AVISOS_ENLACES != "autores":
-        via = "Telegram" if uid else ("correo" if hay_correo else "ninguna vía")
-        registrar(f"enlaces: aviso sin mandar ({AVISOS_ENLACES or 'solo registro'}), iría por {via}: {f['titulo']}")
-        if AVISOS_ENLACES == "juanjo" and JUANJO and not f.get("probado"):
-            f["probado"] = telegram(JUANJO, f"[Prueba: iría por {via} a su autor]\n\n{texto}")
+        via = "Telegram" if uid else ("correo" if correo else "ninguna vía")
+        registrar(f"enlaces: aviso sin mandar ({AVISOS_ENLACES or 'solo registro'}), iría por {via}: {titulos}")
+        if AVISOS_ENLACES == "juanjo" and JUANJO and not all(f.get("probado") for f in rotos):
+            hecho = telegram(JUANJO, f"[Prueba: iría por {via} a su autor]\n\n{texto}")
+            for f in rotos:
+                f["probado"] = hecho
         return False
     via = "Telegram" if uid and telegram(uid, texto) else ""
-    if not via and hay_correo:
+    if not via and correo:
         try:
-            via = "correo" if catalogo_datos.enviar_correo(catalogo_datos.correo_de(f["url"]), asunto, texto) else ""
+            via = "correo" if catalogo_datos.enviar_correo(correo, asunto, texto) else ""
         except Exception as error:  # noqa: BLE001 — sin correo, lo sabe Juanjo
             registrar(f"enlaces: el correo no ha salido: {type(error).__name__}: {error}")
-    registrar(f"enlaces: aviso a su autor por {via or 'ninguna vía'}: {f['titulo']}")
-    contado = telegram(JUANJO, textos.texto("es", "enlace_a_juanjo_roto", via=via or "nadie, no hay forma", **datos)) if JUANJO else False
-    return bool(via) or contado
+    registrar(f"enlaces: aviso a su autor por {via or 'ninguna vía'}: {titulos}")
+    autor, via_dicha = uno.get("autor") or "sin nombre", via or "nadie, no hay forma"
+    if len(rotos) == 1:
+        contar = textos.texto("es", "enlace_a_juanjo_roto", via=via_dicha, autor=autor, **datos)
+    else:
+        contar = textos.texto("es", "enlace_a_juanjo_rotos", via=via_dicha, autor=autor, n=len(rotos), lista=lista)
+    return bool(JUANJO and telegram(JUANJO, contar)) or bool(via)
 
 
 def avisos_de_enlaces() -> dict:
@@ -324,15 +342,27 @@ def avisos_de_enlaces() -> dict:
     mirar el enlace: si ya se abre, no se manda nada y la pasada de la noche lo quita de la lista."""
     d, hoy = enlaces.leer(), datetime.now().date()
     avisados = preguntados = 0
-    for n in enlaces.por_avisar(d):
-        f = d["fallos"][n]
-        if enlaces.mirar(f["url"]) and avisar_enlace(f):
-            f["avisado"] = hoy.isoformat()
-            avisados += 1
+    grupos: dict = {}   # una persona, un mensaje: la cuenta de Telegram, su correo o, sin ninguno, el recurso
+    pendientes = [d["fallos"][n] for n in enlaces.por_avisar(d)]
+    filas_api = catalogo_datos.filas() if pendientes else None
+    for f in pendientes:
+        if not enlaces.sigue_sin_abrirse(f):
+            continue
+        if f["clase"] == "rechazo":
+            grupos[("rechazo", f["url"])] = (None, "", [f])
+            continue
+        uid, hay_correo = dueno_y_correo(f["url"], filas_api)
+        correo = catalogo_datos.correo_de(f["url"]).strip().lower() if hay_correo else ""
+        grupos.setdefault((uid or correo or f["url"],), (uid, correo, []))[2].append(f)
+    for quien, (uid, correo, suyos) in grupos.items():
+        if avisar_rechazo(suyos[0]) if quien[0] == "rechazo" else avisar_rotos(suyos, uid, correo):
+            for f in suyos:
+                f["avisado"] = hoy.isoformat()
+            avisados += len(suyos)
         enlaces.guardar(d)  # uno a uno: si algo falla a medias, lo ya mandado no se repite
     for n in enlaces.por_preguntar(d, hoy):
         f = d["fallos"][n]
-        if enlaces.mirar(f["url"]) and JUANJO and telegram(JUANJO, textos.texto(
+        if enlaces.sigue_sin_abrirse(f) and JUANJO and telegram(JUANJO, textos.texto(
                 "es", "enlace_pregunta", titulo=f["titulo"], autor=f.get("autor") or "sin nombre", url=f["url"],
                 noches=f["noches"], detalle=f["detalle"], avisado=f"{datetime.fromisoformat(f['avisado']):%d/%m/%Y}"),
                 enlaces.botones(n)):
