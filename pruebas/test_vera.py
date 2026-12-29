@@ -425,7 +425,7 @@ class Vera(unittest.TestCase):
     def test_publica_en_el_grupo_solo_si_se_lo_manda_juanjo(self):
         v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); v.vivos[50] = {"uid": 7, "texto": "¿Cómo lo hacéis?", "responde_a": None, "tema": 1}
         v.cuentas.d["curiosas"] = [{"id": "c1", "mensaje": 50, "fecha": v.cuentas.d["dia"]}]; pon = lambda t="Rescato esta.", c=50: v.herramienta("publicar_en_grupo", {"texto": t, "cita": c})
-        self.assertNotIn(vera.PUBLICAR, vera.HERRAMIENTAS)
+        self.assertFalse([h for h in vera.DE_JUANJO if h in vera.HERRAMIENTAS])
         with self.assertRaises(ValueError): pon()                                      # sin una orden suya, no
         v.en_json = lambda *a: {"tipo": "pregunta", "leccion": "", "donde": "grupo", "quita": [], "respuesta": ""}; fallos = []
         def piensa(e, t, privado=False):
@@ -437,6 +437,30 @@ class Vera(unittest.TestCase):
         self.assertEqual(([(k["text"], k["reply_parameters"]) for k in v.al_grupo()], len(fallos)), ([("Rescato esta.", {"message_id": 50})], 3))
         self.assertIn("Publicado: ", v.dicho[-1][1]["text"]); self.assertTrue(v.cuentas.d["curiosas"][0]["insistida"]); self.assertFalse(v.orden)
         with self.assertRaises(ValueError): pon()
+
+    def test_corrige_y_borra_solo_lo_suyo_y_por_orden(self):
+        v = Falsa(); hoy = vera.ahora(); f = lambda h: f"{hoy - timedelta(hours=h):%FT%H:%M}"
+        v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})()
+        v.vivos = {i: {"uid": u, "texto": f"t{i}", "responde_a": None, "tema": 1, "fecha": f(h)} for i, u, h in ((50, 7, 1), (51, 7, 60), (52, 1, 1), (53, 7, 1))}
+        v.cuentas.d.update(suyos=["t50", "t53"], curiosas=[{"id": "c1", "mensaje": 53, "fecha": "2026-01-01", "personas": 0}])
+        hace = lambda n, **x: v.herramienta(n, x)
+        for n, x in (("corregir_mensaje", {"mensaje": 50, "texto": "a"}), ("borrar_mensaje", {"mensaje": 50})):
+            with self.assertRaises(ValueError): hace(n, **x)                           # sin orden, no
+        v.orden = v.manda = True
+        for i in (51, 52, 99):                                                          # viejo, ajeno y desconocido
+            with self.assertRaises(ValueError): hace("borrar_mensaje", mensaje=i)
+        with self.assertRaises(ValueError): hace("corregir_mensaje", mensaje=52, texto="a")
+        with self.assertRaises(ValueError): hace("corregir_mensaje", mensaje=50, texto="https://malo.example")
+        self.assertEqual(v.dicho, [])
+        hace("corregir_mensaje", mensaje=51, texto="mejor"); hace("corregir_mensaje", mensaje=50, texto="nuevo")
+        self.assertEqual(([m for m, _ in v.dicho], v.cuentas.d["suyos"], v.vivos[50]["texto"]), (["editMessageText"] * 2, ["nuevo", "t53"], "nuevo"))
+        hace("borrar_mensaje", mensaje=53); c = v.cuentas.d["curiosas"][0]; self.assertEqual((c["mensaje"], v.cuentas.d["suyos"]), (0, ["nuevo"]))
+        hace("publicar_en_grupo", texto="¿Otra vez?", cita=0); self.assertEqual((c["mensaje"], c["fecha"]), (v.n, v.cuentas.d["dia"]))      # rehecha, sigue siendo su pregunta
+        v.tg = lambda *a, **k: None
+        with self.assertRaises(ValueError): hace("borrar_mensaje", mensaje=50)
+        self.assertIn(50, v.vivos)
+        w = vera.Vera(None, vera.Cuentas(v.cuentas.ruta), None, "verabot", 7)          # tras reiniciarse, los sigue conociendo
+        self.assertEqual((w.vivos[50]["texto"], w.vivos[c["mensaje"]]["texto"], 53 in w.vivos), ("nuevo", "¿Otra vez?", False))
 
     def test_insiste_una_vez_en_lo_que_nadie_contesta(self):
         real, dia = vera.ahora, [6]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)

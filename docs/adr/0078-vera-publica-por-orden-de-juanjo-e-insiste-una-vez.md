@@ -14,7 +14,10 @@ paso suyo cita una pregunta propia. Le dijo «hazlo» y «hazlo tú ahora», y l
 - **Insiste por su cuenta** (`insistir`): si a los dos días no ha contestado nadie, vuelve a pedir respuesta citando su pregunta. Una vez por pregunta, en su horario, y
   ocupa lo suyo de ese día: no publica además otra pregunta. Si no es buen momento o ya está contestada, calla. Si ha insistido por orden de Juanjo, no lo repite.
 - Tras insistir, vuelven a valer dos días las respuestas sueltas que no citan la pregunta.
-- Sigue sin poder cambiar ni borrar lo ya publicado.
+- **Corrige y borra sus mensajes por orden de Juanjo** (`corregir_mensaje`, `borrar_mensaje`; aprobado por él el mismo día, al ver dos mensajes repetidos porque ella no podía
+  quitar el primero). Solo los suyos y solo desde ese chat. Mejor corregir en su sitio, que conserva las respuestas; si pide borrar y volver a publicar, primero borra, y si
+  no puede, no publica el segundo. Telegram no deja que un bot borre lo que tiene más de 48 horas.
+- Guarda sus últimos veinte mensajes en su estado, para encontrarlos aunque se reinicie antes de que lleguen al índice.
 
 Los dos días y la única vez los eligió el agente que lo programó, a partir de «con prudencia».
 
@@ -28,6 +31,8 @@ Los dos días y la única vez los eligió el agente que lo programó, a partir d
 - `pruebas/test_vera.py`: `test_publica_en_el_grupo_solo_si_se_lo_manda_juanjo` y `test_insiste_una_vez_en_lo_que_nadie_contesta`.
 - 29-12-2026, en el NAS con el modelo de verdad, en una copia y sin publicar: ante la orden publica el texto que ya habían visto, citando la pregunta; ante una
   consulta, una opinión o un borrador no publica; y al decirle «publícalo pero más corto», publica el borrador acortado. 0,59 $ las seis consultas.
+- `test_corrige_y_borra_solo_lo_suyo_y_por_orden`. Con el modelo de verdad y sin tocar el grupo (0,66 $): borra y publica en ese orden, corrige en su sitio, y se niega con un mensaje
+  ajeno o de más de 48 horas. Los dos métodos de Telegram, comprobados en el chat privado con Juanjo; **en el grupo, aún no**.
 
 ## Riesgos
 
