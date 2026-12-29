@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.65.0 — 2026-12-29
+
+- Los enlaces del repositorio de VCE que dejan de abrirse: a las siete noches seguidas, aviso a su autor y a Juanjo; un mes después, pregunta a Juanjo si se retiran, con botones (ADR 0080). El aviso a los autores espera a que Juanjo apruebe el texto.
+
 ## 1.64.0 — 2026-12-26
 
 - Vera apunta lo que le falta a la guía cuando lo nota al contestar una duda, y lo tiene delante en la revisión del sábado (ADR 0070).

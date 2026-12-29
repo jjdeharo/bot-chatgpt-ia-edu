@@ -81,6 +81,8 @@ services:
       JUANJO: "218499880"
       # «autores»: avisa a los autores; «juanjo»: se los manda solo a Juanjo, para verlos; vacío: solo el registro.
       AVISOS_SEMAFORO: "autores"  # aprobado por Juanjo el 24-11-2026
+      # Lo mismo, para los enlaces que llevan una semana sin abrirse (ADR 0080).
+      AVISOS_ENLACES: "juanjo"  # «autores», cuando Juanjo apruebe el texto
     volumes:
       - ./repo:/proyecto
       - ./credenciales:/credenciales:ro

@@ -269,6 +269,20 @@ def dueno_de(clave: str, fila: dict) -> int | None:
     return next((int(u) for u, cs in d["correos"].items() if correo and correo in cs), None)
 
 
+def quitar(clave: str, fila: dict, hoja, cerrojo, **datos) -> None:
+    """Guarda la ficha entera, con su dueño y lo que se diga en «datos», y la borra del repositorio. La usan el final
+    de un plazo y los enlaces que no se abren (ADR 0080); las dos se deshacen con restaurar()."""
+    with cerrojo:
+        copia = leer_retirados()
+        copia[clave] = {"fila": fila, "dueno_uid": dueno_de(clave, fila), **datos}
+        guardar_retirados(copia)
+    hoja.borrar(fila.get(catalogo.COLUMNAS["url"]) or clave)
+    with cerrojo:
+        d = catalogo.leer_duenos()
+        d["recursos"].pop(clave, None)
+        catalogo.guardar_duenos(d)
+
+
 def retirar(plazo: str, hoja, cerrojo) -> dict | None:
     """Retira los marcados que siguen pendientes, guardando antes cada ficha. None si ya se decidió."""
     with cerrojo:
@@ -289,16 +303,8 @@ def retirar(plazo: str, hoja, cerrojo) -> dict | None:
             saltados.append(i["titulo"])
             continue
         try:
+            quitar(i["clave"], fila, hoja, cerrojo, aviso=aviso, plazo=plazo, retirado=momento)
             with cerrojo:
-                copia = leer_retirados()
-                copia[i["clave"]] = {"fila": fila, "dueno_uid": dueno_de(i["clave"], fila), "aviso": aviso,
-                                     "plazo": plazo, "retirado": momento}
-                guardar_retirados(copia)
-            hoja.borrar(fila.get(catalogo.COLUMNAS["url"]) or i["url"])
-            with cerrojo:
-                d = catalogo.leer_duenos()
-                d["recursos"].pop(i["clave"], None)
-                catalogo.guardar_duenos(d)
                 a = catalogo.leer_avisos()
                 a[i["clave"]].update(estado="retirado", resuelto=momento)
                 catalogo.guardar_avisos(a)

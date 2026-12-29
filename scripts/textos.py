@@ -159,6 +159,20 @@ ES = {
                             "y su ficha del repositorio ya no lleva ese color. Gracias por arreglarlo.\n\n{repositorio}"),
     "semaforo_a_juanjo_rojo": "Semáforo de privacidad: «{titulo}» ha pasado a rojo. {motivo}. Su enlace sigue activo. Aviso a su autor: {via}.\n{url}",
     "semaforo_a_juanjo_bien": "Semáforo de privacidad: «{titulo}» ya no está en rojo. Aviso a su autor: {via}.\n{url}",
+    # Los enlaces que dejan de abrirse (ADR 0080)
+    "enlace_asunto_roto": "El enlace de «{titulo}» no se abre en el Repositorio de Vibe Coding Educativo",
+    "enlace_aviso_roto": ("Hola. Soy el Bot de IA Educativa, el programa que gestiona el Repositorio de recursos educativos digitales de Vibe Coding Educativo.\n\n"
+                          "El enlace de tu recurso «{titulo}» lleva {noches} noches seguidas sin abrirse ({detalle}):\n{url}\n\n"
+                          "Si lo has cambiado de sitio, pon la dirección nueva con /misrecursos en @IAEducativa_bot. Si ya no existe, puedes quitarlo ahí mismo. "
+                          "Si lo arreglas en la misma dirección, no tienes que hacer nada más: lo compruebo cada noche.\n\n"
+                          "Si dentro de un mes sigue sin abrirse, puede retirarse del repositorio.\n\n"
+                          "Si crees que es un error, escribe a @jjdeharo en Telegram.\n\n{repositorio}"),
+    "enlace_a_juanjo_roto": ("Repositorio de VCE: el enlace de «{titulo}», de {autor}, lleva {noches} noches seguidas sin abrirse ({detalle}). "
+                             "Aviso a su autor: {via}. Si en un mes sigue igual, te pregunto si lo retiro.\n{url}"),
+    "enlace_a_juanjo_rechazo": ("Repositorio de VCE: el servidor de «{titulo}», de {autor}, lleva {noches} noches seguidas sin dejarme entrar ({detalle}). "
+                                "Puede que a las personas sí se les abra. No he avisado a su autor.\n{url}"),
+    "enlace_pregunta": ("Repositorio de VCE: el enlace de «{titulo}», de {autor}, sigue sin abrirse ({detalle}) un mes después del aviso del {avisado}. "
+                        "Lleva {noches} noches seguidas así. ¿Lo retiro? Antes guardo su ficha entera, para poder devolverlo.\n{url}"),
     "sin_minimo": "Todavía no lo añado: el repositorio es para recursos que ya se puedan usar en clase, y a este le falta algo ({motivo}). Cuando lo tengas listo, vuelve a mandarme el enlace. Si crees que me equivoco, pulsa «Pedir una revisión» y lo mirará una persona.",
     "b_pedir_revision": "Pedir una revisión",
     "si_no_lo_lee": "Si crees que el enlace se ve bien y el fallo es mío, pulsa «Pedir una revisión» y lo mirará una persona.",

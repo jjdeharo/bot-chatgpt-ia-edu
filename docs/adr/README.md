@@ -81,5 +81,6 @@
 | [0077](0077-vera-mira-si-sobra-lo-que-va-a-decir.md) | Vera mira si sobra lo que va a decir | aceptado |
 | [0078](0078-vera-publica-por-orden-de-juanjo-e-insiste-una-vez.md) | Vera publica por orden de Juanjo e insiste una vez | aceptado |
 | [0079](0079-vera-tambien-en-los-otros-dos-grupos-de-ia.md) | Vera, también en los otros dos grupos de IA | aceptado |
+| [0080](0080-los-enlaces-del-repositorio-que-dejan-de-abrirse.md) | Los enlaces del repositorio que dejan de abrirse | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

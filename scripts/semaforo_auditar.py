@@ -111,20 +111,23 @@ def firmas_en(texto: str) -> tuple[set[str], set[str]]:
 _PUBLICOS: dict[str, bool] = {}
 
 
-def host_publico(host: str) -> bool:
+def resuelve_publico(host: str) -> bool:
     """¿Todas las direcciones del nombre son públicas? Sin resolver, no: mejor cortar que entrar en casa."""
+    try:
+        ips = {ai[4][0] for ai in socket.getaddrinfo(host, None)}
+        return bool(ips) and all(ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips)
+    except (OSError, ValueError):
+        return False
+
+
+def host_publico(host: str) -> bool:
+    """resuelve_publico, recordando lo ya mirado: una página pide decenas de cosas al mismo servidor."""
     host = (host or "").split(":")[0].strip("[]").lower()
     if not host:
         return False
-    if host in _PUBLICOS:
-        return _PUBLICOS[host]
-    try:
-        ips = {ai[4][0] for ai in socket.getaddrinfo(host, None)}
-        ok = bool(ips) and all(ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips)
-    except (OSError, ValueError):
-        ok = False
-    _PUBLICOS[host] = ok
-    return ok
+    if host not in _PUBLICOS:
+        _PUBLICOS[host] = resuelve_publico(host)
+    return _PUBLICOS[host]
 
 
 def url_publica(url: str) -> bool:

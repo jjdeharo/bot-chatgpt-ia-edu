@@ -12,13 +12,15 @@ trae Chromium. Hace tres cosas:
               POST /campus → hace las capturas que el campus tiene pendientes (ADR 0067): el bot lo pide al
                 colocar un recurso;
               GET /salud;
-            y cada noche, desde las 3:30, hace la pasada y pone al día el campus.
+            y cada noche, desde las 3:30, hace la pasada y pone al día el campus. A las 9:00 avisa de los enlaces
+            que llevan una semana sin abrirse (enlaces.py, ADR 0080).
   pasada    abre todas las aplicaciones del repositorio, escribe en el catálogo (datos/recursos.json
             de app_edu, ADR 0063) las que cambian de color y avisa a sus autores de las que pasan a rojo o dejan de serlo.
   probar    evalúa un enlace y lo enseña, sin escribir nada.
 
 Los avisos a los autores salen según AVISOS_SEMAFORO: «autores» los manda; «juanjo» se los
-manda solo a Juanjo, para verlos; vacío, solo los apunta en el registro.
+manda solo a Juanjo, para verlos; vacío, solo los apunta en el registro. Los de los enlaces que no se abren tienen su
+propio ajuste, AVISOS_ENLACES, con los mismos valores.
 
     python3 scripts/semaforo.py servir
     python3 scripts/semaforo.py pasada [--sin-escribir]
@@ -44,6 +46,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import campus  # noqa: E402
 import catalogo_datos  # noqa: E402
+import enlaces  # noqa: E402
 import textos  # noqa: E402
 from semaforo_auditar import auditar, cargar_catalogo, normalizar_url, url_publica  # noqa: E402
 from semaforo_reglas import resumen  # noqa: E402
@@ -59,6 +62,7 @@ REVISIONES = DATOS / "revisiones.json" # del bot: los rechazos revisados a mano 
 BOT_CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-chatgpt-ia-edu.json"))
 JUANJO = int(os.environ.get("JUANJO", "0") or 0)
 AVISOS = os.environ.get("AVISOS_SEMAFORO", "").strip()
+AVISOS_ENLACES = os.environ.get("AVISOS_ENLACES", "").strip()
 COLS = ("Semáforo de privacidad", "Motivo del semáforo", "Fecha del semáforo")
 ADMITIDA = "Admitida tras revisión manual. "
 HORA_PASADA = 3 * 60 + 30
@@ -84,9 +88,12 @@ def escribir(ruta: Path, datos) -> None:
     tmp.replace(ruta)
 
 
-def telegram(chat: int, texto: str) -> bool:
+def telegram(chat: int, texto: str, botones: dict | None = None) -> bool:
     token = json.loads(BOT_CRED.read_text())["token"]
-    datos = urllib.parse.urlencode({"chat_id": chat, "text": texto, "link_preview_options": '{"is_disabled": true}'})
+    campos = {"chat_id": chat, "text": texto, "link_preview_options": '{"is_disabled": true}'}
+    if botones:  # los atiende el bot, que es el mismo de Telegram
+        campos["reply_markup"] = json.dumps(botones)
+    datos = urllib.parse.urlencode(campos)
     try:
         with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", datos.encode(), timeout=30) as r:
             return json.load(r).get("ok", False)
@@ -246,6 +253,11 @@ def pasada(sin_escribir: bool = False) -> dict:
         registrar(f"  segundo intento: {len(otra_vez)}; siguen sin responder {sum(no_respondio(vistas[k]) for k in otra_vez)}")
     cache = {normalizar_url(r["url"]): r for r in vistas}
     escribir(AUDITORIA, cache)
+    if not sin_escribir:
+        try:
+            enlaces.anotar(apps, vistas, datetime.now().date(), registrar=registrar)
+        except Exception as error:  # noqa: BLE001 — la cuenta de los enlaces no puede parar los colores
+            registrar(f"enlaces: {type(error).__name__}: {error}")
 
     filas, cambios, avisos_rojo, avisos_bien = [], [], [], []
     avisados = leer(AVISADOS, {})
@@ -279,6 +291,57 @@ def pasada(sin_escribir: bool = False) -> dict:
             "rojo": len(avisos_rojo), "bien": len(avisos_bien)}
 
 
+def avisar_enlace(f: dict) -> bool:
+    """A la semana sin abrirse: a su autor y a Juanjo. Un rechazo del servidor, solo a Juanjo. True si queda avisado."""
+    datos = {"titulo": f["titulo"], "url": f["url"], "noches": f["noches"], "detalle": f["detalle"],
+             "autor": f.get("autor") or "sin nombre", "repositorio": REPOSITORIO}
+    if f["clase"] == "rechazo":
+        if AVISOS_ENLACES in ("autores", "juanjo") and JUANJO:
+            return telegram(JUANJO, textos.texto("es", "enlace_a_juanjo_rechazo", **datos))
+        registrar(f"enlaces: rechazo sin contar a Juanjo ({AVISOS_ENLACES or 'solo registro'}): {f['titulo']}")
+        return False
+    texto, asunto = (textos.texto("es", c, **datos) for c in ("enlace_aviso_roto", "enlace_asunto_roto"))
+    uid, hay_correo = dueno_y_correo(f["url"], catalogo_datos.filas())
+    if AVISOS_ENLACES != "autores":
+        via = "Telegram" if uid else ("correo" if hay_correo else "ninguna vía")
+        registrar(f"enlaces: aviso sin mandar ({AVISOS_ENLACES or 'solo registro'}), iría por {via}: {f['titulo']}")
+        if AVISOS_ENLACES == "juanjo" and JUANJO and not f.get("probado"):
+            f["probado"] = telegram(JUANJO, f"[Prueba: iría por {via} a su autor]\n\n{texto}")
+        return False
+    via = "Telegram" if uid and telegram(uid, texto) else ""
+    if not via and hay_correo:
+        try:
+            via = "correo" if catalogo_datos.enviar_correo(catalogo_datos.correo_de(f["url"]), asunto, texto) else ""
+        except Exception as error:  # noqa: BLE001 — sin correo, lo sabe Juanjo
+            registrar(f"enlaces: el correo no ha salido: {type(error).__name__}: {error}")
+    registrar(f"enlaces: aviso a su autor por {via or 'ninguna vía'}: {f['titulo']}")
+    contado = telegram(JUANJO, textos.texto("es", "enlace_a_juanjo_roto", via=via or "nadie, no hay forma", **datos)) if JUANJO else False
+    return bool(via) or contado
+
+
+def avisos_de_enlaces() -> dict:
+    """Por la mañana: los avisos de la semana y, un mes después, la pregunta a Juanjo. Antes de cada uno se vuelve a
+    mirar el enlace: si ya se abre, no se manda nada y la pasada de la noche lo quita de la lista."""
+    d, hoy = enlaces.leer(), datetime.now().date()
+    avisados = preguntados = 0
+    for n in enlaces.por_avisar(d):
+        f = d["fallos"][n]
+        if enlaces.mirar(f["url"]) and avisar_enlace(f):
+            f["avisado"] = hoy.isoformat()
+            avisados += 1
+        enlaces.guardar(d)  # uno a uno: si algo falla a medias, lo ya mandado no se repite
+    for n in enlaces.por_preguntar(d, hoy):
+        f = d["fallos"][n]
+        if enlaces.mirar(f["url"]) and JUANJO and telegram(JUANJO, textos.texto(
+                "es", "enlace_pregunta", titulo=f["titulo"], autor=f.get("autor") or "sin nombre", url=f["url"],
+                noches=f["noches"], detalle=f["detalle"], avisado=f"{datetime.fromisoformat(f['avisado']):%d/%m/%Y}"),
+                enlaces.botones(n)):
+            f["preguntado"] = hoy.isoformat()
+            preguntados += 1
+            enlaces.guardar(d)
+    return {"avisados": avisados, "preguntados": preguntados}
+
+
 def reloj() -> None:
     """Desde las 3:30, una pasada al día. Tres intentos; si fallan los tres, aviso a Juanjo."""
     PASADAS.mkdir(parents=True, exist_ok=True)
@@ -304,6 +367,14 @@ def reloj() -> None:
                 del_campus.write_text(json.dumps(campus_al_dia(), ensure_ascii=False))
             except Exception as error:  # noqa: BLE001
                 registrar(f"campus: {type(error).__name__}: {error}")
+        # Los enlaces que no se abren, una vez al día, por la mañana (ADR 0080).
+        de_enlaces = PASADAS / f"{hoy}.enlaces"
+        if ahora.hour * 60 + ahora.minute >= enlaces.HORA and not de_enlaces.exists():
+            de_enlaces.write_text("")
+            try:
+                de_enlaces.write_text(json.dumps(avisos_de_enlaces(), ensure_ascii=False))
+            except Exception as error:  # noqa: BLE001 — mañana, otra vez
+                registrar(f"enlaces: {type(error).__name__}: {error}")
         for viejo in PASADAS.glob("*"):
             if viejo.stat().st_mtime < time.time() - 30 * 86400:
                 viejo.unlink(missing_ok=True)
