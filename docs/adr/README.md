@@ -82,5 +82,6 @@
 | [0078](0078-vera-publica-por-orden-de-juanjo-e-insiste-una-vez.md) | Vera publica por orden de Juanjo e insiste una vez | aceptado |
 | [0079](0079-vera-tambien-en-los-otros-dos-grupos-de-ia.md) | Vera, también en los otros dos grupos de IA | aceptado |
 | [0080](0080-los-enlaces-del-repositorio-que-dejan-de-abrirse.md) | Los enlaces del repositorio que dejan de abrirse | aceptado |
+| [0081](0081-vera-encarga-cambios-de-la-guia-por-orden-de-juanjo.md) | Vera encarga cambios de la guía por orden de Juanjo | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

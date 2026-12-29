@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.68.0 — 2026-12-29
+
+- Juanjo puede encargar a Vera, por privado, un cambio en la guía para que se haga en el momento, con el borrador que hayan visto (ADR 0081).
+- Vera se acuerda entero del último texto que le ha enseñado a Juanjo, y los fallos de sus herramientas quedan en el registro.
+
 ## 1.67.0 — 2026-12-29
 
 - Un recurso que sigue sin abrirse un mes después de avisar a su autor se retira solo; a Juanjo le llega después, con un botón para restaurarlo (ADR 0080).

@@ -441,6 +441,29 @@ class Vera(unittest.TestCase):
         self.assertIn("Publicado: ", v.dicho[-1][1]["text"]); self.assertTrue(v.cuentas.d["curiosas"][0]["insistida"]); self.assertFalse(v.orden)
         with self.assertRaises(ValueError): pon()
 
+    def test_encarga_cambios_de_la_guia_por_orden_de_juanjo(self):
+        antes, vera.ENCARGOS = vera.ENCARGOS, Path(tempfile.mkdtemp()) / "e.json"
+        try:
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); borrador = "Sin datos. https://www.aepd.es/x.pdf " * 100
+            pon = lambda **k: v.herramienta("encargar_cambio", {"cambio": "Datos del alumnado", "borrador": borrador, "pagina": "publicar", "ahora": True, "sustituye": 0, **k})
+            hay = lambda: [(x["id"], x.get("ahora"), len(x.get("borrador", ""))) for x in vera.json.loads(v.sugerencias.read_text())]
+            with self.assertRaises(ValueError): pon()                                  # sin una orden suya, no
+            v.en_json = lambda *a: {"tipo": "guia", "leccion": "Datos", "donde": "grupo", "quita": [], "respuesta": "El sábado."}
+            di = lambda n, t: v.mensaje({"message_id": n, "chat": {"id": vera.JUANJO, "type": "private"}, "from": {"id": vera.JUANJO}, "text": t})
+            di(47, "haz un apartado de datos"); self.assertEqual(hay(), [(-47, None, 0)])
+            v.en_json = lambda s, t, *a: textos.append(t) or {"tipo": "pregunta", "leccion": "", "donde": "grupo", "quita": [], "respuesta": ""}; textos, fallos = [], []
+            def piensa(e, t, privado=False):
+                for k in ({"sustituye": -1}, {"cambio": " "}, {"borrador": "a" * 8001}, {"sustituye": -47}):
+                    try: pon(**k)
+                    except ValueError as f: fallos.append(str(f))
+                return borrador
+            v.pensar = piensa; di(48, "no, ahora")
+            self.assertEqual((hay(), len(fallos)), ([(-48, True, len(borrador.strip()))], 3))      # el borrador, entero, y en lugar del primero
+            self.assertIn("número -48", v.mis_datos()); self.assertIn("en marcha", v.mis_datos()); vera.ENCARGOS.write_text('{"-48": "hecho: datos"}'); self.assertIn("hecho: datos", v.mis_datos())
+            v.pensar = lambda *a, **k: "Vale."; di(49, "publícalo"); self.assertIn(borrador.strip(), textos[-1])      # se acuerda de todo lo que él está aprobando
+            di(50, "gracias"); self.assertNotIn(borrador.strip(), textos[-1] if len(textos) > 2 else ""); self.assertEqual(v.al_grupo(), [])
+        finally: vera.ENCARGOS = antes
+
     def test_corrige_y_borra_solo_lo_suyo_y_por_orden(self):
         v = Falsa(); hoy = vera.ahora(); f = lambda h: f"{hoy - timedelta(hours=h):%FT%H:%M}"
         v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})()
