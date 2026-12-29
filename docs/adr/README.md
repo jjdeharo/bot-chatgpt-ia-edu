@@ -79,5 +79,6 @@
 | [0075](0075-las-lecciones-de-vera-dicen-donde-valen.md) | Las lecciones de Vera dicen dónde valen | aceptado |
 | [0076](0076-vera-responde-a-quien-le-explica-algo.md) | Vera responde a quien le explica algo | aceptado |
 | [0077](0077-vera-mira-si-sobra-lo-que-va-a-decir.md) | Vera mira si sobra lo que va a decir | aceptado |
+| [0078](0078-vera-publica-por-orden-de-juanjo-e-insiste-una-vez.md) | Vera publica por orden de Juanjo e insiste una vez | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

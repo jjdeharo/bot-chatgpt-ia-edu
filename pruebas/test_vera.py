@@ -422,6 +422,42 @@ class Vera(unittest.TestCase):
             self.assertEqual(v.al_grupo(), [])
         finally: vera.LECCIONES = antes
 
+    def test_publica_en_el_grupo_solo_si_se_lo_manda_juanjo(self):
+        v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); v.vivos[50] = {"uid": 7, "texto": "¿Cómo lo hacéis?", "responde_a": None, "tema": 1}
+        v.cuentas.d["curiosas"] = [{"id": "c1", "mensaje": 50, "fecha": v.cuentas.d["dia"]}]; pon = lambda t="Rescato esta.", c=50: v.herramienta("publicar_en_grupo", {"texto": t, "cita": c})
+        self.assertNotIn(vera.PUBLICAR, vera.HERRAMIENTAS)
+        with self.assertRaises(ValueError): pon()                                      # sin una orden suya, no
+        v.en_json = lambda *a: {"tipo": "pregunta", "leccion": "", "donde": "grupo", "quita": [], "respuesta": ""}; fallos = []
+        def piensa(e, t, privado=False):
+            for x in (("Mira https://malo.example",), ("Hola", 999), (), ()):          # un enlace sin leer, una cita que no existe, bien y otra vez
+                try: pon(*x)
+                except ValueError as f: fallos.append(str(f))
+        v.pensar = piensa
+        v.mensaje({"message_id": 1, "chat": {"id": vera.JUANJO, "type": "private"}, "from": {"id": vera.JUANJO}, "text": "hazlo tú ahora"})
+        self.assertEqual(([(k["text"], k["reply_parameters"]) for k in v.al_grupo()], len(fallos)), ([("Rescato esta.", {"message_id": 50})], 3))
+        self.assertIn("Publicado: ", v.dicho[-1][1]["text"]); self.assertTrue(v.cuentas.d["curiosas"][0]["insistida"]); self.assertFalse(v.orden)
+        with self.assertRaises(ValueError): pon()
+
+    def test_insiste_una_vez_en_lo_que_nadie_contesta(self):
+        real, dia = vera.ahora, [6]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)
+        try:
+            def nueva(**k):
+                v = Falsa(); q = {"id": 50, "autor_id": 7, "fecha": "2027-01-05T15:00", "texto": "¿Cómo lo hacéis?", "responde_a": None, "tema": 1}
+                v._grupo = type("G", (), {"ms": {50: q}, "al_dia": lambda s: None})(); v.pensar = lambda *a: "Rescato esta."
+                v.cuentas.d["curiosas"] = [{"id": "c1", "duda": "x", "para_que": "y", "mensaje": 50, "fecha": "2027-01-05", "personas": 0} | k]
+                return v
+            v = nueva(); v.insistir(); self.assertEqual(v.al_grupo(), [])               # al día siguiente es pronto
+            dia[0] = 7; v.insistir(); v.insistir(); self.assertEqual([k["reply_parameters"] for k in v.al_grupo()], [{"message_id": 50}]); self.assertTrue(v.cuentas.d["propio"])
+            dia[0] = 8; v.insistir(); self.assertEqual(len(v.al_grupo()), 1)             # una vez por pregunta
+            m = lambda i, uid, f, r=None: {"id": i, "autor_id": uid, "fecha": f, "texto": "Con voz", "responde_a": r, "tema": 1}
+            v._grupo.ms.update({x["id"]: x for x in (m(60, 1, "2027-01-07T19:00"), m(61, 7, "2027-01-07T20:00", 50), m(62, 1, "2027-01-08T10:00"), m(63, 2, "2027-01-08T11:00", 61))})
+            self.assertEqual([x["id"] for x in v.contestado(50)], [62, 63])             # y recoge lo que le digan después
+            v = nueva(personas=1); v.insistir(); self.assertEqual(v.al_grupo(), [])
+            v = nueva(); v._grupo.ms[51] = m(51, 1, "2027-01-08T19:00", 50); v.insistir(); self.assertEqual(v.al_grupo(), [])
+            v = nueva(); v.pensar = lambda *a: ""; v.insistir(); self.assertEqual((v.al_grupo(), v.cuentas.d["curiosas"][0]["insistida"], v.cuentas.d["propio"]), ([], "2027-01-08", False))
+            v = nueva(); dia[0] = 12; v.insistir(); self.assertEqual(v.al_grupo(), [])   # ya es vieja
+        finally: vera.ahora = real
+
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])
         self.assertEqual(vera.comprobar("Está en https://bueno.example/a. O en @IAEducativa_bot", "https://bueno.example/a"), "")
