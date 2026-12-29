@@ -465,6 +465,26 @@ class Vera(unittest.TestCase):
         w = vera.Vera(None, vera.Cuentas(v.cuentas.ruta), None, "verabot", 7)          # tras reiniciarse, los sigue conociendo
         self.assertEqual((w.vivos[50]["texto"], w.vivos[c["mensaje"]]["texto"], 53 in w.vivos), ("nuevo", "¿Otra vez?", False))
 
+    def test_cambia_su_perfil_solo_por_orden(self):
+        v = Falsa(); hay, puestos = {("ShortDescription", ""): "Soy Vera."}, []
+        def tg(metodo, language_code, **k):
+            que = metodo[5:]
+            if metodo.startswith("get"): return {"short_description" if que == "ShortDescription" else "description": hay.get((que, language_code), "")}
+            puestos.append(metodo); hay[que, language_code] = next(iter(k.values())); return True
+        v.tg = tg; pon = lambda t, cual="perfil", idioma="": v.herramienta("cambiar_perfil", {"cual": cual, "texto": t, "idioma": idioma})
+        for f in (lambda: pon("a"), lambda: v.herramienta("ver_perfil", {"idioma": ""})):
+            with self.assertRaises(ValueError): f()                                     # sin orden, no
+        v.manda = True
+        for x in (("a" * 121,), ("a" * 513, "inicio"), ("Mira https://malo.example",), ("Escribe a @alguien",), ("a", "perfil", "español")):
+            with self.assertRaises(ValueError): pon(*x)
+        self.assertEqual(puestos, [])
+        self.assertEqual(pon("Estoy en @vceduca"), {"antes": "Soy Vera.", "ahora": "Estoy en @vceduca"}); pon("a" * 512, "inicio"); pon("Sóc la Vera.", idioma="ca")
+        self.assertEqual(v.herramienta("ver_perfil", {"idioma": ""}), {"perfil": "Estoy en @vceduca", "inicio": "a" * 512}); self.assertEqual(hay["ShortDescription", "ca"], "Sóc la Vera.")
+        pon("", idioma="ca"); self.assertEqual(hay["ShortDescription", "ca"], "")
+        v.tg = lambda m, **k: {} if m.startswith("get") else None
+        with self.assertRaises(ValueError): pon("b")
+        self.assertNotIn("cambiar_perfil", [h.get("name") for h in vera.HERRAMIENTAS])   # en los grupos ni la tiene
+
     def test_insiste_una_vez_en_lo_que_nadie_contesta(self):
         real, dia = vera.ahora, [6]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA)
         try:

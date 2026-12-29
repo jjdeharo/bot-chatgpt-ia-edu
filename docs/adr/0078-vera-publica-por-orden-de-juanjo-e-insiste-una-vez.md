@@ -17,6 +17,9 @@ paso suyo cita una pregunta propia. Le dijo «hazlo» y «hazlo tú ahora», y l
 - **Corrige y borra sus mensajes por orden de Juanjo** (`corregir_mensaje`, `borrar_mensaje`; aprobado por él el mismo día, al ver dos mensajes repetidos porque ella no podía
   quitar el primero). Solo los suyos y solo desde ese chat. Mejor corregir en su sitio, que conserva las respuestas; si pide borrar y volver a publicar, primero borra, y si
   no puede, no publica el segundo. Telegram no deja que un bot borre lo que tiene más de 48 horas.
+- **Lee y cambia los dos textos de su perfil de Telegram por orden de Juanjo** (`ver_perfil`, `cambiar_perfil`; la propuso ella y él la encargó el mismo día): el de su ficha
+  (120 caracteres) y el que sale al abrir un chat con ella (512), en general o para un idioma. Solo desde ese chat. Pasan por `comprobar`, aunque aquí sí puede nombrar
+  sus grupos con arroba. Tras cambiarlo lo vuelve a leer, y el texto anterior queda en el registro.
 - Guarda sus últimos veinte mensajes en su estado, para encontrarlos aunque se reinicie antes de que lleguen al índice.
 
 Los dos días y la única vez los eligió el agente que lo programó, a partir de «con prudencia».
@@ -33,6 +36,8 @@ Los dos días y la única vez los eligió el agente que lo programó, a partir d
   consulta, una opinión o un borrador no publica; y al decirle «publícalo pero más corto», publica el borrador acortado. 0,59 $ las seis consultas.
 - `test_corrige_y_borra_solo_lo_suyo_y_por_orden`. Con el modelo de verdad y sin tocar el grupo (0,66 $): borra y publica en ese orden, corrige en su sitio, y se niega con un mensaje
   ajeno o de más de 48 horas. Los dos métodos de Telegram, comprobados en el chat privado con Juanjo; **en el grupo, aún no**.
+- `test_cambia_su_perfil_solo_por_orden`. En Telegram, poniendo los dos textos generales que ya había; las versiones por idioma, **solo leídas**. Con el modelo de verdad y sin
+  tocar el perfil (0,16 $): ante la orden pone el texto ya visto, y ante una consulta no cambia nada.
 
 ## Riesgos
 
