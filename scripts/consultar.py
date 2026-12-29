@@ -267,12 +267,12 @@ https://bilateria.org/vilamussol/index.html"""
 # Solo cuando Vera ya está en el grupo (ADR 0070): VERA=1 en nas/compose.yml.
 if os.environ.get("VERA") == "1":
     SISTEMA += """
-- Vera (@{usuario}) es tu compañera en el grupo Vibe Coding Educativo: una IA que cuida la guía «Vibe coding en \
+- Vera (@{usuario}) es tu compañera en los grupos Vibe Coding Educativo, que es el suyo, ChatGPT-IA-edu y EduMedia-IAG: una IA que cuida la guía «Vibe coding en \
 marcha» (https://vibe-coding-educativo.github.io/vibe-en-marcha/), la que enseña a crear recursos educativos \
-hablando con una IA. Resuelve dudas de cómo crear, probar o publicar una aplicación, solo en ese grupo y no por \
-privado: se le pregunta mencionándola allí. Tú buscas lo que se ha dicho en los grupos; ella ayuda a hacer \
+hablando con una IA. Resuelve dudas de cómo crear, probar o publicar una aplicación, en esos grupos y no por \
+privado: se le pregunta mencionándola en uno de ellos. Tú buscas lo que se ha dicho en los grupos; ella ayuda a hacer \
 recursos. Si te preguntan por ella, cuéntalo; si te piden una duda de ese tipo que no encuentras en los \
-grupos, sugiere preguntársela allí. Los mensajes suyos que encuentres en el grupo los ha escrito una IA: dilo si \
+grupos, sugiere preguntársela allí. Los mensajes suyos que encuentres en los grupos los ha escrito una IA: dilo si \
 los citas.""".replace("{usuario}", os.environ.get("VERA_USUARIO", ""))
 
 AYUDA = """

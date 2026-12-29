@@ -52,6 +52,9 @@ class Falsa(vera.Vera):
     def del_indice(self, i):
         return None
 
+    def elegir_grupo(self, c):
+        return "vce"
+
     def llega(self, i, uid=1, texto="@VeraBot ¿cómo la publico?", responde=None, **de):
         m = {"message_id": i, "chat": {"id": vera.GRUPO.id, "type": "supergroup"}, "from": {"id": uid, **de}, "text": texto}
         if responde:
@@ -481,6 +484,37 @@ class Vera(unittest.TestCase):
             v = nueva(); v.pensar = lambda *a: ""; v.insistir(); self.assertEqual((v.al_grupo(), v.cuentas.d["curiosas"][0]["insistida"], v.cuentas.d["propio"]), ([], "2027-01-08", False))
             v = nueva(); dia[0] = 12; v.insistir(); self.assertEqual(v.al_grupo(), [])   # ya es vieja
         finally: vera.ahora = real
+
+    def test_cada_grupo_lleva_lo_suyo(self):
+        v = Falsa(); d = v.cuentas.d; edu, ia = vera.GRUPOS["edumedia"], vera.GRUPOS["chatgpt"]
+        di = lambda g, i, t="@VeraBot ¿y esto?", r=None: v.mensaje({"message_id": i, "chat": {"id": g.id, "type": "supergroup"}, "from": {"id": 1}, "text": t} | ({"reply_to_message": {"message_id": r, "from": {"id": 7}, "text": "x"}} if r else {}))
+        en = lambda g: [k for m, k in v.dicho if m == "sendMessage" and k["chat_id"] == g.id]
+        v.llega(5); di(edu, 5); di(ia, 5); di(edu, 6, "nada que ver"); v.mensaje({"message_id": 1, "chat": {"id": -5, "type": "supergroup"}, "from": {"id": 1}, "text": "Vera"})
+        self.assertEqual([len(en(g)) for g in (vera.GRUPO, edu, ia)], [1, 1, 1]); self.assertEqual((v.g, d["en"], len(d["mias"])), (vera.GRUPO, "vce", 1))      # el mismo número en tres grupos, sin mezclarse
+        self.assertEqual((len(d["otros"]["edumedia"]["mias"]), d["hoy"], d["fuera"]), (1, 3, 2)); self.assertTrue(v.ha_escrito())
+        with v.en("edumedia"): self.assertEqual((sorted(v.vivos)[:2], v.enlace(v.clave(5)), v.de_clave(v.clave(5))), ([5, 6], f"{edu.enlace}/5", ("edumedia", 5))); self.assertIn("EduMedia-IAG", v.aqui()); self.assertNotIn("Todavía no", v.aqui()); v.cuentas.d["publicados"] = {}; self.assertIn("Todavía no has escrito", v.aqui())
+        self.assertEqual((v.aqui(), v.clave(5), v.clave(-5)), ("", 5, -5))
+        d["en"], v.cuentas.d["otros"]["vce"] = "edumedia", {k: d.pop(k) for k in vera.DE_CADA_GRUPO}; d.update(d["otros"].pop("edumedia")); v.cuentas.guardar()      # se paró a medias en otro grupo
+        w = vera.Cuentas(v.cuentas.ruta); self.assertEqual((w.d["en"], len(w.d["mias"]), sorted(w.d["otros"])), ("vce", 1, ["chatgpt", "edumedia"]))
+        with self.assertRaises(ZeroDivisionError):
+            with vera.Vera(None, w).en("chatgpt"): 1 / 0
+        self.assertEqual(w.d["en"], "vce")
+
+    def test_pregunta_en_el_grupo_que_encaja(self):
+        real, antes, dia = vera.ahora, vera.CURIOSIDADES, [5]; vera.ahora = lambda: datetime(2027, 1, dia[0], 20, tzinfo=vera.ZONA); edu = vera.GRUPOS["edumedia"]
+        try:
+            v = Falsa(); G = lambda: type("G", (), {"ms": {}, "al_dia": lambda s: None})(); v._grupo, g = G(), G(); v.aparte["edumedia"] = (g, {}, {}); vera.CURIOSIDADES = v.cuentas.ruta.with_name("c.json")
+            vera.CURIOSIDADES.write_text(vera.json.dumps([{"id": 1, "duda": "¿voz?", "pagina": "x", "para_que": "x"}])); v.elegir_grupo = lambda c: "edumedia"; v.esperar = lambda *a: ""
+            v.pensar = lambda e, t, *a: "¿Qué voz usáis?" if "<duda>" in t else "Os insisto." if "<pregunta>" in t else "Mirad esto."
+            v.algo_propio(); q = v.n; self.assertEqual((v.dicho[-1][1]["chat_id"], v.al_grupo()), (edu.id, [])); c = v.cuentas.d["curiosas"][-1]; self.assertEqual((c["grupo"], c["mensaje"]), ("edumedia", q))
+            v.algo_propio(); self.assertEqual([k["text"] for k in v.al_grupo()], ["Mirad esto."])          # en su grupo también escribe ese día
+            v.algo_propio(); self.assertEqual(len(v.al_grupo()), 1)
+            m = lambda i, uid, r=None: {"id": i, "autor_id": uid, "fecha": "2027-01-05T21:00", "texto": "Con ElevenLabs", "responde_a": r, "tema": 1}
+            g.ms = {q: m(q, 7)}; dia[0] = 7; v.insistir(); self.assertEqual((v.dicho[-1][1]["chat_id"], v.dicho[-1][1]["reply_parameters"]), (edu.id, {"message_id": q})); self.assertFalse(v.puede_preguntar())
+            g.ms[q + 50] = m(q + 50, 1, q); v.sorprenderse = lambda *a: ""; v.en_json = lambda *a: {"contestan": [q + 50], "resumen": "ElevenLabs"}; dia[0] = 8; v.recoger()
+            x = vera.json.loads(v.experiencias.read_text())[0]; self.assertEqual((x["personas"], v.enlace(x["id"])), (1, f"{edu.enlace}/{q}")); self.assertIn(f"{edu.enlace}/{q}", v.mis_datos()); self.assertEqual(v.cuaderno.d["fichas"][-1]["fuentes"], [f"{edu.enlace}/{q}"])
+            v.orden = v.manda = True; v.herramienta("publicar_en_grupo", {"grupo": "edumedia", "texto": "Hola", "cita": 0}); self.assertEqual(v.dicho[-1][1]["chat_id"], edu.id); self.assertIn(edu.enlace, v.publicado); self.assertIs(v.g, vera.GRUPO)
+        finally: vera.ahora, vera.CURIOSIDADES = real, antes
 
     def test_lo_que_no_puede_salir(self):
         for mal in ("", "a" * 1300, "```js\nx```", "Mira https://malo.example/x", "Pregunta a @alguien_mas"): self.assertTrue(vera.comprobar(mal, "https://bueno.example/a"), mal[:30])
