@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.69.0 — 2026-12-30
+
+- Karla, la ayuda para enseñar, las fichas y los temas sin resolver pasan a Claude Sonnet 5.6, después de comparar sus respuestas con las del 5.5 (ADR 0082).
+
 ## 1.68.0 — 2026-12-29
 
 - Juanjo puede encargar a Vera, por privado, un cambio en la guía para que se haga en el momento, con el borrador que hayan visto (ADR 0081).

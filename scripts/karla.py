@@ -44,7 +44,7 @@ import textos_karla  # noqa: E402
 
 GRUPO = grupos.TODOS["exelearning"]
 DOCS = Path(os.environ.get("DOCS_INDICE", GRUPO.datos / "documentacion"))
-MODELO = os.environ.get("MODELO_KARLA", "claude-sonnet-5-5")
+MODELO = os.environ.get("MODELO_KARLA", "claude-sonnet-5-6")
 MODELO_RESERVA = os.environ.get("MODELO_RESERVA", "claude-haiku-5-5")
 CAMBIO_USD = float(os.environ.get("CAMBIO_USD", "18"))  # desde aquí, Haiku hasta fin de mes
 # Lo de bot.py, con los archivos y el tope de Karla, por debajo del de su espacio de trabajo.

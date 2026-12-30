@@ -31,7 +31,7 @@ vez al día y no dice cuánto se usa ni qué no sabe responder.
    por filas con su cabecera repetida, y la búsqueda puede limitarse a un
    documento (el registro de cambios, el manual…). Al ponerse al día solo se
    recalculan los trozos que cambian.
-4. **Claude Sonnet 5.5, con Claude Haiku 5.5 de reserva.** Sonnet hasta un gasto
+4. **Claude Sonnet 5.6 (ADR 0082), con Claude Haiku 5.5 de reserva.** Sonnet hasta un gasto
    del mes (`CAMBIO_USD`); desde ahí, Haiku hasta el día 1, para no dejar de
    responder, con un tope propio (`TOPE_MES_USD`) y otro en el espacio de
    trabajo «Karla bot» de la consola de Claude.

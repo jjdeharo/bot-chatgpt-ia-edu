@@ -26,7 +26,7 @@ sea el correcto.
 2. **Quién lo hace.** Antes de buscar, una llamada mínima a Haiku (`es_ayuda`,
    unos 0,00003 USD) decide si el mensaje pide ayuda para enseñar, mirando
    también el mensaje anterior para entender un «¿y para primaria?». Si es así,
-   responde Claude Sonnet 5.5 con las instrucciones `AYUDA` y el idioma de la
+   responde Claude Sonnet 5.6 (ADR 0082) con las instrucciones `AYUDA` y el idioma de la
    conversación; si no, Haiku busca como siempre, con las mismas instrucciones
    de antes.
 3. **Las citas las escribe el programa.** Sonnet marca cada fuente como
@@ -78,8 +78,9 @@ sea el correcto.
 
 ## Consecuencias
 
-- Cada petición de este tipo cuesta unos 0,13 USD y tarda unos 30 segundos;
-  con 100 al mes, unos 13 USD, dentro del tope del bot.
+- Cada petición de este tipo cuesta unos 0,23 USD y tarda algo más de un
+  minuto con Sonnet 5.6 (con 5.5, 0,13 USD y 40 segundos); con 100 al mes, unos
+  23 USD, dentro del tope del bot.
 - Pueden quedar detalles inexactos dentro de ideas correctas; cada idea lleva
   su enlace debajo y el bot ya avisa de que conviene comprobarlo.
 - Las búsquedas normales siguen escribiendo autor y fecha con el modelo: si se

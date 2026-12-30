@@ -95,14 +95,14 @@ LARGO_GRUPO = 1500       # lo más que se publica de la pregunta (con imágenes,
 # Dónde se pueden llevar. EduMedia-IAG no, de entrada: es el grupo de Raül Torres y el bot no publica nada allí.
 GRUPOS_PREGUNTAR = set(os.environ.get("GRUPOS_PREGUNTAR", "chatgpt,vce,exelearning").split(","))
 # Las preguntas sin resolver por temas (ADR 0023): con menos de MIN_TEMAS no se llama a la IA.
-MODELO_TEMAS = os.environ.get("MODELO_TEMAS", "claude-sonnet-5-5")
+MODELO_TEMAS = os.environ.get("MODELO_TEMAS", "claude-sonnet-5-6")
 MIN_TEMAS = 5
 VALORAR = {"inline_keyboard": [[{"text": "👍", "callback_data": "val:+"}, {"text": "👎", "callback_data": "val:-"}]]}
 CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-chatgpt-ia-edu.json"))
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.68.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.69.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}

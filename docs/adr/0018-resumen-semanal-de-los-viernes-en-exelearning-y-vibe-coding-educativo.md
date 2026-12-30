@@ -14,7 +14,7 @@ Cada viernes a las 18:00 (hora de Madrid), un mensaje en el tema General del gru
 
 - **eXeLearning, Karla bot**: un resumen corto de la semana, con como mucho 3 novedades
   (versiones, manuales, complementos) y, hasta 6 elementos, las dudas resueltas más útiles,
-  cada una con el enlace al mensaje. Lo elige Claude Sonnet 5.5 leyendo los mensajes de la
+  cada una con el enlace al mensaje. Lo elige Claude Sonnet 5.6 (ADR 0082) leyendo los mensajes de la
   semana, con respuesta en un esquema JSON. El mensaje entero no pasa de 150 palabras, lo que
   cabe en una pantalla de móvil; si se pasa, el programa quita lo último de la lista más larga.
 - **Vibe Coding Educativo, Bot de IA Educativa**: las aplicaciones que han entrado esa semana en

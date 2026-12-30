@@ -21,17 +21,17 @@ ESFUERZO = os.environ.get("ESFUERZO", "medium")
 VUELTAS = 6  # rondas de herramientas como máximo por pregunta
 # La ayuda para enseñar la redacta Sonnet y la revisa otra llamada a Sonnet antes de enviarla (ADR 0011): en
 # las pruebas, Haiku atribuía a una persona lo que había dicho otra, y como revisor dejaba pasar casos así.
-MODELO_AYUDA = os.environ.get("MODELO_AYUDA", "claude-sonnet-5-5")
-MODELO_REVISOR = os.environ.get("MODELO_REVISOR", "claude-sonnet-5-5")
+MODELO_AYUDA = os.environ.get("MODELO_AYUDA", "claude-sonnet-5-6")
+MODELO_REVISOR = os.environ.get("MODELO_REVISOR", "claude-sonnet-5-6")
 TOPE_PERIODO = 1500   # mensajes que lee leer_periodo: un mes normal de los tres grupos cabe
 LARGO_PERIODO = 220   # caracteres de cada mensaje en leer_periodo
 CLAVE = Path(os.environ.get("CLAVE_ANTHROPIC", Path.home() / ".config/credenciales/anthropic-bot.txt"))
-# Precio por millón de tokens (24-10-2026), para llevar la cuenta del gasto.
-PRECIO = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0)}
+# Precio por millón de tokens (30-12-2026), para llevar la cuenta del gasto.
+PRECIO = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.0, 10.0)}
 # La caché de las rondas de una pregunta (ADR 0017): escribir cuesta 1,25 veces la entrada y leer, 0,1 veces
-# en Haiku 5.5 y 0,05 en Sonnet 5.5 (tabla de precios de la caché, 30-10-2026).
+# en Haiku 5.5 y 0,05 en Sonnet 5.6 (tabla de precios de la caché, 30-12-2026).
 ESCRITURA_CACHE = 1.25
-LECTURA_CACHE = {"claude-haiku-5-5": 0.1, "claude-sonnet-5-5": 0.05}
+LECTURA_CACHE = {"claude-haiku-5-5": 0.1, "claude-sonnet-5-6": 0.05}
 CACHE = {"type": "ephemeral"}  # caché automática: la marca avanza sola hasta el último bloque de cada ronda
 
 

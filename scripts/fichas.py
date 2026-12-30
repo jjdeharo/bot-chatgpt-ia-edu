@@ -23,8 +23,8 @@ import libros
 
 PAGINA = "https://chatgpt-ia-edu.github.io/resumen/"
 COPIA = corpus.DATOS / "instrucciones-ficha.md"  # por si la página no responde
-MODELO_FICHA = "claude-sonnet-5-5"
-PRECIO_FICHA = (2.0, 10.0)  # USD por millón de tokens de Sonnet 5.5 (24-10-2026)
+MODELO_FICHA = "claude-sonnet-5-6"
+PRECIO_FICHA = (2.0, 10.0)  # USD por millón de tokens de Sonnet 5.6 (30-12-2026)
 PAGINAS = 30      # lo que se lee del PDF: portada, créditos, índice e introducción
 MAX_TEXTO = 90_000  # caracteres
 

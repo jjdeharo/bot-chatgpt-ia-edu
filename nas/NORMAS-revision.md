@@ -41,7 +41,7 @@ pulsó «Avísame si lo aprendes».
 
 ## Investigar
 
-- Busca en paralelo con subagentes del modelo **Sonnet 5.5** (`model: "sonnet"`): en el código de eXeLearning
+- Busca en paralelo con subagentes del modelo **Sonnet** (`model: "sonnet"`): en el código de eXeLearning
   (`/volume1/docker/memoria-telegram/repos/exelearning`, con sus etiquetas de versión), en su documentación, en sus
   incidencias de GitHub y en los mensajes del grupo (Karla los busca igual: `revision.py preguntar`). Dales el
   encargo concreto y que te devuelvan la conclusión con la prueba (archivo y línea, enlace o mensaje).

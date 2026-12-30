@@ -42,7 +42,7 @@ de su grupo.
    primeros 95 000: una app de un miembro no entró ni con la licencia
    puesta (10-11-2026). Si un código insertado pasa de ese límite, se queda
    con el principio y el final, donde van la línea SPDX y el pie.
-2. **Claude Sonnet 5.5 prepara la ficha** con las listas cerradas del
+2. **Claude Sonnet 5.6 prepara la ficha** (ADR 0082) con las listas cerradas del
    formulario (tipo, niveles, áreas e idiomas), en castellano, la lengua del
    catálogo, aunque el bot hable con cada persona en su idioma (ADR 0005).
    Al principio la ficha seguía el idioma de la app de Telegram, y en la

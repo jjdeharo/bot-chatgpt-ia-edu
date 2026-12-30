@@ -214,7 +214,7 @@ ve agrupadas por temas, con qué las resolvería, escribiendo `/sinresolver` a c
 Sonnet; sin gasto con menos de 5), o con `docker exec bot-chatgpt-ia-edu python bot.py sinresolver` y
 `docker exec karla-bot python karla.py sinresolver` en el NAS (ADR 0023).
 
-Karla bot usa Claude Sonnet 5.5 hasta un gasto del mes y, a partir de ahí, Claude Haiku 5.5
+Karla bot usa Claude Sonnet 5.6 hasta un gasto del mes y, a partir de ahí, Claude Haiku 5.5
 hasta el día 1, con su propio tope.
 
 ## Versiones y pruebas

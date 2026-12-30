@@ -16,7 +16,7 @@ Juanjo («yo estaré atento»), y que descarte lo que no trate de IA educativa.
 - El miembro manda el PDF por privado. El bot comprueba con Claude Haiku 5.5
   (salida JSON estructurada) que trate de IA en educación en sentido amplio y
   que no sea uno de los seis documentos más parecidos de la biblioteca.
-- La ficha la hace Claude Sonnet 5.5 con las instrucciones de la propia página
+- La ficha la hace Claude Sonnet 5.6 (ADR 0082) con las instrucciones de la propia página
   de resúmenes, leídas de ella cada vez (copia local si no responde): mismo
   formato que las fichas hechas a mano y un solo sitio donde cambiarlo. Lee el
   texto de las 30 primeras páginas (pdftotext) y los metadatos del PDF.
