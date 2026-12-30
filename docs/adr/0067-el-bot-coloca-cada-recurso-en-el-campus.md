@@ -42,6 +42,11 @@ da de alta después. Juanjo lo decidió el 08-12-2026: «que lo haga el bot».
    `datos/avisos-campus/<anuncio>.json` y, en su bucle, cada 30 s como mucho, lo borra en cuanto la web lo sirve; a
    las 47 horas, en todo caso, porque a las 48 Telegram ya no le deja. Si su autor quita el anuncio, se quita también
    el aviso. Casi nunca hace falta: el anuncio sale cuando la persona ya ha aprobado el texto, después del alta.
+7. **El anuncio lleva a las dos vistas del repositorio, y no al recurso** (1.71.0, lo pidió Juanjo el 30-12-2026).
+   Sustituye los enlaces del punto 6; lo demás (el aviso, la clave) sigue igual. Primero, la calle, `calle/#<clave>`,
+   que abre la ficha; después, la lista con solo ese recurso, `?solo=<clave en base 36>` (ADR 0009 de `app_edu`), más
+   corto que `?ids=<enlace>` y sin la dirección del recurso a la vista. Si no se puede sacar la clave, las dos páginas
+   generales. Vale también para el texto que se le da a quien lo publica con su cuenta.
 
 ## Evidencia
 

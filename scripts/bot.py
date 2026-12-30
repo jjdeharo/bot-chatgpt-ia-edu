@@ -102,7 +102,7 @@ CRED = Path(os.environ.get("BOT_CRED", Path.home() / ".config/credenciales/bot-c
 BIBLIOTECA = grupos.con_biblioteca()  # ChatGPT-IA-edu
 CATALOGO = grupos.TODOS["vce"]  # el catálogo de recursos es de Vibe Coding Educativo
 # Mientras se prueba, solo responde a estas personas; con ABIERTO=1, a todo miembro de los grupos.
-VERSION = "1.70.1"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
+VERSION = "1.71.0"  # a la vista en la ayuda y en /estado; la etiqueta de git lleva la misma (ADR 0020)
 # La cuenta de Juanjo (avisos, /estado) y las autorizadas en pruebas van en el entorno, no en el código público (ADR 0020).
 JUANJO = int(os.environ.get("JUANJO") or 0)
 AUTORIZADOS = {int(x) for x in os.environ.get("AUTORIZADOS", str(JUANJO or "")).split(",") if x}
@@ -3365,15 +3365,15 @@ class Bot:
         return autor + (f" (@{c['usuario']})" if c.get("usuario") else "")
 
     def texto_compartir(self, uid: int, c: dict, texto: str | None = None) -> str:
-        """El mensaje tal como saldrá: lo que escribe Claude, el enlace del recurso y su sitio en el campus (ADR 0067),
-        con la dirección corta, que vale aunque todavía no esté colocado."""
+        """El mensaje tal como saldrá: lo que escribe Claude y el recurso en la calle del campus y en la lista del
+        repositorio, sin su enlace directo (Juanjo, 30-12-2026; ADR 0067). Sin la clave, las dos páginas generales."""
         if "clave" not in c:
             try:
                 c["clave"] = campus.clave_de(c["ficha"]["url"])
-            except Exception as error:  # noqa: BLE001 — sin el repositorio a mano, el anuncio sale sin el campus
+            except Exception as error:  # noqa: BLE001 — sin el repositorio a mano, el anuncio lleva las páginas generales
                 registrar(f"campus: sin la clave de {c['ficha']['url']}: {type(error).__name__}: {error}")
-        sitio = f"\n\n{self.tx(uid, 'en_campus', enlace=campus.enlace(c['clave']))}" if c.get("clave") else ""
-        return f"{texto or c['texto']}\n\n{c['ficha']['url']}{sitio}"
+        k = c.get("clave", "")
+        return f"{texto or c['texto']}\n\n{self.tx(uid, 'en_repositorio', calle=campus.enlace_calle(k), lista=campus.enlace_lista(k))}"
 
     def aviso_campus(self, uid: int, c: dict, anuncio: int) -> None:
         """Si la web aún no sirve el recurso, un aviso debajo del anuncio, que se borra cuando ya esté en el campus

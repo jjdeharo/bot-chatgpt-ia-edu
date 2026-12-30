@@ -207,12 +207,12 @@ class RehacerElAnuncio(unittest.TestCase):
 
     def test_textos_en_cinco_idiomas(self):
         for lengua in textos.LENGUAS:
-            for clave in ("quitado_grupo", "quitado_grupo_sin_rehacer", "b_rehacer", "en_campus", "aviso_campus"):
+            for clave in ("quitado_grupo", "quitado_grupo_sin_rehacer", "b_rehacer", "en_repositorio", "aviso_campus"):
                 self.assertIn(clave, textos.TEXTOS[lengua], f"{clave} en {lengua}")
 
 
 class SitioEnElCampus(unittest.TestCase):
-    """El anuncio lleva la dirección corta del recurso en el campus y, si la web aún no lo sirve, un aviso que se borra
+    """El anuncio lleva el recurso en la calle del campus y en la lista y, si la web aún no lo sirve, un aviso que se borra
     cuando ya lo sirve (Juanjo, 11-12-2026)."""
     CLAVE = "20261211100000000"
 
@@ -237,12 +237,14 @@ class SitioEnElCampus(unittest.TestCase):
 
     def test_el_anuncio_lleva_el_campus(self):
         texto = self.b.texto_compartir(UID, self.b.compartir[UID])
-        self.assertTrue(texto.endswith(f"{FICHA['url']}\n\n🏫 Su sitio en el campus: {campus.WEB_CAMPUS}#{self.CLAVE}"))
+        self.assertTrue(texto.endswith(f"\n\n🏫 En el campus: {campus.WEB_CALLE}#{self.CLAVE}\n📋 En la lista: {campus.WEB_LISTA}?solo={campus.base36(self.CLAVE)}"))
+        self.assertEqual(int(campus.base36(self.CLAVE), 36), int(self.CLAVE))
+        self.assertNotIn(FICHA["url"], texto)
 
-    def test_sin_clave_sale_sin_campus(self):
+    def test_sin_clave_las_paginas_generales(self):
         with mock.patch.object(campus, "clave_de", side_effect=OSError("sin red")):
             texto = self.b.texto_compartir(UID, self.b.compartir[UID])
-        self.assertTrue(texto.endswith(FICHA["url"]))
+        self.assertTrue(texto.endswith(f"🏫 En el campus: {campus.WEB_CALLE}\n📋 En la lista: {campus.WEB_LISTA}"))
 
     def test_ya_publicado_sin_aviso(self):
         self.servidos.add(self.CLAVE)

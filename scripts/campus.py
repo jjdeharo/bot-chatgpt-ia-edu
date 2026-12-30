@@ -150,7 +150,8 @@ def vivos() -> dict[str, dict]:
 
 
 # --- la dirección de cada recurso en el campus, para el anuncio del bot -------------------------------------------------
-WEB_CAMPUS = "https://vibe-coding-educativo.github.io/app_edu/campus/"
+WEB_LISTA = "https://vibe-coding-educativo.github.io/app_edu/"
+WEB_CALLE = WEB_LISTA + "calle/"
 PUBLICADOS = "https://vibe-coding-educativo.github.io/app_edu/datos/recursos.json"   # lo que ya sirve la web
 
 
@@ -160,13 +161,26 @@ def clave_de(url: str) -> str:
     return next((k for k, r in vivos().items() if cd.normalizar(r.get("url")) == n), "")
 
 
-def enlace(k: str) -> str:
-    """La dirección corta del recurso (campus 1.32.0): lleva a su pared esté donde esté, también en «Novedades»."""
-    return f"{WEB_CAMPUS}#{k}"
+def base36(k: str) -> str:
+    n, s = int(k), ""
+    while n:
+        n, r = divmod(n, 36)
+        s = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + s
+    return s
+
+
+def enlace_calle(k: str = "") -> str:
+    """El recurso en la calle del campus: abre su ficha esté donde esté, también sin colocar. Sin clave, la calle."""
+    return f"{WEB_CALLE}#{k}" if k else WEB_CALLE
+
+
+def enlace_lista(k: str = "") -> str:
+    """El recurso, solo, en la lista del repositorio (app_edu, ADR 0009: «solo», con las claves en base 36)."""
+    return f"{WEB_LISTA}?solo={base36(k)}" if k else WEB_LISTA
 
 
 def publicados() -> set[str]:
-    """Las claves de lo que la web ya sirve. Con ellas, la dirección corta enseña el recurso: el campus lee ese mismo
+    """Las claves de lo que la web ya sirve. Con ellas, los enlaces enseñan el recurso: la calle y la lista leen ese mismo
     archivo, y una alta se publica en uno o dos minutos (medido en diciembre de 2026: de 35 a 61 s)."""
     with urllib.request.urlopen(f"{PUBLICADOS}?t={int(time.time())}", timeout=15) as r:
         doc = json.load(r)
