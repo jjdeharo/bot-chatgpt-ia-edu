@@ -31,7 +31,7 @@ de su grupo.
    petición así fue a la búsqueda y el bot contestó que solo servía para
    buscar. El bot lo abre como cualquier visitante: si el enlace
    no funciona o pide iniciar sesión, lo dice. Si la página no deja ver qué
-   hace el recurso (un GPT, un Gem, una página que solo carga otra), pide el
+   hace el recurso (un GPT, un Gem), pide el
    archivo HTML, un ZIP, el repositorio de GitHub o una explicación. Con un
    repositorio de GitHub lee el README y los archivos principales.
    Con una página de Google Sites lee su texto visible, el código de cada
@@ -42,6 +42,13 @@ de su grupo.
    primeros 95 000: una app de un miembro no entró ni con la licencia
    puesta (10-11-2026). Si un código insertado pasa de ese límite, se queda
    con el principio y el final, donde van la línea SPDX y el pie.
+   En cualquier otra web, si la página tiene poco texto propio (menos de
+   2000 caracteres visibles) y lleva marcos, lee también lo que enseñan (tres
+   como mucho, sin vídeos ni documentos de Google y sin seguir los marcos de
+   dentro) y lo pone delante, porque el código de la página puede llenar él
+   solo el límite. Antes pedía el enlace directo: el recurso de un portal que
+   abre cada uno dentro de su página no se pudo leer, aunque cualquiera lo
+   veía (30-12-2026).
 2. **Claude Sonnet 5.6 prepara la ficha** (ADR 0082) con las listas cerradas del
    formulario (tipo, niveles, áreas e idiomas), en castellano, la lengua del
    catálogo, aunque el bot hable con cada persona en su idioma (ADR 0005).
@@ -320,6 +327,13 @@ contenido sigue con «Cumple».
   licencia, por 0,06 USD. `pruebas/test_google_sites.py` comprueba el código
   insertado tras el de carga, el dominio propio, la web insertada (una sola
   vez, sin YouTube ni Drive), el código muy largo y la página vacía.
+
+30-12-2026 (marcos):
+- Un recurso de un portal, enseñado en un marco: el envoltorio ocupa 111 000
+  caracteres, con 845 visibles, y el recurso, 130 000, con su línea SPDX.
+  `pruebas/test_marcos_pagina.py` comprueba que lo enmarcado va delante, las
+  direcciones relativas y diferidas, lo que no se sigue, una página con texto
+  propio y un marco que no se abre.
 
 30-10-2026 (punto 5c):
 - 29 recursos del repositorio tomados al azar, con la primera versión del

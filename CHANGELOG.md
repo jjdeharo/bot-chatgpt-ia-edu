@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.70.1 — 2026-12-30
+
+- Al añadir un recurso, el bot lee también lo que una página enseña dentro de un marco, en cualquier web y no solo en Google Sites (ADR 0004).
+
 ## 1.70.0 — 2026-12-30
 
 - Todo lo de la guía de vibe coding se lo cuenta Vera a Juanjo por su chat privado, y a ella le pide deshacer un cambio o quitar una lección de los agentes (ADR 0083).

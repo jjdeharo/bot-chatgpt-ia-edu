@@ -417,6 +417,11 @@ MAX_PROGRAMAS = 12         # los programas propios que se leen de una página
 SEGUNDOS_PROGRAMAS = 30
 POCO_TEXTO = 400           # con menos texto visible, la página la dibuja un programa al abrirla
 MAX_CODIGO_PROGRAMAS = 20_000
+TEXTO_ENVOLTORIO = 2_000   # con menos texto visible, lo que enseña una página con marcos está en los marcos
+MAX_ENMARCADO = 60_000     # lo que se lee de los marcos; el resto, hasta MAX_CODIGO, de la página que los lleva
+# Lo que se inserta y no es el recurso: vídeos, documentos de Google, archivos sueltos y medición de visitas.
+NO_ES_RECURSO = re.compile(r"youtube(-nocookie)?\.com|youtu\.be|player\.vimeo\.com|docs\.google\.com|drive\.google\.com|"
+                           r"googletagmanager\.com|\.(png|jpe?g|gif|svg|webp|js|css)(\?|$)")
 
 
 def fragmentos_licencia(texto: str, maximo: int = 10, margen: int = 120) -> str:
@@ -563,7 +568,7 @@ def de_google_sites(final: str, texto: str, profundidad: int = 0) -> str:
         u = q[0] if q else u
         host = urllib.parse.urlsplit(u).hostname or ""
         if (host.endswith(("googleusercontent.com", "gstatic.com", "googleapis.com")) or host in ("sites.google.com", "www.google.com")
-                or re.search(r"youtube\.com|youtu\.be|docs\.google\.com|drive\.google\.com|\.(png|jpe?g|gif|svg|webp|js|css)(\?|$)", u)):
+                or NO_ES_RECURSO.search(u)):
             continue
         if u not in externos:
             externos.append(u)
@@ -576,6 +581,45 @@ def de_google_sites(final: str, texto: str, profundidad: int = 0) -> str:
     if not codigos and not externos:
         partes.append("La página no tiene ningún bloque de código ni ninguna web insertada.")
     return "\n\n".join(partes)[:MAX_CODIGO]
+
+
+def marcos_de(final: str, texto: str) -> list[str]:
+    """Las webs que una página enseña dentro de un marco, si ella misma apenas tiene texto: ahí está el recurso
+    (un portal que abre cada recurso dentro de su página, 30-12-2026)."""
+    limpio = re.sub(r"(?is)<!--.*?-->|<(script|style|noscript|template)\b.*?</\1>", " ", texto)
+    cuerpo = re.search(r"(?is)<body\b.*", limpio)
+    if len(_sin_etiquetas(cuerpo.group(0) if cuerpo else limpio)) >= TEXTO_ENVOLTORIO:
+        return []
+    base = re.search(r"""(?is)<base\b[^>]*\bhref=["']([^"']+)""", limpio)
+    origen = urllib.parse.urljoin(final, html.unescape(base.group(1))) if base else final
+    direcciones = []
+    for etiqueta in re.findall(r"(?is)<i?frame\b[^>]*>", limpio):
+        # Con carga diferida, la dirección va en data-src y src lleva about:blank o nada.
+        for u in re.findall(r"""(?is)\s(?:data-)?src=["']([^"']+)["']""", etiqueta):
+            u = urllib.parse.urljoin(origen, html.unescape(u).strip()).split("#")[0]
+            if (re.match(r"https?://", u) and u != final.split("#")[0] and not NO_ES_RECURSO.search(u)
+                    and u not in direcciones):
+                direcciones.append(u)
+    return direcciones
+
+
+def con_marcos(pagina: str, marcos_pagina: list[str], profundidad: int) -> str:
+    """La página con lo que enseña en sus marcos, que va delante: el código del envoltorio puede llenar él solo
+    MAX_CODIGO. La cabecera sigue siendo la primera, porque de ella sale si la lectura está incompleta."""
+    cabecera, _, resto = pagina.partition("\n\n")
+    leidos, incompleto = [], False
+    for u in marcos_pagina[:3]:
+        try:
+            leido, aviso = leer_url(u, profundidad + 1)
+        except Exception as error:  # noqa: BLE001 — un marco que no se abre no impide leer la página
+            leido, aviso = "", f"No se ha podido abrir ({type(error).__name__})."
+        incompleto = incompleto or not leido or lectura_incompleta(leido)
+        leidos.append(f"--- Lo que la página enseña dentro de un marco: {u} ---\n{leido or aviso or ''}")
+    if incompleto and LECTURA_INCOMPLETA not in cabecera:
+        cabecera += f"\n{LECTURA_INCOMPLETA}no se ha podido ver todo lo que enseña en sus marcos."
+    cada_uno = MAX_ENMARCADO // len(leidos)
+    return "\n\n".join([cabecera, *(t[:cada_uno] for t in leidos),
+                        f"--- La página que lleva los marcos ---\n{resto}"])[:MAX_CODIGO]
 
 
 def leer_url(url: str, profundidad: int = 0) -> tuple[str, str | None]:
@@ -596,7 +640,9 @@ def leer_url(url: str, profundidad: int = 0) -> tuple[str, str | None]:
     texto = contenido.decode("utf-8", "replace") if tipo.startswith("text") or not tipo else ""
     if es_google_sites(final, texto):
         return de_google_sites(final, texto, profundidad), None
-    return componer_pagina(final, texto), None
+    pagina = componer_pagina(final, texto)
+    enmarcadas = [] if profundidad else marcos_de(final, texto)  # una sola vez: no se sigue una cadena de marcos
+    return con_marcos(pagina, enmarcadas, profundidad) if enmarcadas else pagina, None
 
 
 def componer_pagina(final: str, texto: str) -> str:
