@@ -59,6 +59,14 @@ cuatro grupos). «Maxoumillions» y «Jay cracker» no se repiten en el registro
   estaban a medio verificar. No hace falta regla mientras la verificación las pare. Además, «nombre + tres cifras» lo cumplen
   13 personas legítimas que han escrito en los grupos. Si alguna llega a pasar y escribe, mirar qué escribe.
 
+Revisados el 30-12-2026 (registro del 23-12 al 30-12-2026): 7 cuentas en la lista, que son 6 personas. Cinco ya las cubren las
+reglas del 23 y el 26-12 (fotos, stickers y el «chat que se muda»); la otra, un mensaje suelto sin sentido. Ningún caso nuevo
+pendiente, y no han vuelto «Maxoumillions» ni «Jay cracker».
+
+- **Los stickers salen como «NO la quitaría»** en `spam.py nuevas`: el registro de administradores solo guarda
+  `MessageMediaDocument`, sin decir que es un sticker ni el título de su paquete. Una cuenta con muchos seguidos puede estar ya
+  cubierta por las reglas `sticker` o `repetido`: mirar el ADR 0033 antes de darla por colada.
+
 ## Cómo se prueba una regla
 
 - `spam.py probar 'REGEX'`, con la regla escrita igual que irá en `antispam.py` (sin distinguir mayúsculas).
