@@ -464,6 +464,24 @@ class Vera(unittest.TestCase):
             di(50, "gracias"); self.assertNotIn(borrador.strip(), textos[-1] if len(textos) > 2 else ""); self.assertEqual(v.al_grupo(), [])
         finally: vera.ENCARGOS = antes
 
+    def test_todo_lo_de_la_guia_pasa_por_ella(self):
+        d = Path(tempfile.mkdtemp()); antes = vera.AVISOS, vera.CAMBIOS; vera.AVISOS, vera.CAMBIOS = d / "avisos", d / "cambios.json"
+        try:
+            v = Falsa(); v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})(); v.dar_avisos(); self.assertEqual(v.dicho, [])      # sin buzón, nada
+            vera.AVISOS.mkdir(); pon = lambda n: (vera.AVISOS / f"{n}.json").write_text(vera.json.dumps({"tipo": "hecho", "texto": f"Aviso {n}" + "x" * 2000}))
+            v.cuentas.d["privado"] = ["Juanjo: a", "Vera: el borrador"]; pon(1); pon(2); v.dar_avisos(); v.dar_avisos()
+            self.assertEqual([(m, k["chat_id"], k["text"][:7]) for m, k in v.dicho], [("sendMessage", vera.JUANJO, f"Aviso {n}") for n in (1, 2)])      # una sola vez
+            p = v.cuentas.d["privado"]; self.assertEqual((len(p), p[-1]), (4, "Vera: el borrador")); self.assertIn("Aviso 1", p[1])
+            tg, v.tg = v.tg, lambda *a, **k: None; pon(3); v.dar_avisos(); v.tg = tg; v.dar_avisos(); self.assertEqual(v.dicho[-1][1]["text"][:7], "Aviso 3")      # si Telegram falla, se reintenta
+            vera.CAMBIOS.write_text('[{"numero": 25, "titulo": "Fotos", "deshecho": true}, {"numero": 26, "titulo": "Datos", "deshecho": false}]'); self.assertIn("26, Datos", v.mis_datos())
+            with self.assertRaises(ValueError): v.herramienta("deshacer_cambio", {"numero": 26, "motivo": ""})                                           # sin una orden suya, no
+            v.manda, v.pide = True, 70
+            with self.assertRaises(ValueError): v.herramienta("deshacer_cambio", {"numero": 25, "motivo": ""})
+            for _ in (1, 2): v.herramienta("deshacer_cambio", {"numero": 26, "motivo": "complica"})
+            v.herramienta("quitar_leccion_agentes", {"numero": 2, "motivo": ""})
+            self.assertEqual([(x["id"], x["que"], x["numero"], x["motivo"]) for x in vera.json.loads(v.sugerencias.with_name("ordenes.json").read_text())], [("70-deshacer-26", "deshacer", 26, "complica"), ("70-leccion-2", "leccion", 2, "")])
+        finally: vera.AVISOS, vera.CAMBIOS = antes
+
     def test_corrige_y_borra_solo_lo_suyo_y_por_orden(self):
         v = Falsa(); hoy = vera.ahora(); f = lambda h: f"{hoy - timedelta(hours=h):%FT%H:%M}"
         v._grupo = type("G", (), {"ms": {}, "al_dia": lambda s: None})()

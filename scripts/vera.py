@@ -73,6 +73,8 @@ INTENTOS = 3                                         # veces que prueba con una 
 LARGO = 1200                                         # caracteres; más no es un mensaje de chat
 PUBLICA = (11, 19)                                   # entre qué horas escribe algo suyo el día que no ha intervenido
 ENCARGOS = PUBLICADAS.with_name("encargos.json")   # cómo ha acabado cada cambio que Juanjo quería ya (ADR 0081)
+AVISOS = PUBLICADAS.with_name("avisos")   # lo que los agentes de la guía le dejan para que se lo cuente a Juanjo (ADR 0083)
+CAMBIOS = PUBLICADAS.with_name("cambios.json")   # los últimos cambios publicados, con su número
 PORQUES = PUBLICADAS.with_name("porques.json")   # lo que no entendió al leer la guía el sábado, para que lo investigue
 CADA, CADA_SIN_ECO, RECOGE_DIAS, SUELTAS = 1, 5, 7, 48                 # días entre dos preguntas suyas (más, si a las dos últimas no contestó nadie), días que recoge respuestas y horas en que valen las sueltas
 INSISTE = 2                                          # días sin respuesta tras los que vuelve a pedirla, citando su pregunta y una sola vez (ADR 0078)
@@ -373,7 +375,9 @@ También puedes leer con ver_perfil los textos de tu perfil de Telegram y, solo 
 Las correcciones las apunta otro \
 paso de este mismo chat, así que no digas que has apuntado nada, salvo un cambio de la guía o algo de tu cuaderno. \
 Un cambio en la guía lo encargas con encargar_cambio: si lo quiere ya («hazlo», «ahora», «publícalo»), con «ahora»; si completa uno que ya tenías apuntado, sustitúyelo. No le digas que no puedes publicar en la guía ni que \
-se lo pase a otro. Si te pide ver antes el texto, enséñaselo y encárgalo cuando lo apruebe. Al encargarlo, dile que lo escriben, lo examinan y lo publican otros agentes, y que el resultado le llegará por Telegram; no digas que ya está publicado. \
+se lo pase a otro. Si te pide ver antes el texto, enséñaselo y encárgalo cuando lo apruebe. Al encargarlo, dile que lo escriben, lo examinan y lo publican otros agentes, y que se lo contarás tú aquí en cuanto acaben; no digas que ya está publicado. \
+Todo lo de la guía te lo pide a ti y se lo cuentas tú: los avisos y el informe del sábado que ves en este chat son tuyos. Si te manda deshacer un cambio publicado, usa deshacer_cambio con su número, que \
+está en tus datos o en tus avisos, y con su motivo si lo da; si no está claro cuál es, pregúntaselo. Si te manda quitar una lección de los agentes de la guía, quitar_leccion_agentes. No lo mandes al Mochuelo. \
 Si te pide que averigües algo, usa apuntar_duda, y si te cuenta algo que contradice una de tus fichas, apuntar_sorpresa, y dilo. Tus datos de ahora:
 
 {datos}"""
@@ -390,7 +394,7 @@ versión que queda y pon en `quita` el número de la antigua.
 - guia: pide un cambio concreto en la guía, que se hace una vez («en la página de publicar falta un ejemplo»). En `leccion`, qué hay que cambiar, con detalle. Si lo que \
 dice vale para cualquier página de ahora en adelante («en la guía, más ejemplos»), es una leccion con `donde` guia.
 - pregunta: todo lo demás: pregunta algo, te pide algo que hacer ahora, comenta o charla. No apuntes nada y deja `respuesta` vacía. Un encargo \
-para esta vez («escríbeme…», «resume…») no es una lección. También es pregunta un cambio de la guía que quiere ya («hazlo ahora», «no esperes al sábado») o del que quiere ver antes el texto: lo resuelve otro paso. En la duda entre lección y pregunta, pregunta.
+para esta vez («escríbeme…», «resume…») no es una lección. También es pregunta un cambio de la guía que quiere ya («hazlo ahora», «no esperes al sábado») o del que quiere ver antes el texto, deshacer un cambio ya publicado en la guía («deshaz el 26») y quitar una lección de los agentes que la escriben, que no son las de tu libreta: lo resuelve otro paso. En la duda entre lección y pregunta, pregunta.
 
 En `donde`, para qué vale la lección: `grupo`, cómo hablas, preguntas o te portas en Telegram; `guia`, cómo se escribe o qué se decide en la guía (más o menos ejemplos, \
 más corta, otro tono); `ambos`, solo si lo dice para las dos cosas o es un dato o un criterio que sirve igual en las dos. Si no menciona la guía y habla de tus mensajes o tus \
@@ -559,7 +563,12 @@ ENCARGAR = {"name": "encargar_cambio", "description": "Encarga un cambio en la g
                 "ahora": {"type": "boolean", "description": "true solo si lo quiere ya, sin esperar al sábado"},
                 "sustituye": {"type": "integer", "description": "el número de un encargo suyo ya apuntado que este completa o cambia (están en tus datos); 0, si es nuevo"}},
                 "required": ["cambio", "borrador", "pagina", "ahora", "sustituye"]}}
-DE_JUANJO = [*(con_grupo(h) for h in (PUBLICAR, CORREGIR, BORRAR)), VER_PERFIL, CAMBIAR_PERFIL, ENCARGAR]
+DESHACER = {"name": "deshacer_cambio", "description": "Deshace un cambio ya publicado en la guía. Solo si Juanjo lo ordena en lo que te dice ahora. Tarda unos minutos y se lo cuentas aquí al acabar.",
+            "input_schema": {"type": "object", "properties": {"numero": {"type": "integer", "description": "el número del cambio, no el de la versión"},
+                "motivo": {"type": "string", "description": "por qué lo quiere deshacer, solo si lo ha dicho: los agentes aprenden de ello; si no, vacío"}}, "required": ["numero", "motivo"]}}
+QUITAR_LECCION = {"name": "quitar_leccion_agentes", "description": "Quita una lección de los agentes que escriben la guía, las de «HAN APRENDIDO» en el informe del sábado; no las de tu libreta. Solo si Juanjo lo ordena en lo que te dice ahora.",
+                  "input_schema": {"type": "object", "properties": {"numero": {"type": "integer"}, "motivo": {"type": "string", "description": "por qué, solo si lo ha dicho; si no, vacío"}}, "required": ["numero", "motivo"]}}
+DE_JUANJO = [*(con_grupo(h) for h in (PUBLICAR, CORREGIR, BORRAR)), VER_PERFIL, CAMBIAR_PERFIL, ENCARGAR, DESHACER, QUITAR_LECCION]
 DEL_GRUPO = ("apuntar_sugerencia", "apuntar_dificultad")      # son para lo que dice alguien del grupo: con Juanjo no valen
 LO_PIDE = "Lo pide Juanjo, que coordina la guía."
 
@@ -859,6 +868,8 @@ class Vera:
             return self.apuntar_sorpresa(x)
         if nombre == "encargar_cambio":
             return self.encargar(x)
+        if nombre in ("deshacer_cambio", "quitar_leccion_agentes"):
+            return self.ordenar("deshacer" if nombre == "deshacer_cambio" else "leccion", int(x["numero"]), " ".join(x["motivo"].split())[:400])
         if nombre == "publicar_en_grupo":
             return self.publicar_por_orden(x)
         if nombre == "corregir_mensaje":
@@ -901,8 +912,41 @@ class Vera:
         if quita and quita not in [y["id"] for y in self.encargos()]:
             raise ValueError("no hay ningún encargo de Juanjo con ese número: míralo en tus datos o pon 0")
         self.apuntar_en_guia(-self.pide, {"sugerencia": cambio, "pagina": " ".join(x["pagina"].split())[:100], "motivo": LO_PIDE, "borrador": borrador, "ahora": bool(x["ahora"])}, quita=quita)
-        return ("Encargado: se ponen a ello enseguida, o al acabar lo que estén haciendo. Suele tardar entre media hora y dos horas, y a Juanjo le llega por Telegram cómo ha quedado." if x["ahora"]
+        return ("Encargado: se ponen a ello enseguida, o al acabar lo que estén haciendo. Suele tardar entre media hora y dos horas, y le cuentas aquí a Juanjo cómo ha quedado en cuanto acaben." if x["ahora"]
                 else "Apuntado para la revisión del sábado.")
+
+    def ordenar(self, que: str, numero: int, motivo: str) -> str:
+        """Deshacer un cambio de la guía o quitar una lección de sus agentes (ADR 0083). Lo hace guia-vibe, que mira este archivo cada minuto."""
+        if not self.manda:
+            raise ValueError("eso solo lo haces en el chat privado con Juanjo")
+        if que == "deshacer":
+            c = next((c for c in self.cambios() if c["numero"] == numero), None)
+            if c and c["deshecho"]:
+                raise ValueError("ese cambio ya estaba deshecho")
+        self.apuntar_en_guia(f"{self.pide}-{que}-{numero}", {"que": que, "numero": numero, "motivo": motivo}, self.sugerencias.with_name("ordenes.json"))
+        return "Encargado. Se hace en unos minutos, o al acabar lo que estén haciendo los agentes, y entonces se lo cuentas aquí. Aún no está hecho."
+
+    @staticmethod
+    def cambios() -> list[dict]:
+        return json.loads(CAMBIOS.read_text()) if CAMBIOS.exists() else []
+
+    def dar_avisos(self) -> None:
+        """Le cuenta a Juanjo lo que han dejado los agentes de la guía, a cualquier hora y sin gastar en IA. Lo que no llega se reintenta; a la media hora lo manda guia-vibe por otra vía."""
+        ruta = self.sugerencias.with_name("avisos-dichos.json")
+        dichos = json.loads(ruta.read_text()) if ruta.exists() else []
+        for f in sorted(AVISOS.glob("*.json")):
+            if f.stem in dichos:
+                continue
+            texto = json.loads(f.read_text())["texto"]
+            if not self.tg("sendMessage", chat_id=JUANJO, text=texto[:4000], link_preview_options={"is_disabled": True}):
+                return
+            dichos = [*dichos, f.stem][-300:]
+            self.escribir_en(ruta, dichos)
+            # delante de lo último: lo último puede ser el borrador que Juanjo está a punto de aprobar, y se guarda entero
+            p = self.cuentas.d["privado"]
+            self.cuentas.d["privado"] = [*p[:-1], f"Vera (aviso de la guía): {texto[:1400]}", *p[-1:]][-12:]
+            self.cuentas.guardar()
+            registrar(f"aviso de la guía: {f.stem}")
 
     def encargos(self) -> list[dict]:
         """Lo que Juanjo ha pedido para la guía: lleva el número de su mensaje privado, en negativo."""
@@ -1515,6 +1559,7 @@ class Vera:
                 "Tus últimos mensajes en los grupos: " + (", ".join(f"{g.enlace}/{i}" for k, g in GRUPOS.items() for i in sorted(map(int, {*self.ultimas(k, "mias"), *self.ultimas(k, "publicados")}))[-8:]) or "ninguno todavía, salvo tu presentación") + "\n"
                 "Sugerencias para la guía que has apuntado: " + ("; ".join(x["sugerencia"][:200] for x in apuntadas if x["id"] > 0) or "ninguna") + "\n"
                 "Lo que te ha encargado Juanjo para la guía: " + ("; ".join(f"número {x['id']}, del {x['fecha']}, {como(x)}: {x['sugerencia'][:200]}" for x in self.encargos()[-10:]) or "nada") + "\n"
+                "Los últimos cambios publicados en la guía, con el número para deshacerlos: " + ("; ".join(f"{c['numero']}, {c['titulo'][:120]}" + (" (deshecho)" if c["deshecho"] else "") for c in self.cambios()[-15:]) or "no lo sabes") + "\n"
                 "Dificultades con la guía que has notado al contestar dudas: " + ("; ".join(f"{x['dificultad'][:200]} ({x['que_pasa']})" for x in dificultades) or "ninguna") + "\n"
                 "Lo que has preguntado tú al grupo para mejorar la guía: " + ("; ".join(f"{x['duda'][:200]} ({self.enlace(x['id'])}, han contestado {x['personas']}) {x['respuesta'][:200]}" for x in vividas) or "nada todavía") + "\n"
                 "Lo que quieres preguntar: " + ("; ".join(x["duda"][:200] for x in self.curiosidades()) or "nada por ahora") + "\n"
@@ -1991,6 +2036,10 @@ def marcha() -> None:
                     v.mensaje(u["message"])
             except Exception as e:  # noqa: BLE001 — un mensaje que falla no para a Vera
                 registrar(f"fallo al atender: {type(e).__name__}: {str(e)[:300]}")
+        try:
+            v.dar_avisos()
+        except Exception as e:  # noqa: BLE001
+            registrar(f"fallo al dar los avisos de la guía: {type(e).__name__}: {str(e)[:300]}")
         try:
             v.contestar_a_quien_explica()
         except Exception as e:  # noqa: BLE001

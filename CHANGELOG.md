@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.70.0 — 2026-12-30
+
+- Todo lo de la guía de vibe coding se lo cuenta Vera a Juanjo por su chat privado, y a ella le pide deshacer un cambio o quitar una lección de los agentes (ADR 0083).
+
 ## 1.69.0 — 2026-12-30
 
 - Karla, la ayuda para enseñar, las fichas y los temas sin resolver pasan a Claude Sonnet 5.6, después de comparar sus respuestas con las del 5.5 (ADR 0082).
