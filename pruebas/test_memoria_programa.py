@@ -237,14 +237,14 @@ class SitioEnElCampus(unittest.TestCase):
 
     def test_el_anuncio_lleva_el_campus(self):
         texto = self.b.texto_compartir(UID, self.b.compartir[UID])
-        self.assertTrue(texto.endswith(f"\n\n🏫 En el campus: {campus.WEB_CALLE}#{self.CLAVE}\n📋 En la lista: {campus.WEB_LISTA}?solo={campus.base36(self.CLAVE)}"))
+        self.assertTrue(texto.endswith(f"\n\n🏫 En el campus: {campus.WEB_CALLE}#{self.CLAVE}\n📋 En el catálogo: {campus.WEB_LISTA}?solo={campus.base36(self.CLAVE)}"))
         self.assertEqual(int(campus.base36(self.CLAVE), 36), int(self.CLAVE))
         self.assertNotIn(FICHA["url"], texto)
 
     def test_sin_clave_las_paginas_generales(self):
         with mock.patch.object(campus, "clave_de", side_effect=OSError("sin red")):
             texto = self.b.texto_compartir(UID, self.b.compartir[UID])
-        self.assertTrue(texto.endswith(f"🏫 En el campus: {campus.WEB_CALLE}\n📋 En la lista: {campus.WEB_LISTA}"))
+        self.assertTrue(texto.endswith(f"🏫 En el campus: {campus.WEB_CALLE}\n📋 En el catálogo: {campus.WEB_LISTA}?vista=catalogo"))
 
     def test_ya_publicado_sin_aviso(self):
         self.servidos.add(self.CLAVE)

@@ -25,6 +25,7 @@ import numpy as np
 from grupos import DATOS
 
 WEB = "https://vibe-coding-educativo.github.io/app_edu/"  # la web del repositorio; catalogo.WEB es esta
+WEB_CATALOGO = WEB + "?vista=catalogo"  # la dirección sola abre la calle del campus (app_edu, ADR 0011)
 REFRESCO = 15 * 60
 ESPERA_PRIMERA = 30  # segundos que espera la primera búsqueda a que lleguen las fichas
 VECTORES = DATOS / "repositorio-vectores.npz"

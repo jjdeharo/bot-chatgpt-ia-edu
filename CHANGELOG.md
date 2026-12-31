@@ -2,6 +2,10 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.71.1 — 2026-12-31
+
+- El repositorio se abre ahora como un campus: el bot lo explica, llama «catálogo» a la lista y la enlaza con su dirección nueva (ADR 0067).
+
 ## 1.71.0 — 2026-12-30
 
 - El anuncio de un recurso nuevo enlaza a su ficha en la calle del campus y en la lista del repositorio, en vez de al recurso directamente (ADR 0067).

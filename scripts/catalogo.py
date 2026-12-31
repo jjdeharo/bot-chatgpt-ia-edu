@@ -283,13 +283,13 @@ def normalizar(url: str) -> str:
 
 
 def enlace_catalogo(url: str = "") -> str:
-    """Sin enlace, la dirección general del repositorio (Juanjo, 27-10-2026): la web pone primero lo
+    """Sin enlace, el catálogo entero (Juanjo, 27-10-2026): la web pone primero lo
     último que entra en la hoja, así que lo recién publicado sale el primero. Con el enlace de un
     recurso que ya estaba (un cambio, un duplicado), la vista de solo su ficha (Juanjo, 28-10-2026):
     en la lista general no saldría el primero. La web identifica cada recurso por su enlace exacto y
     separa los de «ids» por comas, así que uno con comas se queda en la dirección general."""
     if not url.strip() or "," in url:
-        return WEB
+        return repositorio.WEB_CATALOGO
     return WEB + "?ids=" + urllib.parse.quote(url.strip(), safe=":/")
 
 

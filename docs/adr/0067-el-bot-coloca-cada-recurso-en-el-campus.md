@@ -47,6 +47,8 @@ da de alta después. Juanjo lo decidió el 08-12-2026: «que lo haga el bot».
    que abre la ficha; después, la lista con solo ese recurso, `?solo=<clave en base 36>` (ADR 0009 de `app_edu`), más
    corto que `?ids=<enlace>` y sin la dirección del recurso a la vista. Si no se puede sacar la clave, las dos páginas
    generales. Vale también para el texto que se le da a quien lo publica con su cuenta.
+   Desde la 1.71.1 (31-12-2026) la lista se llama «catálogo», como en la web, y su enlace general es `?vista=catalogo`,
+   porque la dirección sola abre la calle (ADR 0011 de `app_edu`).
 
 ## Evidencia
 

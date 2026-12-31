@@ -31,7 +31,7 @@ ES = {
     "b_rehacer": 'Rehacer el anuncio',
     "pregunta_compartir": '¿Quieres compartirlo también en «¡Comparte tu App!» del grupo Vibe Coding Educativo? Todavía no se publicará nada: antes te enseñaré el mensaje para que lo revises, lo cambies o lo canceles.',
     "vista_compartir": 'Este es el mensaje que publicaría en «¡Comparte tu App!», con tu nombre como autor. Puedes publicarlo, pedirme cambios, publicarlo tú o cancelarlo.',
-    "en_repositorio": "🏫 En el campus: {calle}\n📋 En la lista: {lista}",
+    "en_repositorio": "🏫 En el campus: {calle}\n📋 En el catálogo: {lista}",
     "aviso_campus": "⏳ Estará en el repositorio en uno o dos minutos. Cuando esté disponible, este aviso desaparecerá.",
     "compartido": 'Publicado en «¡Comparte tu App!»: {enlace}\nSi cambias de idea, puedes quitarlo con el botón de abajo durante las próximas 48 horas.',
     "publicalo_tu": 'Aquí tienes el texto para que lo publiques tú en «¡Comparte tu App!»: https://t.me/vceduca/7674',
@@ -201,7 +201,7 @@ ES = {
     "que_cambio_mensaje": ("Dime qué quieres cambiar del mensaje, con tus palabras. Por ejemplo: «más corto» o "
                            "«di que también sirve para FP»."),
     "vista_cambio": "Así queda. Si te parece bien, pulsa «Publicar»; si no, «Cambiar algo» otra vez.",
-    "publicado_recurso": ("Publicado. Lo verás el primero de la lista en el repositorio: {enlace}\n"
+    "publicado_recurso": ("Publicado. Lo verás el primero del catálogo: {enlace}\n"
                           "Para cambiarlo o quitarlo más adelante, usa /misrecursos."),
     "modificado_recurso": "Hecho. En unos minutos se verá el cambio en el repositorio: {enlace}",
     "pide_nombre": "Antes de enseñarte la ficha: en Telegram tu nombre es «{nombre}», y así saldría como autor o autora en el repositorio. ¿Con qué nombre quieres firmar tus recursos? Escríbelo tal como quieras que aparezca, por ejemplo «Ana Pérez». Lo guardaré para los próximos.",
@@ -367,7 +367,7 @@ CA = {
     "b_rehacer": "Refer l'anunci",
     "pregunta_compartir": "Vols compartir-lo també a «¡Comparte tu App!» del grup Vibe Coding Educativo? Encara no es publicarà res: abans t'ensenyaré el missatge perquè el revisis, el canviïs o el cancel·lis.",
     "vista_compartir": 'Aquest és el missatge que publicaria a «¡Comparte tu App!», amb el teu nom. El pots publicar, demanar-me canvis, publicar-lo tu o cancel·lar-lo.',
-    "en_repositorio": "🏫 Al campus: {calle}\n📋 A la llista: {lista}",
+    "en_repositorio": "🏫 Al campus: {calle}\n📋 Al catàleg: {lista}",
     "aviso_campus": "⏳ Serà al repositori d'aquí a un o dos minuts. Quan estigui disponible, aquest avís desapareixerà.",
     "compartido": "Publicat a «¡Comparte tu App!»: {enlace}\nSi canvies d'idea, el pots treure amb el botó de sota durant les properes 48 hores.",
     "publicalo_tu": 'Aquí tens el text perquè el publiquis tu a «¡Comparte tu App!»: https://t.me/vceduca/7674',
@@ -497,7 +497,7 @@ CA = {
     "que_cambio_mensaje": ("Digues-me què vols canviar del missatge, amb les teves paraules. Per exemple: "
                            "«més curt» o «digues que també serveix per a FP»."),
     "vista_cambio": "Queda així. Si et sembla bé, prem «Publicar»; si no, «Canviar alguna cosa» una altra vegada.",
-    "publicado_recurso": ("Publicat. El veuràs el primer de la llista al repositori: {enlace}\n"
+    "publicado_recurso": ("Publicat. El veuràs el primer del catàleg: {enlace}\n"
                           "Per canviar-lo o treure'l més endavant, fes servir /misrecursos."),
     "modificado_recurso": "Fet. D'aquí a uns minuts es veurà el canvi al repositori: {enlace}",
     "pide_nombre": "Abans d'ensenyar-te la fitxa: a Telegram el teu nom és «{nombre}», i així sortiria com a autor o autora al repositori. Amb quin nom vols signar els teus recursos? Escriu-lo tal com vulguis que aparegui, per exemple «Anna Puig». El guardaré per als propers.",
@@ -623,7 +623,7 @@ GL = {
     "b_rehacer": 'Refacer o anuncio',
     "pregunta_compartir": 'Queres compartilo tamén en «¡Comparte tu App!» do grupo Vibe Coding Educativo? Aínda non se publicará nada: antes ensinareiche a mensaxe para que a revises, a cambies ou a canceles.',
     "vista_compartir": 'Esta é a mensaxe que publicaría en «¡Comparte tu App!», co teu nome. Podes publicala, pedirme cambios, publicala ti ou cancelala.',
-    "en_repositorio": "🏫 No campus: {calle}\n📋 Na lista: {lista}",
+    "en_repositorio": "🏫 No campus: {calle}\n📋 No catálogo: {lista}",
     "aviso_campus": "⏳ Estará no repositorio nun ou dous minutos. Cando estea dispoñible, este aviso desaparecerá.",
     "compartido": 'Publicado en «¡Comparte tu App!»: {enlace}\nSe cambias de idea, podes quitalo co botón de abaixo durante as próximas 48 horas.',
     "publicalo_tu": 'Aquí tes o texto para que o publiques ti en «¡Comparte tu App!»: https://t.me/vceduca/7674',
@@ -753,7 +753,7 @@ GL = {
     "que_cambio_mensaje": ("Dime que queres cambiar da mensaxe, coas túas palabras. Por exemplo: «máis curta» "
                            "ou «di que tamén serve para FP»."),
     "vista_cambio": "Así queda. Se che parece ben, preme «Publicar»; se non, «Cambiar algo» outra vez.",
-    "publicado_recurso": ("Publicado. Verálo o primeiro da lista no repositorio: {enlace}\n"
+    "publicado_recurso": ("Publicado. Verálo o primeiro do catálogo: {enlace}\n"
                           "Para cambialo ou quitalo máis adiante, usa /misrecursos."),
     "modificado_recurso": "Feito. Nuns minutos verase o cambio no repositorio: {enlace}",
     "pide_nombre": "Antes de amosarche a ficha: en Telegram o teu nome é «{nombre}», e así sairía como autor ou autora no repositorio. Con que nome queres asinar os teus recursos? Escríbeo tal como queiras que apareza, por exemplo «Ana Pérez». Gardareino para os próximos.",
@@ -879,7 +879,7 @@ EU = {
     "b_rehacer": 'Iragarkia berregin',
     "pregunta_compartir": 'Vibe Coding Educativo taldeko «¡Comparte tu App!» gaian ere partekatu nahi duzu? Oraindik ez da ezer argitaratuko: aurretik mezua erakutsiko dizut, berrikusi, aldatu edo bertan behera uzteko.',
     "vista_compartir": 'Hau da «¡Comparte tu App!» gaian argitaratuko nukeen mezua, zure izenarekin. Argitaratu dezakezu, aldaketak eskatu, zuk zeuk argitaratu edo bertan behera utzi.',
-    "en_repositorio": "🏫 Campusean: {calle}\n📋 Zerrendan: {lista}",
+    "en_repositorio": "🏫 Campusean: {calle}\n📋 Katalogoan: {lista}",
     "aviso_campus": "⏳ Minutu bat edo bitan egongo da biltegian. Eskuragarri dagoenean, abisu hau desagertu egingo da.",
     "compartido": '«¡Comparte tu App!» gaian argitaratua: {enlace}\nIritziz aldatzen baduzu, beheko botoiarekin ken dezakezu hurrengo 48 orduetan.',
     "publicalo_tu": 'Hona hemen testua, zuk zeuk «¡Comparte tu App!» gaian argitaratzeko: https://t.me/vceduca/7674',
@@ -1010,7 +1010,7 @@ EU = {
     "que_cambio_mensaje": ("Esan mezuan zer aldatu nahi duzun, zure hitzekin. Adibidez: «laburragoa» edo "
                            "«esan LHrako ere balio duela»."),
     "vista_cambio": "Horrela geratzen da. Ados bazaude, sakatu «Argitaratu»; bestela, «Zerbait aldatu» berriro.",
-    "publicado_recurso": ("Argitaratua. Biltegiko zerrendan lehena ikusiko duzu: {enlace}\n"
+    "publicado_recurso": ("Argitaratua. Katalogoan lehena ikusiko duzu: {enlace}\n"
                           "Geroago aldatzeko edo kentzeko, erabili /misrecursos."),
     "modificado_recurso": "Eginda. Minutu batzuk barru ikusiko da aldaketa biltegian: {enlace}",
     "pide_nombre": "Fitxa erakutsi aurretik: Telegramen zure izena «{nombre}» da, eta horrela agertuko zinateke egile gisa biltegian. Zer izenekin sinatu nahi dituzu zure baliabideak? Idatzi agertzea nahi duzun bezala, adibidez «Ane Etxeberria». Hurrengoetarako gordeko dut.",
@@ -1136,7 +1136,7 @@ EN = {
     "b_rehacer": 'Redo the post',
     "pregunta_compartir": 'Would you also like to share it in "¡Comparte tu App!" in the Vibe Coding Educativo group? Nothing will be posted yet: first I\'ll show you the message so you can review it, change it or cancel it.',
     "vista_compartir": 'This is the message I\'d post in "¡Comparte tu App!", under your name. You can post it, ask me for changes, post it yourself or cancel it.',
-    "en_repositorio": "🏫 On the campus: {calle}\n📋 In the list: {lista}",
+    "en_repositorio": "🏫 On the campus: {calle}\n📋 In the catalogue: {lista}",
     "aviso_campus": "⏳ It will be in the repository in a minute or two. When it is available, this notice will disappear.",
     "compartido": 'Posted in "¡Comparte tu App!": {enlace}\nIf you change your mind, you can remove it with the button below during the next 48 hours.',
     "publicalo_tu": 'Here is the text so you can post it yourself in "¡Comparte tu App!": https://t.me/vceduca/7674',
@@ -1265,7 +1265,7 @@ EN = {
     "que_cambio_mensaje": ("Tell me what you want to change in the message, in your own words. For example: "
                            "\"make it shorter\" or \"say it also works for vocational training\"."),
     "vista_cambio": "Here it is. If you agree, press \"Publish\"; if not, \"Change something\" again.",
-    "publicado_recurso": ("Published. You'll see it first in the repository list: {enlace}\n"
+    "publicado_recurso": ("Published. You'll see it first in the catalogue: {enlace}\n"
                           "To change or remove it later, use /misrecursos."),
     "modificado_recurso": "Done. The change will show in the repository in a few minutes: {enlace}",
     "pide_nombre": 'Before I show you the record: your Telegram name is "{nombre}", and that is how you would appear as the author in the repository. What name do you want to sign your resources with? Write it as you want it to appear, for example "Ana Pérez". I\'ll keep it for the next ones.',

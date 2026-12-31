@@ -175,8 +175,8 @@ def enlace_calle(k: str = "") -> str:
 
 
 def enlace_lista(k: str = "") -> str:
-    """El recurso, solo, en la lista del repositorio (app_edu, ADR 0009: «solo», con las claves en base 36)."""
-    return f"{WEB_LISTA}?solo={base36(k)}" if k else WEB_LISTA
+    """El recurso, solo, en el catálogo del repositorio (app_edu, ADR 0009: «solo», con las claves en base 36)."""
+    return f"{WEB_LISTA}?solo={base36(k)}" if k else f"{WEB_LISTA}?vista=catalogo"
 
 
 def publicados() -> set[str]:
