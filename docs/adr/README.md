@@ -85,5 +85,6 @@
 | [0081](0081-vera-encarga-cambios-de-la-guia-por-orden-de-juanjo.md) | Vera encarga cambios de la guía por orden de Juanjo | aceptado |
 | [0082](0082-karla-y-el-bot-pasan-a-sonnet-5-6.md) | Karla y el bot pasan a Sonnet 5.6 | aceptado |
 | [0083](0083-vera-cuenta-a-juanjo-todo-lo-de-la-guia.md) | Vera le cuenta a Juanjo todo lo de la guía | aceptado |
+| [0084](0084-karla-da-el-contacto-con-permiso-y-avisa-de-las-correcciones.md) | Karla da el contacto de quien avisa, con su permiso, y le cuenta las correcciones propuestas | aceptado |
 
 Para una nueva: `nuevo-adr "Título de la decisión"` desde la raíz del repositorio.

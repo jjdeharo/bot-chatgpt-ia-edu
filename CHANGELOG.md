@@ -2,6 +2,11 @@
 
 Las versiones siguen a los bots en marcha, no a los datos. La etiqueta de git y `bot.VERSION` llevan el mismo número.
 
+## 1.72.0 — 2027-01-02
+
+- Karla pregunta, después de enviar un aviso de error, si el equipo puede escribir a la persona por Telegram. Solo si dice que sí añade su usuario en un comentario público, y se puede quitar con un botón (ADR 0084).
+- A quien sigue un aviso, Karla le cuenta también las correcciones propuestas, no solo las respuestas y el cierre (ADR 0084).
+
 ## 1.71.1 — 2026-12-31
 
 - El repositorio se abre ahora como un campus: el bot lo explica, llama «catálogo» a la lista y la enlaza con su dirección nueva (ADR 0067).

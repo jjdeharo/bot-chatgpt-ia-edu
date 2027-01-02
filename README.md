@@ -45,7 +45,8 @@ el grupo y con la documentación del programa (manual, documentación técnica y
 complementos), siempre con sus fuentes, y en un lenguaje pensado para el
 profesorado. Si la duda es un fallo o una mejora de eXeLearning, busca si ya
 hay una incidencia en GitHub y, si la persona lo confirma, la abre; si lo pide, le avisa de cada
-respuesta del equipo y del cierre (ADR 0021). Lo que no sabe responder lo puede llevar al grupo, como el
+respuesta del equipo, de las correcciones propuestas y del cierre (ADR 0021), y solo con su
+permiso añade su usuario de Telegram para que el equipo pueda preguntarle (ADR 0084). Lo que no sabe responder lo puede llevar al grupo, como el
 otro bot (ADR 0023). Entiende capturas de pantalla y archivos `.elpx` del
 proyecto, que resume antes de responder, y lee el código de los estilos que le
 mandan, sueltos o dentro del proyecto (ADR 0042). Sustituye

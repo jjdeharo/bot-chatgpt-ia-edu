@@ -17,6 +17,8 @@ Uso: karla.py            en marcha (lo que hace el contenedor)
      karla.py "pregunta" responde en la terminal, para probar
 """
 import html
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -162,7 +164,7 @@ ABRIR = """
 - Si no hay incidencia y está claro que es un fallo, ofrece prepararla para el equipo de eXeLearning. \
 Casi nadie sabe qué es una incidencia: al ofrecerla, explica en una frase que es un aviso público, en la web \
 de GitHub donde el equipo apunta los fallos del programa para corregirlos, y que no hace falta cuenta ni se \
-publica ningún dato suyo. Antes necesitas la versión de eXeLearning (y si es la de escritorio o la online), el sistema operativo, el \
+publica ningún dato suyo, salvo su usuario de Telegram si lo autoriza con un botón. Antes necesitas la versión de eXeLearning (y si es la de escritorio o la online), el sistema operativo, el \
 navegador si es la online y los pasos para reproducirlo: pide lo que falte. Cuando lo tengas y la persona \
 quiera, llama a preparar_incidencia. El texto va en inglés, sin nombres ni ningún dato de la persona, con \
 los apartados Description, Steps to reproduce, Expected behaviour, Actual behaviour y Environment; si mandó \
@@ -231,7 +233,7 @@ PREPARAR = {
         "required": ["repositorio", "titulo", "cuerpo"]}}
 
 
-def github(ruta: str, datos: dict | None = None, **params):
+def github(ruta: str, datos: dict | None = None, metodo: str | None = None, **params):
     """La API de GitHub con la cuenta eXeKarlaBot (permiso public_repo). Sin clave, solo lectura y con menos
     consultas por minuto."""
     url = "https://api.github.com" + ruta + ("?" + urllib.parse.urlencode(params) if params else "")
@@ -240,9 +242,9 @@ def github(ruta: str, datos: dict | None = None, **params):
     if CLAVE_GITHUB.exists():
         cabeceras["Authorization"] = f"Bearer {CLAVE_GITHUB.read_text().strip()}"
     pedido = urllib.request.Request(url, data=json.dumps(datos).encode() if datos else None, headers=cabeceras,
-                                    method="POST" if datos else "GET")
+                                    method=metodo or ("POST" if datos else "GET"))
     with urllib.request.urlopen(pedido, timeout=30) as r:
-        return json.load(r)
+        return json.loads(r.read() or b"null")  # al borrar, GitHub no devuelve nada
 
 
 def incidencias(consulta: str, estado: str | None = None) -> list[dict]:
@@ -293,6 +295,36 @@ def abrir_incidencia(repositorio: str, titulo: str, cuerpo: str) -> str:
         raise ValueError(f"no se abren incidencias en {repositorio!r}")
     i = github(f"/repos/{repositorio}/issues", {"title": titulo[:250], "body": cuerpo[:60000] + PIE_INCIDENCIA})
     return i["html_url"]
+
+
+# El usuario de Telegram de quien avisa, solo si lo autoriza (ADR 0084). Va en un comentario y no en el texto de la
+# incidencia porque un comentario se puede borrar del todo; del texto quedaría en el historial de cambios. Como enlace
+# y no como «@usuario», que en GitHub avisaría a otra persona con ese mismo nombre.
+MARCA_CONTACTO = "<!-- contacto-telegram -->"
+USUARIO_TG = re.compile(r"[A-Za-z0-9_]{4,32}")
+
+
+def publicar_contacto(repositorio: str, numero: int, usuario: str) -> int:
+    if not USUARIO_TG.fullmatch(usuario):
+        raise ValueError("usuario de Telegram no válido")
+    c = github(f"/repos/{repositorio}/issues/{int(numero)}/comments", {"body": (
+        f"{MARCA_CONTACTO}\nThe person who reported this has agreed to be contacted on Telegram if you need more "
+        f"details: https://t.me/{usuario}\n\n_They can have this comment removed at any time._")})
+    return c["id"]
+
+
+def correcciones(repositorio: str, numero: int) -> list[dict]:
+    """Las correcciones propuestas (pull requests abiertos, sin los borradores) que GitHub da como las que resuelven
+    la incidencia, no las que solo la nombran."""
+    dueno, _, nombre = repositorio.partition("/")
+    r = github("/graphql", {"query": (
+        "query($d:String!,$n:String!,$i:Int!){repository(owner:$d,name:$n){issue(number:$i){"
+        "closedByPullRequestsReferences(first:10,includeClosedPrs:false){nodes{title url isDraft}}}}}"),
+        "variables": {"d": dueno, "n": nombre, "i": int(numero)}})
+    if r.get("errors"):
+        raise RuntimeError(str(r["errors"])[:200])
+    nodos = r["data"]["repository"]["issue"]["closedByPullRequestsReferences"]["nodes"]
+    return [{"titulo": n["title"], "enlace": n["url"]} for n in nodos if not n["isDraft"]]
 
 
 # --- archivos .elpx / .elp (ADR 0021) -----------------------------------------
@@ -657,6 +689,59 @@ class Karla(bot.Bot):
         if m:
             self.borradores[uid]["mensaje"] = (chat, m["message_id"])
 
+    # --- contacto con quien avisa (ADR 0084) ------------------------------------
+    def firma_contacto(self, uid: int, ref: str) -> str:
+        """El botón de quitar lleva esta firma: solo sirve a quien autorizó ese comentario, y así no hay que guardar
+        de quién es cada uno."""
+        return hmac.new(self.token.encode(), f"{uid}:{ref}".encode(), hashlib.sha256).hexdigest()[:12]
+
+    def preguntar_contacto(self, uid: int, url: str, usuario: str | None) -> None:
+        """Tras enviar el aviso, si tiene usuario de Telegram: ¿quiere que el equipo pueda escribirle?"""
+        m = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)", url)
+        if not m or not usuario or not USUARIO_TG.fullmatch(usuario):
+            return
+        ref = f"{m[1]}#{m[2]}"
+        self.tg("sendMessage", chat_id=uid, text=self.tx(uid, "contacto_pregunta", usuario=usuario),
+                reply_markup={"inline_keyboard": [[
+                    {"text": self.tx(uid, "b_contacto_si"), "callback_data": f"ct:si:{ref}:{self.firma_contacto(uid, ref)}"},
+                    {"text": self.tx(uid, "b_contacto_no"), "callback_data": "ct:no"}]]})
+
+    def decidir_contacto(self, accion: str, m: dict, de: dict) -> None:
+        uid = de["id"]
+        if m:
+            self.tg("editMessageReplyMarkup", chat_id=m["chat"]["id"], message_id=m["message_id"],
+                    reply_markup={"inline_keyboard": []})
+        partes = accion.split(":")
+        if len(partes) != 4 or not hmac.compare_digest(partes[3], self.firma_contacto(uid, partes[2])):
+            return self.enviar(uid, self.tx(uid, "contacto_no"))
+        repositorio, _, numero = partes[2].partition("#")
+        if partes[1] == "q":  # quitarlo: el número es el del comentario
+            try:
+                github(f"/repos/{repositorio}/issues/comments/{int(numero)}", metodo="DELETE")
+            except urllib.error.HTTPError as error:
+                if error.code != 404:  # 404: ya no estaba
+                    return self.contacto_no_quitado(uid, partes[2], error)
+            except Exception as error:  # noqa: BLE001 — se le dice y puede repetir
+                return self.contacto_no_quitado(uid, partes[2], error)
+            bot.registrar("contacto retirado de una incidencia")
+            return self.enviar(uid, self.tx(uid, "contacto_quitado"))
+        usuario = de.get("username") or ""
+        try:
+            comentario = publicar_contacto(repositorio, int(numero), usuario)
+        except Exception as error:  # noqa: BLE001 — la incidencia ya está enviada; esto es aparte
+            bot.registrar(f"contacto: no se ha podido publicar: {type(error).__name__}: {error}")
+            return self.enviar(uid, self.tx(uid, "contacto_error"))
+        bot.registrar("contacto publicado en una incidencia")
+        self.boton_quitar_contacto(uid, f"{repositorio}#{comentario}", self.tx(uid, "contacto_si", usuario=usuario))
+
+    def boton_quitar_contacto(self, uid: int, ref: str, texto: str) -> None:
+        self.tg("sendMessage", chat_id=uid, text=texto, reply_markup={"inline_keyboard": [[
+            {"text": self.tx(uid, "b_contacto_quitar"), "callback_data": f"ct:q:{ref}:{self.firma_contacto(uid, ref)}"}]]})
+
+    def contacto_no_quitado(self, uid: int, ref: str, error: Exception) -> None:
+        bot.registrar(f"contacto: no se ha podido quitar: {type(error).__name__}: {error}")
+        self.boton_quitar_contacto(uid, ref, self.tx(uid, "contacto_no_quitado"))
+
     def parecido_en_grupo(self, cuenta: str, nombre: str) -> dict | None:
         """Quién del grupo parece ser esa persona de GitHub: el mismo nombre de usuario o todas las palabras de su
         nombre en el suyo. Solo es una propuesta: lo confirma Juanjo."""
@@ -733,6 +818,8 @@ class Karla(bot.Bot):
             return self.decidir_equipo(accion, m)
         if accion.startswith("sig:"):
             return self.decidir_seguimiento(uid, accion, m)
+        if accion.startswith("ct:"):
+            return self.decidir_contacto(accion, m, cq["from"])
         if not accion.startswith("inc:"):
             return
         partes = accion.split(":")
@@ -778,6 +865,7 @@ class Karla(bot.Bot):
                 reply_markup={"inline_keyboard": [[{"text": self.tx(uid, "b_si_avisar"), "callback_data": f"sig:si:{ref}"},
                                                    {"text": self.tx(uid, "b_no_avisar"), "callback_data": "sig:no"}]]})
         de = cq["from"]
+        self.preguntar_contacto(uid, url, de.get("username"))
         quien = " ".join(x for x in (de.get("first_name"), de.get("last_name")) if x)
         self.avisar_juanjo(uid, "nueva_incidencia", titulo=inc["titulo"], url=url,
                            autor=quien + (f" (@{de['username']})" if de.get("username") else ""))
@@ -832,6 +920,8 @@ class Karla(bot.Bot):
             nuevos = i["comentarios"][-(i["n_comentarios"] - s.get("comentarios", 0)):] \
                 if i["n_comentarios"] > s.get("comentarios", 0) else []
             for c in nuevos:
+                if c["texto"].startswith(MARCA_CONTACTO):  # el suyo, con su usuario (ADR 0084)
+                    continue
                 self.enviar(uid, textos_karla.texto(lengua, "incidencia_novedad", titulo=i["titulo"], autor=c["autor"],
                                                     texto=c["texto"][:700], url=i["enlace"]))
             if i["estado"] != "open" and s.get("estado") == "open":
@@ -841,10 +931,25 @@ class Karla(bot.Bot):
                 d.pop(ref, None)
                 bot.registrar(f"seguimiento de {ref}: cerrada, se deja de seguir")
             else:
+                self.avisar_correcciones(ref, s, i["titulo"])
                 s.update(comentarios=i["n_comentarios"], estado=i["estado"], titulo=i["titulo"])
         if json.dumps(d, sort_keys=True) != antes:
             with bot.CERROJO:
                 guardar_seguimiento(d)
+
+    def avisar_correcciones(self, ref: str, s: dict, titulo: str) -> None:
+        """Una corrección propuesta que aún no se le ha contado (ADR 0084)."""
+        repositorio, _, numero = ref.partition("#")
+        try:
+            abiertas = correcciones(repositorio, int(numero))
+        except Exception as error:  # noqa: BLE001 — se vuelve a mirar en la siguiente vuelta
+            bot.registrar(f"correcciones de {ref}: {type(error).__name__}: {error}")
+            return
+        for c in abiertas:
+            if c["enlace"] not in s.get("correcciones", []):
+                self.enviar(s["uid"], textos_karla.texto(s.get("lengua", "es"), "correccion_propuesta", titulo=titulo,
+                                                         correccion=c["titulo"], url=c["enlace"]))
+                s.setdefault("correcciones", []).append(c["enlace"])
 
     def seguimientos_si_toca(self) -> None:
         if time.time() - getattr(self, "seguido", 0) < SEGUIMIENTO_S:

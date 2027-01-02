@@ -578,7 +578,7 @@ class MejorasDelUnoDeNoviembre(unittest.TestCase):
             leida = {"titulo": "Bug", "estado": "open", "motivo": None, "enlace": "https://github.com/x/y/issues/5",
                      "comentarios": [], "n_comentarios": 0}
             with mock.patch.object(karla, "SEGUIMIENTO", f), mock.patch.object(karla, "incidencia", return_value=leida), \
-                    mock.patch.object(bot, "registrar"):
+                    mock.patch.object(karla, "correcciones", return_value=[]), mock.patch.object(bot, "registrar"):
                 k.decidir_seguimiento(7, "sig:si:exelearning/exelearning#5", {})
                 self.assertEqual(karla.leer_seguimiento()["exelearning/exelearning#5"]["uid"], 7)
                 self.assertEqual(k.enviados[-1], textos_karla.texto("ca", "seguir_si"))
@@ -596,6 +596,56 @@ class MejorasDelUnoDeNoviembre(unittest.TestCase):
                 k.revisar_seguimientos()
                 self.assertIn("corregida o resuelta", k.enviados[-1])
                 self.assertEqual(karla.leer_seguimiento(), {})
+
+    def test_correccion_propuesta_se_cuenta_una_vez(self):
+        """ADR 0084: la corrección se avisa una vez; el comentario con el usuario de la persona, nunca."""
+        k = bot_sin_arrancar(karla.Karla)
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "seguimiento.json"
+            f.write_text(json.dumps({"exelearning/exelearning#5": {"uid": 7, "lengua": "en", "comentarios": 0, "estado": "open"}}))
+            leida = {"titulo": "Bug", "estado": "open", "motivo": None, "enlace": "https://github.com/x/y/issues/5",
+                     "comentarios": [{"autor": "eXeKarlaBot", "fecha": "", "texto": karla.MARCA_CONTACTO + "\nx"}], "n_comentarios": 1}
+            with mock.patch.object(karla, "SEGUIMIENTO", f), mock.patch.object(karla, "incidencia", return_value=leida), \
+                    mock.patch.object(bot, "registrar"), \
+                    mock.patch.object(karla, "correcciones", return_value=[{"titulo": "fix", "enlace": "https://pr/1"}]):
+                k.revisar_seguimientos()
+                k.revisar_seguimientos()
+            self.assertEqual(k.enviados, [textos_karla.texto("en", "correccion_propuesta", titulo="Bug", correccion="fix", url="https://pr/1")])
+
+    def test_correcciones_sin_borradores(self):
+        nodos = [{"title": "a", "url": "u1", "isDraft": False}, {"title": "b", "url": "u2", "isDraft": True}]
+        r = {"data": {"repository": {"issue": {"closedByPullRequestsReferences": {"nodes": nodos}}}}}
+        with mock.patch.object(karla, "github", return_value=r):
+            self.assertEqual(karla.correcciones("exelearning/exelearning", 5), [{"titulo": "a", "enlace": "u1"}])
+
+    def test_contacto_solo_con_permiso_y_se_puede_quitar(self):
+        """ADR 0084: sin pulsar «Sí» no se publica el usuario; el botón de otra persona no sirve; quitarlo lo borra."""
+        k = bot_sin_arrancar(karla.Karla)
+        k.token = "secreto"
+        pedidos = []
+        with mock.patch.object(karla, "github", lambda ruta, datos=None, metodo=None, **p: pedidos.append((metodo, ruta, datos)) or {"id": 123}), \
+                mock.patch.object(bot, "registrar"):
+            k.preguntar_contacto(7, "https://github.com/exelearning/exelearning/issues/5", None)  # sin usuario, no se pregunta
+            self.assertEqual(k.llamadas, [])
+            k.preguntar_contacto(7, "https://github.com/exelearning/exelearning/issues/5", "ana_99")
+            si, no = k.llamadas[-1][1]["reply_markup"]["inline_keyboard"][0]
+            self.assertIn("@ana_99", k.llamadas[-1][1]["text"])
+            self.assertEqual(pedidos, [])
+            k.decidir_contacto(no["callback_data"], {}, {"id": 7, "username": "ana_99"})
+            k.decidir_contacto(si["callback_data"], {}, {"id": 8, "username": "otra"})
+            self.assertEqual(pedidos, [])
+            k.decidir_contacto(si["callback_data"], {}, {"id": 7, "username": "ana_99"})
+            metodo, ruta, datos = pedidos.pop()
+            self.assertEqual(ruta, "/repos/exelearning/exelearning/issues/5/comments")
+            self.assertIn("https://t.me/ana_99", datos["body"])
+            self.assertNotIn("@", datos["body"])
+            quitar = k.llamadas[-1][1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
+            self.assertLessEqual(len(quitar.encode()), 64)
+            k.decidir_contacto(quitar, {}, {"id": 8})
+            self.assertEqual(pedidos, [])
+            k.decidir_contacto(quitar, {}, {"id": 7})
+            self.assertEqual(pedidos, [("DELETE", "/repos/exelearning/exelearning/issues/comments/123", None)])
+            self.assertEqual(k.enviados[-1], textos_karla.texto("es", "contacto_quitado"))
 
     def test_archivo_elpx_entra_como_pregunta(self):
         k = bot_sin_arrancar(karla.Karla)
@@ -620,7 +670,9 @@ class MejorasDelUnoDeNoviembre(unittest.TestCase):
     def test_textos_del_seguimiento_en_los_cinco_idiomas(self):
         for lengua in textos.LENGUAS:
             for clave in ("seguir_pregunta", "b_si_avisar", "b_no_avisar", "seguir_si", "seguir_no",
-                          "incidencia_novedad", "incidencia_cerrada", "archivo_grande"):
+                          "incidencia_novedad", "incidencia_cerrada", "archivo_grande", "correccion_propuesta",
+                          "contacto_pregunta", "b_contacto_si", "b_contacto_no", "contacto_si", "contacto_no",
+                          "b_contacto_quitar", "contacto_quitado", "contacto_error", "contacto_no_quitado"):
                 self.assertIn(clave, textos_karla.TEXTOS[lengua], (lengua, clave))
 
 
